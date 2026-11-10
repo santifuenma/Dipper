@@ -17,6 +17,25 @@ struct InicioView: View {
     }
 }
 
+/// Abanico de tarjetas: las mismas tarjetas se reparten con un paso que va del plegado (asoman por la derecha) al abierto (una al lado de otra).
+/// `progress` es animable (0 = plegado, 1 = abierto), así que al desplegar cada tarjeta se desliza a su sitio con el rebote del muelle.
+private struct FanLayout: Layout {
+    var step: CGFloat
+    var progress: CGFloat
+    var animatableData: CGFloat { get { progress } set { progress = newValue } }
+    private var spacing: CGFloat { step + (216 - step) * progress }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        CGSize(width: 204 + max(0, CGFloat(subviews.count) - 1) * spacing, height: 120)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (i, v) in subviews.enumerated() {
+            v.place(at: CGPoint(x: bounds.minX + CGFloat(i) * spacing, y: bounds.minY), anchor: .topLeading, proposal: ProposedViewSize(width: 204, height: 120))
+        }
+    }
+}
+
 private struct InicioContent: View {
     let m: MonthResponse
     @Binding var path: [Route]
@@ -37,16 +56,19 @@ private struct InicioContent: View {
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        topBar.staggerIn(0, offset: -8)
+                        topBar.staggerIn(0, offset: -8).allowsHitTesting(!fanOpen)
                         header(screenHeight: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom).staggerIn(1)
                         SegmentBar(fraction: fraction).padding(.top, 8)
                         fan.padding(.top, 14)
-                        categoryGrid(available: geo.size.height - Self.above - Self.bottomBar).padding(.top, 14)
+                        categoryGrid(available: geo.size.height - Self.above - Self.bottomBar).padding(.top, 14).allowsHitTesting(!fanOpen)
                     }
                     .padding(.horizontal, 20)
+                    .contentShape(Rectangle())
+                    .onTapGesture { if fanOpen { toggleFan(false) } }
                 }
                 .scrollIndicators(.hidden)
-                bottomBar
+                bottomBar.allowsHitTesting(!fanOpen)
+                    .overlay { if fanOpen { Color.clear.contentShape(Rectangle()).onTapGesture { toggleFan(false) } } }
             }
         }
         .fullScreenCover(isPresented: $newExpense) { NuevoGastoView() }
@@ -99,32 +121,32 @@ private struct InicioContent: View {
         if m.cards.isEmpty {
             RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4]))
                 .frame(height: 96).overlay(Text("Añadir tu primera tarjeta").font(DipperFont.body(15)).foregroundStyle(Theme.muted))
-        } else if fanOpen {
+        } else {
+            // Plegadas: las demás asoman por la derecha repartidas hasta el borde (mínimo 26 cada una). Al tocar se despliegan en fila
+            // deslizable; tocar fuera (o una tarjeta) las pliega.
+            let step = sortedCards.count > 1 ? max(26, (UIScreen.main.bounds.width - 40 - 204) / CGFloat(sortedCards.count - 1)) : 0
             ScrollView(.horizontal) {
-                HStack(spacing: 12) {
-                    ForEach(sortedCards) { c in
-                        PaymentCard(c, spentCents: c.spentCents).zoomSource("card\(c.id)", zoomNS)
-                            .onTapGesture { fanOpen = false; path.append(.tarjeta(c.id)) }
+                FanLayout(step: step, progress: fanOpen ? 1 : 0) {
+                    ForEach(Array(sortedCards.enumerated()), id: \.element.id) { i, c in
+                        PaymentCard(c, spentCents: c.spentCents)
+                            .shadow(color: Theme.ink.opacity(fanOpen ? 0 : 0.14), radius: 6, x: 6)
+                            .zoomSource("card\(c.id)", zoomNS)
+                            .staggerIn(sortedCards.count - 1 - i, step: 0.07, offset: 0, scale: 0.85)
+                            .zIndex(Double(sortedCards.count - i))
+                            .onTapGesture {
+                                if fanOpen { fanOpen = false; path.append(.tarjeta(c.id)) }
+                                else { toggleFan(true) }
+                            }
                     }
                 }
             }
-            .scrollIndicators(.hidden).edgeToEdgeRow()
-            .onTapGesture { fanOpen = false }
-        } else {
-            // Plegadas: las demás asoman por la derecha repartidas hasta el borde (mínimo 26 cada una).
-            let step = sortedCards.count > 1 ? max(26, (UIScreen.main.bounds.width - 40 - 204) / CGFloat(sortedCards.count - 1)) : 0
-            ZStack(alignment: .leading) {
-                ForEach(Array(sortedCards.enumerated().reversed()), id: \.element.id) { i, c in
-                    PaymentCard(c, spentCents: c.spentCents)
-                        .shadow(color: Theme.ink.opacity(0.14), radius: 6, x: 6)
-                        .staggerIn(sortedCards.count - 1 - i, step: 0.07, offset: 0, scale: 0.85)
-                        .offset(x: CGFloat(i) * step)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .onTapGesture { withAnimation(.spring(response: 0.6, dampingFraction: 0.7)) { fanOpen = true } }
+            .scrollIndicators(.hidden).scrollDisabled(!fanOpen).edgeToEdgeRow()
+            .frame(height: 120)
         }
+    }
+
+    private func toggleFan(_ open: Bool) {
+        withAnimation(.spring(response: 0.62, dampingFraction: 0.68)) { fanOpen = open }
     }
 
     // MARK: Categorías con líquido: las filas reparten el alto libre (mínimo 84), sin scroll si caben
