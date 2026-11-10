@@ -10,12 +10,9 @@ struct ConectarApplePayView: View {
 
     private struct Step { let title: String; let text: String; let action: String? }
     private let steps = [
-        Step(title: "Abre Atajos", text: "Ve a la pestaña Automatización y pulsa + para crear una nueva.", action: "Abrir Atajos"),
-        Step(title: "Elige «Transacción»", text: "Selecciona tus tarjetas de Wallet (o todas) y marca «Ejecutar inmediatamente».", action: nil),
-        Step(title: "Añade la acción de Dipper", text: "Busca «Registrar pago en Dipper» en la lista de acciones.", action: nil),
-        Step(title: "Rellena los datos", text: "Importe → Importe de la transacción, Comercio → Comercio, Tarjeta → Tarjeta o pase.", action: nil),
-        Step(title: "Quita la confirmación", text: "Desactiva «Pedir confirmación» para que el pago llegue solo, sin tocar nada.", action: nil),
-        Step(title: "Prueba con un pago", text: "Paga con Apple Pay: Dipper te pedirá la categoría de los comercios nuevos.", action: nil),
+        Step(title: "Abre Atajos y crea la automatización", text: "Pestaña Automatización › + › «Transacción». Elige tus tarjetas y marca «Ejecutar inmediatamente», sin pedir confirmación.", action: "Abrir Atajos"),
+        Step(title: "Añade «Registrar pago en Dipper»", text: "Es una acción de Dipper: ya aparece sola en la lista de acciones y en Siri.", action: nil),
+        Step(title: "Rellena tres datos", text: "Importe → Importe de la transacción, Comercio → Comercio, Tarjeta → Tarjeta o pase. Y listo.", action: nil),
     ]
     private let colors: [UInt32] = [0xFFC93C, 0xFFA8D2, 0x98EBC6, 0xA9D8FF, 0xCDB6FF, 0xFFC2A1]
     private var done: Set<Int> { Set(doneRaw.split(separator: ",").compactMap { Int($0) }) }
@@ -31,7 +28,7 @@ struct ConectarApplePayView: View {
                         VStack(spacing: 9) { ForEach(Array(steps.enumerated()), id: \.offset) { i, s in step(i, s) } }.padding(.top, 14)
                         HStack(alignment: .top, spacing: 10) {
                             IconView(.info, size: 20)
-                            Text("Solo llegan los pagos hechos con Apple Pay. Los gastos en efectivo o Bizum se añaden a mano con el botón +.")
+                            Text("Cuando termines, haz un pago con Apple Pay: Dipper te pedirá la categoría de los comercios nuevos. Los gastos en efectivo o Bizum se añaden a mano con el botón +.")
                                 .font(DipperFont.body(14)).fixedSize(horizontal: false, vertical: true)
                         }
                         .foregroundStyle(Theme.ink).padding(.horizontal, 16).padding(.vertical, 13)

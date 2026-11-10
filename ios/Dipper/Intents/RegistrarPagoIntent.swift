@@ -36,3 +36,16 @@ struct RegistrarPagoIntent: AppIntent {
         }
     }
 }
+
+/// Hace que "Registrar pago en Dipper" aparezca sola en Atajos, Siri y Spotlight, sin tener que buscarla en la lista de acciones.
+/// (iOS no deja que una app cree la automatización *Transacción*: eso lo hace el usuario una vez, con la guía de Ajustes.)
+struct DipperShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(
+            intent: RegistrarPagoIntent(),
+            phrases: ["Registrar un pago en \(.applicationName)", "Apuntar un gasto en \(.applicationName)"],
+            shortTitle: "Registrar pago",
+            systemImageName: "creditcard"
+        )
+    }
+}
