@@ -12,34 +12,37 @@ struct LoginView: View {
     @State private var showForgot = false
 
     var body: some View {
-        FormScreen {
-            VStack(alignment: .leading, spacing: 0) {
-                Spacer(minLength: 40)
-                Dots(size: 24)
-                Text("Dipper").font(.system(size: 84, weight: .heavy)).tracking(-3).foregroundStyle(Theme.ink)
-                    .minimumScaleFactor(0.6).lineLimit(1).padding(.top, 12)
-                Text("Tus gastos del mes, a la vista.").font(DipperFont.body(17)).foregroundStyle(Theme.muted)
-                Spacer(minLength: 32)
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+            WavesBackground()
+            FormScreen(opaque: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Dipper").font(.system(size: 84, weight: .heavy)).tracking(-3.5).foregroundStyle(Theme.ink)
+                        .minimumScaleFactor(0.6).lineLimit(1).padding(.top, 34).padding(.leading, 4)
+                    Text("Tus gastos del mes, a la vista.").font(DipperFont.body(18)).foregroundStyle(Theme.ink)
+                        .frame(width: 240, alignment: .leading).fixedSize(horizontal: false, vertical: true).padding(.top, 8).padding(.leading, 4)
+                    Color.clear.frame(height: 96)
 
-                VStack(spacing: 12) {
-                    DipperField(icon: .mail, placeholder: "Correo electrónico", text: $email).emailInput()
-                    DipperField(icon: .lock, placeholder: "Contraseña", text: $password, secure: true)
-                }
-                HStack {
-                    if !error.isEmpty { ErrorText(error) }
-                    Spacer(minLength: 8)
-                    LinkU("Olvidé mi contraseña") { showForgot = true }
-                }
-                .padding(.top, 12)
+                    VStack(spacing: 12) {
+                        DipperField(icon: .mail, placeholder: "Correo electrónico", text: $email).emailInput()
+                        DipperField(icon: .lock, placeholder: "Contraseña", text: $password, secure: true)
+                    }
+                    HStack {
+                        if !error.isEmpty { ErrorText(error) }
+                        Spacer(minLength: 8)
+                        LinkU("Olvidé mi contraseña") { showForgot = true }
+                    }
+                    .padding(.top, 12)
 
-                Spacer(minLength: 24)
-                Button { Task { await submit() } } label: { Text("Entrar") }
-                    .buttonStyle(WideButtonStyle(.lima, busy: busy))
-                HStack(spacing: 4) {
-                    Text("¿Primera vez?").font(DipperFont.body(16)).foregroundStyle(Theme.ink)
-                    LinkU("Crear cuenta", size: 16, action: onRegister)
+                    Spacer(minLength: 24)
+                    Button { Task { await submit() } } label: { Text("Entrar") }
+                        .buttonStyle(WideButtonStyle(.lima, busy: busy))
+                    HStack(spacing: 4) {
+                        Text("¿Primera vez?").font(DipperFont.body(16)).foregroundStyle(Theme.ink)
+                        LinkU("Crear cuenta", size: 16, action: onRegister)
+                    }
+                    .frame(maxWidth: .infinity).padding(.top, 14)
                 }
-                .frame(maxWidth: .infinity).padding(.top, 16)
             }
         }
         .onChange(of: email) { error = "" }

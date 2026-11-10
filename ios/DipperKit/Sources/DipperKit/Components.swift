@@ -38,7 +38,7 @@ public struct WideButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity)
             .frame(height: Theme.Size.wideButton)
             .background(fill, in: RoundedRectangle(cornerRadius: 28))
-            .overlay(RoundedRectangle(cornerRadius: 28).stroke(Theme.line, lineWidth: Theme.lineWidth))
+            .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
             .opacity(busy ? 0.6 : 1)
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.spring(response: 0.4, dampingFraction: 0.55), value: configuration.isPressed)
@@ -65,7 +65,7 @@ public struct RoundButton: View {
                 .foregroundStyle(danger ? .white : Theme.ink)
                 .frame(width: d, height: d)
                 .background(danger ? Theme.danger : Theme.surface, in: Circle())
-                .overlay(Circle().stroke(dashed ? (danger ? Theme.dangerDash : Theme.lineDash) : Theme.line,
+                .overlay(Circle().strokeBorder(dashed ? (danger ? Theme.dangerDash : Theme.lineDash) : Theme.line,
                                          style: StrokeStyle(lineWidth: Theme.lineWidth, dash: dashed ? [3, 3] : [])))
         }
         .buttonStyle(PressStyle())
@@ -137,8 +137,8 @@ public struct DipperField: View {
         .padding(.horizontal, 16)
         .frame(height: 54)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).stroke(Theme.line, lineWidth: Theme.lineWidth))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).stroke(Theme.ink, lineWidth: 2).opacity(focused ? 1 : 0))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).strokeBorder(Theme.ink, lineWidth: 2).opacity(focused ? 1 : 0))
     }
 
     private var prompt: Text { Text(placeholder).foregroundColor(Theme.faint) }
@@ -148,10 +148,11 @@ public struct DipperField: View {
 public struct LinkU: View {
     let title: String
     var size: CGFloat = 14
+    var color: Color = Theme.ink
     let action: () -> Void
-    public init(_ title: String, size: CGFloat = 14, action: @escaping () -> Void) { self.title = title; self.size = size; self.action = action }
+    public init(_ title: String, size: CGFloat = 14, color: Color = Theme.ink, action: @escaping () -> Void) { self.title = title; self.size = size; self.color = color; self.action = action }
     public var body: some View {
-        Button(action: action) { Text(title).font(DipperFont.title(size)).underline().foregroundStyle(Theme.ink) }
+        Button(action: action) { Text(title).font(DipperFont.title(size)).underline().foregroundStyle(color) }
             .buttonStyle(PressStyle())
     }
 }
@@ -164,7 +165,7 @@ public struct Dots: View {
         HStack(spacing: -8) {
             ForEach([0xFFC93C, 0xFFA8D2, 0x98EBC6], id: \.self) { c in
                 Circle().fill(Color(hex: UInt32(c))).frame(width: size, height: size)
-                    .overlay(Circle().stroke(Theme.ink.opacity(0.3), lineWidth: 1))
+                    .overlay(Circle().strokeBorder(Theme.ink.opacity(0.3), lineWidth: 1))
             }
         }
         .accessibilityHidden(true)
@@ -196,13 +197,13 @@ public struct PasswordStrengthView: View {
     public var body: some View {
         let sc = PasswordStrength.score(password)
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
                 ForEach(0..<4, id: \.self) { i in
-                    Capsule().fill(i < sc ? PasswordStrength.colors[max(0, sc - 1)] : Theme.ink.opacity(0.14)).frame(height: 6)
+                    RoundedRectangle(cornerRadius: 4).fill(i < sc ? PasswordStrength.colors[max(0, sc - 1)] : Theme.ink.opacity(0.14)).frame(height: 8)
                 }
             }
             Text(password.isEmpty ? "" : PasswordStrength.labels[sc])
-                .font(DipperFont.body(13)).foregroundStyle(Theme.muted).frame(minHeight: 16, alignment: .leading)
+                .font(DipperFont.text(13)).foregroundStyle(Theme.muted).frame(minHeight: 16, alignment: .leading)
         }
     }
 }
@@ -225,5 +226,103 @@ public extension View {
         #else
         self
         #endif
+    }
+}
+
+
+/// Título de sección (17/800 tinta): "Su parte de cada categoría", "Por tarjeta", "Movimientos".
+public struct SectionTitle: View {
+    let text: String
+    public init(_ text: String) { self.text = text }
+    public var body: some View { Text(text).font(DipperFont.title(17)).foregroundStyle(Theme.ink).frame(maxWidth: .infinity, alignment: .leading) }
+}
+
+/// Interruptor de la guía: pista blanca con borde, encendido en lima (44×26, bolita de 18).
+public struct LimaSwitch: View {
+    @Binding var isOn: Bool
+    public init(isOn: Binding<Bool>) { self._isOn = isOn }
+    public var body: some View {
+        Button { withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { isOn.toggle() } } label: {
+            Capsule().fill(isOn ? Theme.lima : Theme.surface).frame(width: 44, height: 26)
+                .overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                .overlay(alignment: isOn ? .trailing : .leading) { Circle().fill(Theme.ink).frame(width: 18, height: 18).padding(.horizontal, 4) }
+        }
+        .buttonStyle(.plain).accessibilityLabel(isOn ? "Activado" : "Desactivado")
+    }
+}
+
+/// Ficha de elección: 38 de alto, 14/700, sin icono (categoría de Pago y de Por revisar). Elegida = lima; sugerida = punteada.
+public struct ChoiceChip: View {
+    let title: String
+    let selected: Bool
+    var suggested = false
+    let action: () -> Void
+    public init(_ title: String, selected: Bool, suggested: Bool = false, action: @escaping () -> Void) {
+        self.title = title; self.selected = selected; self.suggested = suggested; self.action = action
+    }
+    public var body: some View {
+        Button(action: action) {
+            Text(title).font(DipperFont.label(14)).foregroundStyle(Theme.ink).lineLimit(1)
+                .frame(maxWidth: .infinity).frame(height: 38)
+                .background(selected ? Theme.lima : Theme.surface, in: Capsule())
+                .overlay(Capsule().strokeBorder(suggested && !selected ? Theme.lineDash : Theme.line,
+                                          style: StrokeStyle(lineWidth: Theme.lineWidth, dash: suggested && !selected ? [3, 3] : [])))
+        }
+        .buttonStyle(PressStyle())
+    }
+}
+
+/// Rejilla de dos columnas (hueco 8) para fichas de elección.
+public struct ChipGrid<Content: View>: View {
+    @ViewBuilder let content: Content
+    public init(@ViewBuilder content: () -> Content) { self.content = content() }
+    public var body: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) { content }
+    }
+}
+
+/// Ficha de tarjeta: 128×56, radio 16, del color de la tarjeta, con nombre 15/800 y "···· 1234" 12/600 (Efectivo: blanca).
+public struct CardChoice: View {
+    let name: String
+    let detail: String
+    let color: String?
+    let selected: Bool
+    let action: () -> Void
+    public init(name: String, detail: String, color: String?, selected: Bool, action: @escaping () -> Void) {
+        self.name = name; self.detail = detail; self.color = color; self.selected = selected; self.action = action
+    }
+    public var body: some View {
+        let bg = color ?? "#FFFFFF"
+        let fg = color.map { CardStyle.fg($0) } ?? Theme.ink
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(name).font(DipperFont.title(15)).lineLimit(1)
+                Text(detail).font(.system(size: 12, weight: .semibold)).tracking(1.2).lineLimit(1)
+            }
+            .foregroundStyle(fg).padding(.horizontal, 14).frame(width: 128, height: 56, alignment: .leading)
+            .background(Color(hexString: bg), in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(selected ? Theme.ink : (color.map { CardStyle.border($0) } ?? Theme.line), lineWidth: selected ? 2.5 : Theme.lineWidth))
+        }
+        .buttonStyle(PressStyle())
+    }
+}
+
+/// Ficha con icono (Nuevo gasto): 44 de alto, 15/700.
+public struct IconChip: View {
+    let title: String
+    let category: String
+    let selected: Bool
+    let action: () -> Void
+    public init(_ title: String, category: String, selected: Bool, action: @escaping () -> Void) {
+        self.title = title; self.category = category; self.selected = selected; self.action = action
+    }
+    public var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) { IconView(category: category, size: 20); Text(title).font(DipperFont.label(15)).lineLimit(1) }
+                .foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(height: 44)
+                .background(selected ? Theme.lima : Theme.surface, in: Capsule())
+                .overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+        }
+        .buttonStyle(PressStyle())
     }
 }

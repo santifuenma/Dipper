@@ -21,60 +21,73 @@ private struct InicioContent: View {
     let m: MonthResponse
     @Binding var path: [Route]
     @Environment(MonthSelection.self) private var selection
+    @Environment(DataStore.self) private var data
     @State private var fanOpen = false
     @State private var newExpense = false
     @State private var localOrder: [Int]?
-    @Environment(DataStore.self) private var data
 
     private var fraction: Double { m.monthlyBudgetCents > 0 ? Double(m.totalCents) / Double(m.monthlyBudgetCents) : 0 }
+    // Medidas de la PWA a 402×874 (docs/componentes.md): total = min(92, 10,8 % del alto de pantalla).
+    private static let above: CGFloat = 362      // de la barra superior al final del abanico
+    private static let bottomBar: CGFloat = 82   // recuadro de "por revisar" + botón +
 
     var body: some View {
-        VStack(spacing: 0) {
-            topBar.padding(.horizontal, 20)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    header
-                    SegmentBar(fraction: fraction)
-                    fan
-                    categoryGrid
-                    Color.clear.frame(height: 90)
+        GeometryReader { geo in
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        topBar
+                        header(screenHeight: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)
+                        SegmentBar(fraction: fraction).padding(.top, 10)
+                        fan.padding(.top, 19)
+                        categoryGrid(available: geo.size.height - Self.above - Self.bottomBar).padding(.top, 18)
+                    }
+                    .padding(.horizontal, 20)
                 }
-                .padding(.horizontal, 20).padding(.top, 8)
+                .scrollIndicators(.hidden)
+                bottomBar
             }
-            .scrollIndicators(.hidden)
         }
-        .overlay(alignment: .bottom) { bottomBar }
         .fullScreenCover(isPresented: $newExpense) { NuevoGastoView() }
+        #if DEBUG
+        .onAppear { if ProcessInfo.processInfo.arguments.contains("nuevoGasto") { newExpense = true } }
+        #endif
     }
 
     // MARK: Barra: ‹ mes › y a la derecha Historial, Presupuesto y Ajustes
     private var topBar: some View {
-        HStack(spacing: 8) {
-            Button { selection.month = Format.shiftMonth(m.month, by: -1) } label: { IconView(.back).frame(width: 36, height: 44) }
-            Text(Format.monthLabel(m.month)).font(DipperFont.title(20)).tracking(-0.3).foregroundStyle(Theme.ink).frame(minWidth: 96)
-            Button { selection.month = Format.shiftMonth(m.month, by: 1) } label: { IconView(.forward).frame(width: 36, height: 44) }
-                .disabled(m.month >= m.latest).opacity(m.month >= m.latest ? 0.3 : 1)
-            Spacer()
-            RoundButton(.clock) { path.append(.historial) }
-            RoundButton(.sliders) { path.append(.presupuesto) }
-            RoundButton(.gear, dashed: true) { path.append(.ajustes) }
+        HStack(spacing: 0) {
+            Button { selection.month = Format.shiftMonth(m.month, by: -1) } label: { IconView(.back).frame(width: 44, height: 44) }
+                .offset(x: -12).padding(.trailing, -12)
+            Text(Format.monthLabel(m.month)).font(DipperFont.title(20)).tracking(-0.3).foregroundStyle(Theme.ink).padding(.leading, 2)
+            Button { selection.month = Format.shiftMonth(m.month, by: 1) } label: { IconView(.forward).frame(width: 44, height: 44) }
+                .disabled(m.month >= m.latest).opacity(m.month >= m.latest ? 0.3 : 1).padding(.leading, 2)
+            Spacer(minLength: 8)
+            HStack(spacing: 8) {
+                RoundButton(.clock) { path.append(.historial) }
+                RoundButton(.sliders) { path.append(.presupuesto) }
+                RoundButton(.gear, dashed: true) { path.append(.ajustes) }
+            }
         }
         .foregroundStyle(Theme.ink)
         .buttonStyle(PressStyle())
-        .frame(height: 52)
+        .frame(height: 44)
     }
 
     // MARK: Total del mes y lo que queda
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("gastado en \(Format.monthLabel(m.month))").font(DipperFont.body(15)).foregroundStyle(Theme.muted)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(Format.eurosInt(m.totalCents)).font(.system(size: 80, weight: .heavy)).tracking(-3).minimumScaleFactor(0.5).lineLimit(1)
-                Text("€").font(.system(size: 32, weight: .bold))
+    private func header(screenHeight: CGFloat) -> some View {
+        let size = min(92, screenHeight * 0.108)
+        return VStack(alignment: .leading, spacing: 0) {
+            Text("gastado en \(Format.monthLabel(m.month))").font(DipperFont.body(15)).foregroundStyle(Theme.muted).frame(height: 18).padding(.top, 10)
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(Format.eurosInt(m.totalCents)).font(.system(size: size, weight: .heavy)).tracking(-size * 0.03).minimumScaleFactor(0.5).lineLimit(1)
+                Text("€").font(.system(size: size * 0.41, weight: .bold))
             }
             .foregroundStyle(Theme.ink)
+            .frame(height: size * 0.9, alignment: .bottom)
+            .padding(.top, 2)
             Text(m.leftCents >= 0 ? "quedan \(Format.eurosInt(m.leftCents)) € de aire" : "te pasaste \(Format.eurosInt(-m.leftCents)) €")
-                .font(DipperFont.title(17)).foregroundStyle(m.leftCents >= 0 ? Theme.ink : Theme.danger)
+                .font(DipperFont.title(17)).foregroundStyle(m.leftCents >= 0 ? Theme.ink : Theme.danger).frame(height: 22).padding(.top, 4)
         }
     }
 
@@ -83,7 +96,7 @@ private struct InicioContent: View {
 
     @ViewBuilder private var fan: some View {
         if m.cards.isEmpty {
-            RoundedRectangle(cornerRadius: 20).stroke(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4]))
+            RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4]))
                 .frame(height: 96).overlay(Text("Añadir tu primera tarjeta").font(DipperFont.body(15)).foregroundStyle(Theme.muted))
         } else if fanOpen {
             ScrollView(.horizontal) {
@@ -94,10 +107,10 @@ private struct InicioContent: View {
                 }
             }
             .scrollIndicators(.hidden).scrollTargetBehavior(.viewAligned)
-            .overlay(alignment: .topTrailing) { Color.clear.frame(width: 1, height: 1) }
             .onTapGesture { fanOpen = false }
         } else {
-            let step = sortedCards.count > 1 ? min(60, max(26, (UIScreen.main.bounds.width - 40 - 204) / CGFloat(sortedCards.count - 1))) : 0
+            // Plegadas: las demás asoman por la derecha repartidas hasta el borde (mínimo 26 cada una).
+            let step = sortedCards.count > 1 ? max(26, (UIScreen.main.bounds.width - 40 - 204) / CGFloat(sortedCards.count - 1)) : 0
             ZStack(alignment: .leading) {
                 ForEach(Array(sortedCards.enumerated().reversed()), id: \.element.id) { i, c in
                     PaymentCard(c, spentCents: c.spentCents)
@@ -111,38 +124,46 @@ private struct InicioContent: View {
         }
     }
 
-    // MARK: Categorías con líquido
-    private var categoryGrid: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-            ForEach(ordered) { cat in
-                let spent = cat.spentCents ?? 0
-                let over = cat.budgetCents > 0 && spent > cat.budgetCents
-                Button { path.append(.categoria(cat.id)) } label: {
-                    LiquidBox(color: Color(hexString: cat.color), fraction: cat.budgetCents > 0 ? Double(spent) / Double(cat.budgetCents) : 0) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack(alignment: .top) {
-                                CategoryCircle(cat, size: 32)
-                                Spacer()
-                                if over { Pill("+\(Format.eurosInt(spent - cat.budgetCents)) €", fill: Theme.ink).colorScheme(.dark) }
-                            }
-                            Spacer(minLength: 8)
-                            Text(cat.name).font(DipperFont.label(15)).foregroundStyle(Theme.ink).lineLimit(1)
-                            Text(Format.eurosInt(spent)).font(DipperFont.title(25)).foregroundStyle(Theme.ink)
-                            Text("de \(Format.eurosInt(cat.budgetCents))").font(DipperFont.body(13)).foregroundStyle(Theme.muted)
-                        }
-                        .padding(.horizontal, 10).padding(.vertical, 8)
-                        .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
-                    }
+    // MARK: Categorías con líquido: las filas reparten el alto libre (mínimo 84), sin scroll si caben
+    private func categoryGrid(available: CGFloat) -> some View {
+        let rows = (ordered.count + 1) / 2
+        let rowH = max(84, (available - CGFloat(max(0, rows - 1)) * 8) / CGFloat(max(1, rows)))
+        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+            ForEach(ordered) { cat in tile(cat, height: rowH) }
+        }
+    }
+
+    private func tile(_ cat: DipperKit.Category, height: CGFloat) -> some View {
+        let spent = cat.spentCents ?? 0
+        let over = cat.budgetCents > 0 && spent > cat.budgetCents
+        return LiquidBox(color: Color(hexString: cat.color), fraction: cat.budgetCents > 0 ? Double(spent) / Double(cat.budgetCents) : 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top) {
+                    CategoryCircle(cat, size: 32)
+                    Spacer()
+                    if over { Pill("+\(Format.eurosInt(spent - cat.budgetCents)) €", fill: Theme.ink).colorScheme(.dark) }
                 }
-                .buttonStyle(PressStyle())
-                // Mantener pulsada una categoría y arrastrarla la cambia de sitio; el orden se guarda entero.
-                .draggable(String(cat.id))
-                .dropDestination(for: String.self) { items, _ in
-                    guard let from = items.first.flatMap(Int.init) else { return false }
-                    move(from, before: cat.id)
-                    return true
+                Spacer(minLength: 0)
+                Text(cat.name).font(DipperFont.label(15)).foregroundStyle(Theme.ink).lineLimit(1)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("\(Format.eurosInt(spent)) €").font(DipperFont.title(25)).foregroundStyle(Theme.ink)
+                    Text("de \(Format.eurosInt(cat.budgetCents))").font(DipperFont.body(13)).foregroundStyle(Theme.muted)
                 }
             }
+            .padding(.leading, 12).padding(.trailing, 12).padding(.top, 8).padding(.bottom, 10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
+        .frame(height: height)
+        // Un toque abre la categoría; mantener pulsada y arrastrar la cambia de sitio (el orden se guarda entero).
+        // onTapGesture y no Button: un Button con .draggable se come el toque.
+        .contentShape(RoundedRectangle(cornerRadius: 20))
+        .onTapGesture { path.append(.categoria(cat.id)) }
+        .accessibilityAddTraits(.isButton)
+        .draggable(String(cat.id))
+        .dropDestination(for: String.self) { items, _ in
+            guard let from = items.first.flatMap(Int.init) else { return false }
+            move(from, before: cat.id)
+            return true
         }
     }
 
@@ -166,27 +187,26 @@ private struct InicioContent: View {
     private var bottomBar: some View {
         HStack(spacing: 12) {
             Button { path.append(.porRevisar) } label: {
-                HStack(spacing: 10) {
-                    Dots(size: 18)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(m.pendingCount > 0 ? "\(m.pendingCount) por revisar" : "Nada por revisar").font(DipperFont.title(16))
-                        if m.pendingCount > 0 { Text("Pagos nuevos sin categoría").font(DipperFont.body(13)).foregroundStyle(Theme.muted) }
+                HStack(spacing: 12) {
+                    Dots(size: 24)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(m.pendingCount > 0 ? "\(m.pendingCount) por revisar" : "Nada por revisar").font(DipperFont.title(17))
+                        if m.pendingCount > 0 { Text("Pagos nuevos sin categoría").font(DipperFont.text(13)).foregroundStyle(Theme.muted) }
                     }
                     .foregroundStyle(Theme.ink)
                     Spacer()
                 }
                 .padding(.horizontal, 14).frame(height: 64)
-                .background(Theme.bg, in: RoundedRectangle(cornerRadius: 20))
-                .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
+                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
             }
             .buttonStyle(PressStyle())
             Button { newExpense = true } label: {
                 IconView(.plus, size: 28).foregroundStyle(Theme.ink).frame(width: 64, height: 64)
-                    .background(Theme.lima, in: Circle()).overlay(Circle().stroke(Theme.line, lineWidth: Theme.lineWidth))
+                    .background(Theme.lima, in: Circle()).overlay(Circle().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
             }
             .buttonStyle(PressStyle()).accessibilityLabel("Nuevo gasto")
         }
         .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 8)
-        .background(LinearGradient(colors: [Theme.bg.opacity(0), Theme.bg], startPoint: .top, endPoint: .init(x: 0.5, y: 0.35)))
+        .background(Theme.bg.ignoresSafeArea(edges: .bottom))
     }
 }

@@ -44,7 +44,36 @@ struct MainView: View {
                 }
         }
         .environment(selection)
+        #if DEBUG
+        .task { if let r = Self.debugRoute() { path = [r] } }
+        #endif
     }
+
+    #if DEBUG
+    /// Solo en Debug: `-devRoute pago:4` abre esa pantalla al lanzar (para comparar pantallas sin tocar).
+    static func debugRoute() -> Route? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-devRoute"), i + 1 < args.count else { return nil }
+        let parts = args[i + 1].split(separator: ":").map(String.init)
+        let n = parts.count > 1 ? Int(parts[1]) : nil
+        switch parts[0] {
+        case "tarjeta": return n.map { .tarjeta($0) }
+        case "categoria": return n.map { .categoria($0) }
+        case "movimientos": return .movimientos(card: nil, category: nil)
+        case "pago": return n.map { .pago($0) }
+        case "historial": return .historial
+        case "ajustes": return .ajustes
+        case "porRevisar": return .porRevisar
+        case "presupuesto": return .presupuesto
+        case "tarjetas": return .tarjetas
+        case "categorias": return .categorias
+        case "tarjetaForm": return .tarjetaForm(n)
+        case "categoriaForm": return .categoriaForm(n)
+        case "conectarApplePay": return .conectarApplePay
+        default: return nil
+        }
+    }
+    #endif
 }
 
 struct ComingSoonView: View {

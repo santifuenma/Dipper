@@ -23,47 +23,67 @@ public enum CardStyle {
     }
 }
 
-/// Tarjeta de pago. `large` = detalle (ancho completo, 164 de alto); si no, la del abanico del Inicio.
+/// Tarjeta de pago. `large` = detalle y formularios (ancho completo, 164 de alto, radio 28, con círculos decorativos);
+/// si no, la del abanico del Inicio (204 de ancho, 120 de alto). `badge` = pastilla blanca abajo a la derecha del detalle.
 public struct PaymentCard: View {
     let card: Card
     var large = false
     var spentCents: Int?
     var height: CGFloat
+    var badge: String?
+    var digitsOverride: String?
 
-    public init(_ card: Card, large: Bool = false, spentCents: Int? = nil, height: CGFloat = 120) {
-        self.card = card; self.large = large; self.spentCents = spentCents; self.height = height
+    public init(_ card: Card, large: Bool = false, spentCents: Int? = nil, height: CGFloat? = nil, badge: String? = nil, digits: String? = nil) {
+        self.card = card; self.large = large; self.spentCents = spentCents
+        self.height = height ?? (large ? 164 : 120); self.badge = badge; self.digitsOverride = digits
     }
 
     public var body: some View {
         let fg = CardStyle.fg(card.color)
         let radius: CGFloat = large ? 28 : 20
+        let circle: CGFloat = large ? 24 : 18
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: radius).fill(Color(hexString: card.color))
-            VStack(alignment: .leading) {
-                HStack {
-                    Text(card.name).font(DipperFont.title(large ? 24 : 17)).foregroundStyle(fg).lineLimit(1)
+                .overlay(alignment: .topLeading) {
+                    if large {
+                        // Dos círculos decorativos: luz arriba a la derecha y sombra abajo a la izquierda (no cambian el tamaño).
+                        ZStack(alignment: .topLeading) {
+                            Circle().fill(.white.opacity(0.26)).frame(width: 200, height: 200).offset(x: 217, y: -54)
+                            Circle().fill(Theme.ink.opacity(0.07)).frame(width: 150, height: 150).offset(x: -38, y: height - 80)
+                        }
+                    }
+                }
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top) {
+                    Text(card.name).font(.system(size: large ? (height < 150 ? 24 : 26) : 17, weight: .heavy)).tracking(large ? -0.5 : -0.2).foregroundStyle(fg).lineLimit(1)
                     Spacer()
-                    HStack(spacing: large ? -10 : -7) {
-                        Circle().stroke(fg, lineWidth: 1.8).frame(width: large ? 24 : 18, height: large ? 24 : 18)
-                        Circle().fill(fg).frame(width: large ? 24 : 18, height: large ? 24 : 18)
+                    HStack(spacing: large ? -10 : -8) {
+                        Circle().strokeBorder(fg, lineWidth: 1.8).frame(width: circle, height: circle)
+                        Circle().fill(fg).frame(width: circle, height: circle)
                     }
                 }
                 Spacer(minLength: 4)
                 HStack(alignment: .bottom) {
-                    RoundedRectangle(cornerRadius: 4).stroke(fg, lineWidth: 1.5).frame(width: large ? 36 : 26, height: large ? 26 : 19)
-                    Text("···· \(card.last4 ?? "")").font(.system(size: large ? 24 : 14, weight: large ? .bold : .semibold)).tracking(large ? 3 : 0).foregroundStyle(fg)
+                    VStack(alignment: .leading, spacing: large ? 9 : 9) {
+                        RoundedRectangle(cornerRadius: large ? 7 : 5).strokeBorder(fg, lineWidth: 1.5).frame(width: large ? 36 : 26, height: large ? 26 : 19)
+                        Text(digitsOverride ?? "···· \(card.last4 ?? "")").font(.system(size: large ? 24 : 14, weight: large ? .bold : .semibold)).tracking(large ? 3 : 0).foregroundStyle(fg)
+                    }
                     Spacer()
-                    if let spentCents, !large {
-                        Text(Format.eurosInt(spentCents) + " €").font(DipperFont.label(13)).foregroundStyle(Theme.ink)
-                            .padding(.horizontal, 8).padding(.vertical, 3).background(.white.opacity(0.9), in: Capsule())
+                    if large, let badge {
+                        HStack(spacing: 6) { IconView(.applePay, size: 14); Text(badge).font(DipperFont.label(13)) }
+                            .foregroundStyle(Theme.ink).padding(.horizontal, 11).frame(height: 28).background(.white, in: Capsule())
+                    } else if let spentCents, !large {
+                        Text(Format.eurosInt(spentCents) + " €").font(DipperFont.title(15)).foregroundStyle(Theme.ink)
+                            .padding(.horizontal, 10).frame(height: 26).background(.white.opacity(0.9), in: Capsule())
                     }
                 }
             }
-            .padding(large ? EdgeInsets(top: 16, leading: 18, bottom: 16, trailing: 18) : EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14))
+            .padding(large ? EdgeInsets(top: 18, leading: 20, bottom: 17, trailing: 20) : EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14))
         }
-        .frame(width: large ? nil : 204, height: large ? 164 : height)
+        .frame(width: large ? nil : 204, height: height)
         .frame(maxWidth: large ? .infinity : nil)
-        .overlay(RoundedRectangle(cornerRadius: radius).stroke(CardStyle.border(card.color), lineWidth: Theme.lineWidth))
+        .clipShape(RoundedRectangle(cornerRadius: radius))
+        .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(CardStyle.border(card.color), lineWidth: Theme.lineWidth))
     }
 }
 
@@ -114,7 +134,7 @@ public struct LiquidBox<Content: View>: View {
             content
         }
         .clipShape(RoundedRectangle(cornerRadius: radius))
-        .overlay(RoundedRectangle(cornerRadius: radius).stroke(borderColor, lineWidth: Theme.lineWidth))
+        .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(borderColor, lineWidth: Theme.lineWidth))
         .onAppear { shown = true }
     }
 }
@@ -146,7 +166,7 @@ public struct CategoryCircle: View {
                 Circle().fill(Color(hexString: category.color))
                 IconView(category: category.icon, size: size * 0.5).foregroundStyle(Theme.ink)
             } else {
-                Circle().stroke(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [3, 3]))
+                Circle().strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [3, 3]))
                 IconView(.alert, size: size * 0.5).foregroundStyle(Theme.ink)
             }
         }
@@ -182,20 +202,22 @@ public struct ChargeRow: View {
 
     public var body: some View {
         HStack(spacing: 12) {
-            if mode == .card {
-                Circle().fill(Color(hexString: card?.color ?? "#FFFFFF")).frame(width: 10, height: 10)
-                    .overlay(Circle().stroke(Theme.ink.opacity(0.3), lineWidth: 1))
-            } else {
-                CategoryCircle(category, size: 40)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(charge.merchant).font(DipperFont.title(16)).foregroundStyle(Theme.ink).lineLimit(1)
+            if mode != .card { CategoryCircle(category, size: 40) }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(charge.merchant).font(DipperFont.label(16)).foregroundStyle(Theme.ink).lineLimit(1)
                 if let concept = charge.concept, !concept.isEmpty {
                     Text(concept).font(DipperFont.body(13)).foregroundStyle(Theme.ink).lineLimit(1)
                 }
-                Text(subtitle).font(DipperFont.body(13)).foregroundStyle(Theme.muted).lineLimit(1)
+                HStack(spacing: 6) {
+                    if mode == .card {
+                        Circle().fill(Color(hexString: card?.color ?? "#FFFFFF")).frame(width: 10, height: 10)
+                            .overlay(Circle().strokeBorder(Theme.ink.opacity(0.3), lineWidth: 1))
+                    }
+                    Text(subtitle).font(DipperFont.text(13)).foregroundStyle(Theme.muted).lineLimit(1)
+                }
+                .padding(.top, 1)
                 if mode == .history, Format.dayKey(charge.occurredAt) != Format.dayKey(charge.createdAt) {
-                    Text("Pago del \(Format.dayFull(charge.occurredAt))").font(DipperFont.body(12)).foregroundStyle(Theme.faint)
+                    Text("Pago del \(Format.dayFull(charge.occurredAt))").font(DipperFont.text(12)).foregroundStyle(Theme.faint)
                 }
             }
             Spacer(minLength: 8)
@@ -227,25 +249,29 @@ public struct ChargeList<Row: View>: View {
                         }
                     }
                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
-                    .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line, lineWidth: Theme.lineWidth))
+                    .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                 }
             }
         }
     }
 }
 
-/// Pastilla (fecha, mes, "quedan X €", "Visa · 64 €").
+/// Pastilla (mes, "quedan X €", "Visa · 64 €"). `large` = 40 de alto, 15/700 (Por tarjeta); `dark` = fondo tinta y texto blanco.
 public struct Pill<Lead: View>: View {
     let text: String
     var fill: Color = Theme.surface
+    var large = false
+    var dark = false
     let lead: Lead
-    public init(_ text: String, fill: Color = Theme.surface, @ViewBuilder lead: () -> Lead) { self.text = text; self.fill = fill; self.lead = lead() }
+    public init(_ text: String, fill: Color = Theme.surface, large: Bool = false, dark: Bool = false, @ViewBuilder lead: () -> Lead) {
+        self.text = text; self.fill = fill; self.large = large; self.dark = dark; self.lead = lead()
+    }
     public var body: some View {
-        HStack(spacing: 6) { lead; Text(text).font(DipperFont.label(14)).foregroundStyle(Theme.ink) }
-            .padding(.horizontal, 12).padding(.vertical, 7)
-            .background(fill, in: Capsule()).overlay(Capsule().stroke(Theme.line, lineWidth: Theme.lineWidth))
+        HStack(spacing: 8) { lead; Text(text).font(large ? DipperFont.label(15) : DipperFont.label(13)).foregroundStyle(dark ? Color.white : Theme.ink) }
+            .padding(.horizontal, large ? 12 : 11).frame(height: large ? 40 : 28)
+            .background(dark ? Theme.ink : fill, in: Capsule()).overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
     }
 }
 public extension Pill where Lead == EmptyView {
-    init(_ text: String, fill: Color = Theme.surface) { self.init(text, fill: fill) { EmptyView() } }
+    init(_ text: String, fill: Color = Theme.surface, large: Bool = false, dark: Bool = false) { self.init(text, fill: fill, large: large, dark: dark) { EmptyView() } }
 }

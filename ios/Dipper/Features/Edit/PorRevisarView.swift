@@ -17,9 +17,9 @@ struct PorRevisarView: View {
 
     var body: some View {
         Screen {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
                 TopBar("Por revisar", onBack: { dismiss() }) {
-                    if open > 0 { Pill("\(open)", fill: Theme.ink).colorScheme(.dark) }
+                    if open > 0 { Text("\(open)").font(DipperFont.title(15)).foregroundStyle(.white).frame(width: 44, height: 32).background(Theme.ink, in: Capsule()) }
                 }
                 if let response {
                     if response.items.isEmpty {
@@ -33,9 +33,9 @@ struct PorRevisarView: View {
                         .frame(maxWidth: .infinity)
                     } else {
                         ScrollView {
-                            VStack(spacing: 12) {
+                            VStack(spacing: 14) {
                                 Text("Pagos de Apple Pay que llegaron solos. Confirma la categoría y Dipper la recordará para ese comercio.")
-                                    .font(DipperFont.body(15)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, alignment: .leading)
+                                    .font(DipperFont.text(16)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, -2)
                                 ForEach(response.items) { item in
                                     if let r = resolved[item.id] { resolvedCard(item, r) }
                                     else { PendingCardView(item: item, response: response, path: $path) { confirmed in
@@ -48,7 +48,7 @@ struct PorRevisarView: View {
                                 }
                             }
                         }
-                        .scrollIndicators(.hidden)
+                        .scrollIndicators(.hidden).edgeToEdgeScroll()
                     }
                 } else if let error { ErrorText(error) } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
             }
@@ -74,7 +74,7 @@ struct PorRevisarView: View {
         }
         .padding(14)
         .background(Theme.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line, lineWidth: Theme.lineWidth))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
     }
 
     private func undo(_ item: PendingItem, _ r: Resolved) async {
@@ -120,67 +120,74 @@ private struct PendingCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 8) {
-                            Text(name).font(DipperFont.title(18)).lineLimit(1)
+                            Text(name).font(.system(size: 17, weight: .heavy)).tracking(-0.2).lineLimit(1)
                             RoundButton(.edit, small: true) { editing.toggle() }
                         }
-                        Text("Apple Pay: \(item.merchantRaw)").font(DipperFont.body(12)).foregroundStyle(Theme.faint).lineLimit(1)
+                        Text("Apple Pay: \(item.merchantRaw)").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.faint).lineLimit(1)
                         HStack(spacing: 6) {
-                            if let c = item.card { Circle().fill(Color(hexString: c.color)).frame(width: 10, height: 10).overlay(Circle().stroke(Theme.ink.opacity(0.3), lineWidth: 1)) }
-                            Text("\(Format.when(item.occurredAt))\(item.card.map { " · \($0.name)" } ?? "")").font(DipperFont.body(13)).foregroundStyle(Theme.muted)
+                            if let c = item.card { Circle().fill(Color(hexString: c.color)).frame(width: 10, height: 10).overlay(Circle().strokeBorder(Theme.ink.opacity(0.3), lineWidth: 1)) }
+                            Text("\(Format.when(item.occurredAt))\(item.card.map { " · \($0.name)" } ?? (item.walletCard.map { " · \($0)" } ?? ""))")
+                                .font(DipperFont.text(13)).foregroundStyle(Theme.muted).lineLimit(1)
                         }
                     }
                     Spacer()
-                    Text(Format.euros(item.amountCents)).font(DipperFont.title(26)).minimumScaleFactor(0.6).lineLimit(1)
+                    Text(Format.euros(item.amountCents)).font(.system(size: 26, weight: .heavy)).tracking(-0.6).minimumScaleFactor(0.6).lineLimit(1)
                 }
                 if item.isNewCard {
                     Button { path.append(.tarjetaNueva(wallet: item.walletCard ?? "")) } label: {
-                        HStack { IconView(.card, size: 18); VStack(alignment: .leading, spacing: 1) {
-                            Text("Tarjeta nueva").font(DipperFont.title(15)); Text("Guardarla en Dipper").font(DipperFont.body(13)).foregroundStyle(Theme.muted) }; Spacer(); IconView(.chevron) }
-                            .foregroundStyle(Theme.ink).padding(12)
-                            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
+                        HStack(spacing: 10) {
+                            IconView(.card, size: 20)
+                            Text("Tarjeta nueva · Guardarla en Dipper").font(DipperFont.label(14))
+                            Spacer()
+                        }
+                        .foregroundStyle(Theme.ink).padding(.horizontal, 15).frame(height: 44)
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
                     }.buttonStyle(PressStyle())
                 }
                 if item.cardCheck {
                     Text("Tienes varias tarjetas con este nombre. ¿Con cuál pagaste?").font(DipperFont.title(14))
                     ScrollView(.horizontal) { HStack(spacing: 8) {
                         ForEach(item.cardOptions) { o in
-                            Chip(title: "\(o.name) ····\(o.last4 ?? "")", selected: cardId == o.id, action: { cardId = o.id }) {
-                                Circle().fill(Color(hexString: o.color)).frame(width: 12, height: 12).overlay(Circle().stroke(Theme.ink.opacity(0.3), lineWidth: 1))
-                            }
+                            CardChoice(name: o.name, detail: "···· \(o.last4 ?? "")", color: o.color, selected: cardId == o.id) { cardId = o.id }
                         }
-                    } }.scrollIndicators(.hidden)
+                    }.padding(.vertical, 3) }.scrollIndicators(.hidden)
                 }
             }
             .foregroundStyle(Theme.ink)
-            .padding(14)
+            .padding(EdgeInsets(top: 18, leading: 18, bottom: 14, trailing: 18))
 
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 0) {
                 if editing { nameEditor } else { categoryPicker }
-                if !error.isEmpty { ErrorText(error) }
+                if !error.isEmpty { ErrorText(error).padding(.top, 8) }
             }
-            .padding(14).frame(maxWidth: .infinity, alignment: .leading).background(Theme.surface2)
+            .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Theme.surface2).padding(.horizontal, 2)
         }
+        .padding(.bottom, 2)
         .background(Theme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line, lineWidth: Theme.lineWidth))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
     }
 
     private var categoryPicker: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(suggested.map { "Sugerida: \($0.name)" } ?? "¿En qué categoría va?").font(DipperFont.label(13)).foregroundStyle(Theme.muted)
-            FlowLayout(spacing: 8) {
+            ChipGrid {
                 ForEach(sortedCategories) { c in
-                    CategoryChip(category: c, selected: categoryId == c.id) { categoryId = c.id }
-                        .overlay(c.id == item.suggestedCategoryId && categoryId != c.id
-                                 ? Capsule().stroke(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [3, 3])) : nil)
+                    ChoiceChip(c.name, selected: categoryId == c.id, suggested: c.id == item.suggestedCategoryId) { categoryId = c.id }
                 }
             }
-            Toggle(isOn: $remember) { Text("Recordar este comercio").font(DipperFont.label(15)).foregroundStyle(Theme.ink) }.tint(Theme.lima)
-            Button { Task { await confirm() } } label: { Text("Confirmar") }.buttonStyle(WideButtonStyle(.lima, busy: busy)).disabled(!ready)
+            .padding(.top, 9)
+            HStack(spacing: 12) {
+                LimaSwitch(isOn: $remember)
+                Text("Recordar este comercio").font(DipperFont.label(14)).foregroundStyle(Theme.ink)
+                Spacer()
+            }
+            .padding(.top, 20)
+            Button { Task { await confirm() } } label: { Text("Confirmar") }.buttonStyle(WideButtonStyle(.lima, busy: busy)).disabled(!ready).padding(.top, 8)
         }
     }
 
@@ -192,10 +199,10 @@ private struct PendingCardView: View {
                 SectionLabel("Tus comercios")
                 FlowLayout(spacing: 8) {
                     ForEach(Array(mine), id: \.name) { m in
-                        Chip(title: m.name, selected: name == m.name, action: {
-                            name = m.name
-                            if let k = m.categoryId, categoryId == nil { categoryId = k }
-                        }) { EmptyView() }
+                        Button { name = m.name; if let k = m.categoryId, categoryId == nil { categoryId = k } } label: {
+                            Text(m.name).font(DipperFont.label(14)).foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(height: 38)
+                                .background(name == m.name ? Theme.lima : Theme.surface, in: Capsule()).overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                        }.buttonStyle(PressStyle())
                     }
                 }
             }

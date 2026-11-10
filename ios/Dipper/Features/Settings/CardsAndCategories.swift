@@ -16,10 +16,9 @@ struct TarjetasView: View {
                 TopBar("Tarjetas", onBack: { dismiss() })
                 List {
                     ForEach(cards ?? []) { c in
-                        PaymentCard(c, large: true).frame(height: 96)
-                            .overlay(alignment: .bottomLeading) { EmptyView() }
+                        CardListRow(card: c)
                             .contentShape(Rectangle()).onTapGesture { path.append(.tarjetaForm(c.id)) }
-                            .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                            .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(EdgeInsets(top: 5, leading: 0, bottom: 5, trailing: 0))
                             .swipeActions(edge: .trailing) {
                                 Button("Borrar", role: .destructive) { Task { await remove(c.id) } }
                                 Button("Editar") { path.append(.tarjetaForm(c.id)) }.tint(Theme.ink)
@@ -29,7 +28,7 @@ struct TarjetasView: View {
                         .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(EdgeInsets())
                     if !error.isEmpty { ErrorText(error).listRowBackground(Color.clear) }
                 }
-                .listStyle(.plain).scrollContentBackground(.hidden)
+                .listStyle(.plain).scrollContentBackground(.hidden).contentMargins(.top, 3, for: .scrollContent)
             }
         }
         .task { await load() }
@@ -42,11 +41,28 @@ struct TarjetasView: View {
     }
 }
 
+/// Fila de la lista de tarjetas: del color de la tarjeta, 96 de alto, nombre arriba y "···· 1234 · Nombre en Wallet" abajo.
+struct CardListRow: View {
+    let card: Card
+    var body: some View {
+        let fg = CardStyle.fg(card.color)
+        VStack(alignment: .leading) {
+            Text(card.name).font(.system(size: 17, weight: .heavy)).tracking(-0.2).foregroundStyle(fg)
+            Spacer()
+            Text("···· \(card.last4 ?? "")" + ((card.walletName ?? "").isEmpty ? "" : "  ·  \(card.walletName!)"))
+                .font(.system(size: 14, weight: .semibold)).tracking(1.5).foregroundStyle(fg).lineLimit(1)
+        }
+        .padding(16).frame(maxWidth: .infinity, minHeight: 96, maxHeight: 96, alignment: .leading)
+        .background(Color(hexString: card.color), in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(CardStyle.border(card.color), lineWidth: Theme.lineWidth))
+    }
+}
+
 func addRow(_ title: String, action: @escaping () -> Void) -> some View {
     Button(action: action) {
         HStack(spacing: 8) { IconView(.plus, size: 18); Text(title).font(DipperFont.title(16)) }
             .foregroundStyle(Theme.ink).frame(maxWidth: .infinity).frame(height: 64)
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
+            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
     }
     .buttonStyle(PressStyle())
 }
@@ -69,14 +85,14 @@ struct TarjetaFormView: View {
 
     var body: some View {
         Screen {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 12) {
                 TopBar(id == nil ? "Nueva tarjeta" : "Editar tarjeta", onBack: { dismiss() }) {
                     if let id { TrashButton(hint: "Toca otra vez la papelera para borrarla. Sus pagos se conservan.") { Task { await remove(id) } } }
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        PaymentCard(Card(id: 0, name: name.isEmpty ? "Nombre" : name, last4: last4.isEmpty ? "0000" : last4, walletName: nil, color: color,
-                                         spentCents: nil, percentOfTotal: nil, byCategory: nil), large: true)
+                        PaymentCard(Card(id: 0, name: name.isEmpty ? "Nombre de la tarjeta" : name, last4: last4, walletName: nil, color: color), large: true, height: 140,
+                                    digits: "···· " + (last4.isEmpty ? "••••" : last4))
                         LabeledField(label: "Nombre", text: $name, placeholder: "Visa, Revolut…")
                             .onChange(of: name) { if name.count > 22 { name = String(name.prefix(22)) } }
                         LabeledField(label: "Últimos 4 dígitos", help: "Solo guardamos los 4 últimos. Nunca el número completo.", text: $last4, placeholder: "1234", numeric: true)
@@ -90,8 +106,8 @@ struct TarjetaFormView: View {
                         HStack(spacing: 10) {
                             ForEach(CardStyle.all, id: \.bg) { c in
                                 Button { color = c.bg } label: {
-                                    Circle().fill(Color(hexString: c.bg)).frame(width: 40, height: 40)
-                                        .overlay(Circle().stroke(Theme.ink, lineWidth: color == c.bg ? 3 : 0).padding(-4))
+                                    Circle().fill(Color(hexString: c.bg)).frame(width: color == c.bg ? 48 : 44, height: color == c.bg ? 48 : 44)
+                                        .overlay(Circle().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                                 }.buttonStyle(PressStyle()).accessibilityLabel(c.name)
                             }
                         }
@@ -142,11 +158,11 @@ struct CategoriasView: View {
                             Spacer()
                             IconView(.chevron).foregroundStyle(Theme.muted)
                         }
-                        .padding(.horizontal, 12).padding(.vertical, 10)
+                        .padding(.horizontal, 14).frame(height: 63)
                         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
-                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).stroke(Theme.line, lineWidth: Theme.lineWidth))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                         .contentShape(Rectangle()).onTapGesture { path.append(.categoriaForm(c.id)) }
-                        .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                        .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(EdgeInsets(top: 5, leading: 0, bottom: 5, trailing: 0))
                         .swipeActions(edge: .trailing) {
                             Button("Borrar", role: .destructive) { Task { await remove(c.id) } }
                             Button("Editar") { path.append(.categoriaForm(c.id)) }.tint(Theme.ink)
@@ -156,7 +172,7 @@ struct CategoriasView: View {
                         .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(EdgeInsets())
                     if !error.isEmpty { ErrorText(error).listRowBackground(Color.clear) }
                 }
-                .listStyle(.plain).scrollContentBackground(.hidden)
+                .listStyle(.plain).scrollContentBackground(.hidden).contentMargins(.top, 3, for: .scrollContent)
             }
         }
         .task { await load() }
@@ -193,7 +209,7 @@ struct CategoriaFormView: View {
                                 Spacer()
                                 Text(name.isEmpty ? "Nombre" : name).font(DipperFont.title(30)).opacity(name.isEmpty ? 0.45 : 1).lineLimit(1)
                             }
-                            .foregroundStyle(Theme.ink).padding(18).frame(maxWidth: .infinity, minHeight: 140, alignment: .leading)
+                            .foregroundStyle(Theme.ink).padding(18).frame(maxWidth: .infinity, minHeight: 140, maxHeight: 140, alignment: .leading)
                         }
                         LabeledField(label: "Nombre", text: $name, placeholder: "Súper, Ocio…")
                             .onChange(of: name) { if name.count > 24 { name = String(name.prefix(24)) } }
@@ -201,8 +217,8 @@ struct CategoriaFormView: View {
                         HStack(spacing: 10) {
                             ForEach(Choices.categoryIcons, id: \.self) { k in
                                 Button { icon = k } label: {
-                                    IconView(category: k, size: 22).foregroundStyle(Theme.ink).frame(width: 46, height: 46)
-                                        .background(icon == k ? Theme.lima : Theme.surface, in: Circle()).overlay(Circle().stroke(Theme.line, lineWidth: Theme.lineWidth))
+                                    IconView(category: k, size: 22).foregroundStyle(Theme.ink).frame(width: icon == k ? 48 : 44, height: icon == k ? 48 : 44)
+                                        .background(icon == k ? Theme.lima : Theme.surface, in: Circle()).overlay(Circle().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                                 }.buttonStyle(PressStyle())
                             }
                         }
@@ -210,8 +226,7 @@ struct CategoriaFormView: View {
                         HStack(spacing: 10) {
                             ForEach(Choices.categoryColors, id: \.self) { c in
                                 Button { color = c } label: {
-                                    Circle().fill(Color(hexString: c)).frame(width: 40, height: 40).overlay(Circle().stroke(Theme.line, lineWidth: Theme.lineWidth))
-                                        .overlay(Circle().stroke(Theme.ink, lineWidth: color == c ? 3 : 0).padding(-4))
+                                    Circle().fill(Color(hexString: c)).frame(width: color == c ? 48 : 44, height: color == c ? 48 : 44).overlay(Circle().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                                 }.buttonStyle(PressStyle())
                             }
                         }

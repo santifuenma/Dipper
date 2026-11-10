@@ -4,6 +4,8 @@ import DipperKit
 /// Teclado numérico de Nuevo gasto y de la hoja de importes (sin decimales en el Presupuesto).
 struct AmountKeypad: View {
     @Binding var input: AmountInput
+    /// Alto de cada tecla: 69 en la PWA a 874 de alto; en pantallas más bajas se encoge hasta 44.
+    var keyHeight: CGFloat = 69
     var body: some View {
         let keys: [[AmountInput.Key?]] = [[.digit(1), .digit(2), .digit(3)], [.digit(4), .digit(5), .digit(6)],
                                           [.digit(7), .digit(8), .digit(9)], [input.allowsDecimals ? .comma : nil, .digit(0), .delete]]
@@ -15,17 +17,17 @@ struct AmountKeypad: View {
                             Button { input.press(key) } label: {
                                 Group {
                                     switch key {
-                                    case .digit(let d): Text("\(d)").font(DipperFont.title(26))
-                                    case .comma: Text(",").font(DipperFont.title(26))
-                                    case .delete: IconView(.keyDelete)
+                                    case .digit(let d): Text("\(d)").font(.system(size: 22, weight: .bold))
+                                    case .comma: Text(",").font(.system(size: 22, weight: .bold))
+                                    case .delete: IconView(.keyDelete, size: 24)
                                     }
                                 }
-                                .foregroundStyle(Theme.ink).frame(maxWidth: .infinity).frame(height: 54)
+                                .foregroundStyle(Theme.ink).frame(maxWidth: .infinity).frame(height: keyHeight)
                                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small))
-                                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).stroke(Theme.line, lineWidth: Theme.lineWidth))
+                                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                             }
                             .buttonStyle(PressStyle())
-                        } else { Color.clear.frame(maxWidth: .infinity).frame(height: 54) }
+                        } else { Color.clear.frame(maxWidth: .infinity).frame(height: keyHeight) }
                     }
                 }
             }
@@ -41,10 +43,10 @@ struct Chip<Lead: View>: View {
     @ViewBuilder let lead: Lead
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 8) { lead; Text(title).font(DipperFont.label(15)).lineLimit(1) }
-                .foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(height: 44)
+            HStack(spacing: 8) { lead; Text(title).font(DipperFont.label(14)).lineLimit(1) }
+                .foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(height: 38)
                 .background(selected ? Theme.lima : Theme.surface, in: Capsule())
-                .overlay(Capsule().stroke(Theme.line, lineWidth: Theme.lineWidth))
+                .overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
         }
         .buttonStyle(PressStyle())
     }
@@ -61,7 +63,7 @@ struct CategoryChip: View {
     }
 }
 
-/// Fichas de tarjeta + Efectivo (id nil).
+/// Fichas de tarjeta (128×56, del color de la tarjeta) + Efectivo (id nil), en una fila deslizable.
 struct CardChips: View {
     let cards: [Card]
     @Binding var selected: Int?
@@ -69,14 +71,33 @@ struct CardChips: View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 ForEach(cards) { c in
-                    Chip(title: "\(c.name) ····\(c.last4 ?? "")", selected: selected == c.id, action: { selected = c.id }) {
-                        Circle().fill(Color(hexString: c.color)).frame(width: 12, height: 12).overlay(Circle().stroke(Theme.ink.opacity(0.3), lineWidth: 1))
-                    }
+                    CardChoice(name: c.name, detail: "···· \(c.last4 ?? "")", color: c.color, selected: selected == c.id) { selected = c.id }
                 }
-                Chip(title: "Efectivo", selected: selected == nil, action: { selected = nil }) { EmptyView() }
+                CardChoice(name: "Efectivo", detail: "Otros", color: nil, selected: selected == nil) { selected = nil }
             }
+            .padding(.vertical, 3)
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.hidden).scrollClipDisabled()
+    }
+}
+
+/// Pastilla de fecha: calendario + texto, y debajo un selector nativo invisible que se abre al tocarla.
+struct DatePill: View {
+    @Binding var date: Date
+    var range: ClosedRange<Date>
+    var body: some View {
+        let label = Format.dayLabel(date.timeIntervalSince1970 * 1000)
+        HStack(spacing: 8) {
+            IconView(.calendar, size: 16)
+            Text(label == "hoy" ? "Hoy" : label == "ayer" ? "Ayer" : Format.dayFull(date.timeIntervalSince1970 * 1000)).font(DipperFont.label(14))
+        }
+        .foregroundStyle(Theme.ink).padding(.horizontal, 15).frame(height: 38)
+        .background(Theme.surface, in: Capsule()).overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+        .overlay {
+            DatePicker("", selection: $date, in: range, displayedComponents: .date).labelsHidden()
+                .environment(\.timeZone, Format.tz).environment(\.locale, Locale(identifier: "es_ES"))
+                .blendMode(.destinationOver).opacity(0.02).scaleEffect(1.4)
+        }
     }
 }
 
@@ -92,13 +113,13 @@ struct LabeledField: View {
             SectionLabel(label)
             TextField("", text: $text, prompt: Text(placeholder).foregroundColor(Theme.faint))
                 .font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
-                .padding(.horizontal, 14).frame(height: 48)
+                .padding(.horizontal, 16).frame(height: 48)
                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small))
-                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).stroke(Theme.line, lineWidth: Theme.lineWidth))
+                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                 #if os(iOS)
                 .keyboardType(numeric ? .numberPad : .default)
                 #endif
-            if let help { Text(help).font(DipperFont.text(13)).foregroundStyle(Theme.muted) }
+            if let help { Text(help).font(DipperFont.text(13)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true) }
         }
     }
 }

@@ -31,7 +31,9 @@ struct Screen<Content: View>: View {
 /// Pantalla de formulario: con el teclado abierto el contenido se desplaza dentro de la zona segura en lugar de
 /// subir bajo la barra de estado, y se cierra el teclado al arrastrar. Sin teclado ocupa justo el alto de la pantalla.
 struct FormScreen<Content: View>: View {
-    @ViewBuilder let content: Content
+    var opaque = true      // false: deja ver lo que haya detrás (las bandas de Entrar)
+    let content: Content
+    init(opaque: Bool = true, @ViewBuilder content: () -> Content) { self.opaque = opaque; self.content = content() }
     var body: some View {
         GeometryReader { geo in
             ScrollView {
@@ -44,6 +46,13 @@ struct FormScreen<Content: View>: View {
             .scrollDismissesKeyboard(.interactively)
             .scrollBounceBehavior(.basedOnSize)
         }
-        .background(Theme.bg.ignoresSafeArea())
+        .background(opaque ? Theme.bg.ignoresSafeArea() : Color.clear.ignoresSafeArea())
+    }
+}
+
+extension View {
+    /// Lista que llega hasta el borde inferior de la pantalla (sin franja vacía bajo el último elemento) y deja un margen al final.
+    func edgeToEdgeScroll() -> some View {
+        self.ignoresSafeArea(.container, edges: .bottom).padding(.bottom, -16).contentMargins(.bottom, 52, for: .scrollContent)
     }
 }

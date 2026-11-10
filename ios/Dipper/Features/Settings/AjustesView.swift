@@ -15,44 +15,71 @@ struct AjustesView: View {
 
     var body: some View {
         Screen {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 0) {
                 TopBar("Ajustes", onBack: { dismiss() })
-                HStack(spacing: 12) {
-                    Dots(size: 22)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(user.name).font(DipperFont.title(22)).foregroundStyle(Theme.ink)
-                        Text(user.email).font(DipperFont.text(14)).foregroundStyle(Theme.muted)
-                    }
-                    Spacer()
-                }
-                .padding(18).background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.header))
-                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.header).stroke(Theme.line, lineWidth: Theme.lineWidth))
+                ScrollView {
+                    VStack(spacing: 8) {
+                        HStack(spacing: 16) {
+                            Dots(size: 26)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(user.name).font(.system(size: 22, weight: .heavy)).tracking(-0.4).foregroundStyle(Theme.ink).lineLimit(1)
+                                Text(user.email).font(DipperFont.text(14)).foregroundStyle(Theme.muted).lineLimit(1)
+                            }
+                            Spacer()
+                        }
+                        .padding(.horizontal, 20).frame(height: 79)
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.header))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.header).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                        .padding(.bottom, 2)
 
-                Button { path.append(.tarjetas) } label: { row(icon: .card, title: "Tarjetas", subtitle: "Las que usas con Apple Pay") { IconView(.chevron).foregroundStyle(Theme.muted) } }.buttonStyle(PressStyle())
-                Button { path.append(.categorias) } label: { row(icon: .categories, title: "Categorías", subtitle: "Nombre, icono y color") { IconView(.chevron).foregroundStyle(Theme.muted) } }.buttonStyle(PressStyle())
-                Button { path.append(.conectarApplePay) } label: { row(icon: .applePay, title: "Conectar Apple Pay", subtitle: "Cada pago llega solo") { IconView(.chevron).foregroundStyle(Theme.muted) } }.buttonStyle(PressStyle())
-                Button { Task { await toggleNotifications() } } label: {
-                    row(icon: .bell, title: "Avisos de pagos", subtitle: notifStatus == .authorized ? "Activados" : notifStatus == .denied ? "Desactivados en Ajustes del iPhone" : "Te avisan al llegar un pago por revisar") {
-                        Pill(notifStatus == .authorized ? "Activado" : "Activar", fill: notifStatus == .authorized ? Theme.lima : Theme.surface)
+                        link(.card, 0xA9D8FF, "Tarjetas", "Añadir, editar y borrar") { path.append(.tarjetas) }
+                        link(.categories, 0xCDF56B, "Categorías", "Crear, editar y borrar") { path.append(.categorias) }
+                        link(.applePay, 0xFFC93C, "Conectar Apple Pay", "Tu enlace y los pasos del atajo") { path.append(.conectarApplePay) }
+                        link(.lock, 0xCDB6FF, "Cambiar contraseña", "Cambiarla cuando quieras") { showPassword = true }
+                        row(.bell, 0xFFA8D2, "Avisos de pagos", notifStatus == .authorized ? "Activados" : notifStatus == .denied ? "Desactivados en Ajustes del iPhone" : "Te avisan al llegar un pago por revisar") {
+                            Task { await toggleNotifications() }
+                        } trailing: {
+                            Pill(notifStatus == .authorized ? "Activado" : "Activar", fill: notifStatus == .authorized ? Theme.lima : Theme.surface)
+                        }
+                        if session.canUseFaceId {
+                            row(.faceId, 0x98EBC6, "Face ID", session.faceIdEnabled ? "Activado" : "Desactivado", action: {
+                                if session.faceIdEnabled { session.disableFaceId() } else { Task { _ = await session.enableFaceId() } }
+                            }) { Pill(session.faceIdEnabled ? "Activado" : "Activar", fill: session.faceIdEnabled ? Theme.lima : Theme.surface) }
+                        }
                     }
-                }.buttonStyle(PressStyle())
-                if session.canUseFaceId {
-                    row(icon: .faceId, title: "Face ID", subtitle: session.faceIdEnabled ? "Activado" : "Desactivado") {
-                        Toggle("", isOn: Binding(get: { session.faceIdEnabled }, set: { on in
-                            if on { Task { _ = await session.enableFaceId() } } else { session.disableFaceId() }
-                        })).labelsHidden().tint(Theme.lima)
-                    }
+                    .padding(.top, 8)
                 }
-                Button { showPassword = true } label: { row(icon: .lock, title: "Contraseña", subtitle: "Cambiarla") { IconView(.chevron).foregroundStyle(Theme.muted) } }
-                    .buttonStyle(PressStyle())
-                Spacer()
+                .scrollIndicators(.hidden)
                 Button { Task { await session.logout() } } label: { Text("Salir").foregroundStyle(Theme.danger) }.buttonStyle(WideButtonStyle(.white))
-                LinkU("Borrar cuenta", size: 15) { showDelete = true }.foregroundStyle(Theme.danger).frame(maxWidth: .infinity)
+                LinkU("Borrar cuenta", size: 15, color: Theme.danger) { showDelete = true }.frame(maxWidth: .infinity).padding(.top, 12)
             }
         }
         .task { notifStatus = await Notifier.status() }
         .fullScreenCover(isPresented: $showPassword) { ChangePasswordView() }
         .sheet(isPresented: $showDelete) { DeleteAccountSheet().presentationDetents([.height(420)]) }
+    }
+
+    private func link(_ icon: Icon, _ color: UInt32, _ title: String, _ subtitle: String, action: @escaping () -> Void) -> some View {
+        row(icon, color, title, subtitle, action: action) { IconView(.chevron).foregroundStyle(Theme.ink) }
+    }
+
+    /// Fila de Ajustes: caja de 63 de alto con círculo de color de 40, título 16/700, subtítulo 13/500 y algo al final.
+    private func row<T: View>(_ icon: Icon, _ color: UInt32, _ title: String, _ subtitle: String, action: @escaping () -> Void, @ViewBuilder trailing: () -> T) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                IconView(icon).foregroundStyle(Theme.ink).frame(width: 40, height: 40).background(Color(hex: color), in: Circle())
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(DipperFont.label(16)).foregroundStyle(Theme.ink)
+                    Text(subtitle).font(DipperFont.text(13)).foregroundStyle(Theme.muted).lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                trailing()
+            }
+            .padding(.horizontal, 14).frame(height: 63)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+        }
+        .buttonStyle(PressStyle())
     }
 
     private func toggleNotifications() async {
@@ -65,20 +92,6 @@ struct AjustesView: View {
         notifStatus = await Notifier.status()
     }
 
-    private func row<T: View>(icon: Icon, title: String, subtitle: String, @ViewBuilder trailing: () -> T) -> some View {
-        HStack(spacing: 12) {
-            IconView(icon).foregroundStyle(Theme.ink).frame(width: 40, height: 40).background(Theme.pastels[3], in: Circle())
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(DipperFont.label(16)).foregroundStyle(Theme.ink)
-                Text(subtitle).font(DipperFont.text(13)).foregroundStyle(Theme.muted)
-            }
-            Spacer()
-            trailing()
-        }
-        .padding(.horizontal, 12).padding(.vertical, 10)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).stroke(Theme.line, lineWidth: Theme.lineWidth))
-    }
 }
 
 /// Hoja "¿Borrar tu cuenta?": explica que se borra todo para siempre y pide la contraseña (lo exige el App Store).

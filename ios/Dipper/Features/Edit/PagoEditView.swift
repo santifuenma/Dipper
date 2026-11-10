@@ -57,30 +57,36 @@ private struct PagoForm: View {
     private var card: Card? { detail.cards.first { $0.id == cardId } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 0) {
             TopBar("Pago", onBack: onBack) {
                 TrashButton(hint: "Toca otra vez la papelera para borrar este pago.") { Task { await delete() } }
             }
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    header
-                    LabeledField(label: "Concepto", help: "Una nota tuya, distinta del comercio (opcional).", text: $concept, placeholder: "Concepto")
-                        .onChange(of: concept) { if concept.count > 80 { concept = String(concept.prefix(80)) } }
-
-                    SectionLabel("Fecha")
-                    DatePicker("", selection: $date, in: ...Date().addingTimeInterval(366 * 86400), displayedComponents: .date)
-                        .labelsHidden().environment(\.timeZone, Format.tz).environment(\.locale, Locale(identifier: "es_ES"))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                    SectionLabel("Categoría")
-                    FlowLayout(spacing: 8) {
-                        ForEach(detail.categories) { c in CategoryChip(category: c, selected: categoryId == c.id) { categoryId = c.id } }
+                VStack(alignment: .leading, spacing: 0) {
+                    header.padding(.top, 8)
+                    SectionLabel("Categoría").padding(.top, 14)
+                    ChipGrid {
+                        ForEach(detail.categories) { c in ChoiceChip(c.name, selected: categoryId == c.id) { categoryId = c.id } }
                     }
-                    SectionLabel("Tarjeta")
-                    CardChips(cards: detail.cards, selected: $cardId)
-                    if !error.isEmpty { ErrorText(error) }
+                    .padding(.top, 6)
+                    SectionLabel("Tarjeta").padding(.top, 14)
+                    CardChips(cards: detail.cards, selected: $cardId).padding(.top, 4)
+                    SectionLabel("Concepto").padding(.top, 16)
+                    TextField("", text: $concept, prompt: Text("Concepto").foregroundColor(Theme.faint))
+                        .font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 18).frame(height: 44)
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                        .padding(.top, 6)
+                        .onChange(of: concept) { if concept.count > 80 { concept = String(concept.prefix(80)) } }
+                    HStack {
+                        SectionLabel("Fecha")
+                        DatePill(date: $date, range: Date.distantPast...Date().addingTimeInterval(366 * 86400))
+                    }
+                    .padding(.top, 10)
+                    if !error.isEmpty { ErrorText(error).padding(.top, 8) }
                 }
-                .padding(.bottom, 8)
+                .padding(.bottom, 12)
             }
             .scrollIndicators(.hidden)
             Button { Task { await save() } } label: { Text("Guardar") }
@@ -94,9 +100,9 @@ private struct PagoForm: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(Format.euros(amount)).font(.system(size: 52, weight: .heavy)).tracking(-1.5).minimumScaleFactor(0.6).lineLimit(1)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 9) {
+                Text(Format.euros(amount)).font(.system(size: 52, weight: .heavy)).tracking(-2).minimumScaleFactor(0.6).lineLimit(1)
                 RoundButton(.edit, small: true) { editingAmount = true }
             }
             if editingName {
@@ -104,21 +110,23 @@ private struct PagoForm: View {
                     TextField("Comercio", text: $merchant).font(DipperFont.title(22)).textFieldStyle(.plain)
                     Button("Listo") { editingName = false }.font(DipperFont.label(15))
                 }
-                Text("Se cambia en todos los pagos de este comercio.").font(DipperFont.text(13)).foregroundStyle(Theme.muted)
+                .padding(.top, 8)
+                Text("Se cambia en todos los pagos de este comercio.").font(DipperFont.text(13)).foregroundStyle(Theme.muted).padding(.top, 2)
             } else {
-                HStack {
-                    Text(merchant).font(DipperFont.title(22)).lineLimit(2)
+                HStack(spacing: 9) {
+                    Text(merchant).font(.system(size: 22, weight: .heavy)).tracking(-0.4).lineLimit(2)
                     RoundButton(.edit, small: true) { editingName = true }
                 }
+                .padding(.top, 8)
             }
-            if charge.isApplePay, let raw = charge.merchantRaw { Text("Apple Pay: \(raw)").font(DipperFont.body(13)).foregroundStyle(Theme.faint) }
+            if charge.isApplePay, let raw = charge.merchantRaw { Text("Apple Pay: \(raw)").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.faint).padding(.top, 2) }
             Text("\(Format.when(charge.occurredAt))\(card.map { " · \($0.name) ···· \($0.last4 ?? "")" } ?? " · Efectivo")")
-                .font(DipperFont.body(15)).foregroundStyle(Theme.muted)
+                .font(DipperFont.body(14)).foregroundStyle(Theme.muted).padding(.top, 8)
         }
         .foregroundStyle(Theme.ink)
-        .padding(18).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).stroke(Theme.line, lineWidth: Theme.lineWidth))
+        .padding(.horizontal, 20).padding(.vertical, 18).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.header))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.header).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
     }
 
     private func save() async {

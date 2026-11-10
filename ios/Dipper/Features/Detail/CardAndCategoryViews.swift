@@ -11,49 +11,57 @@ struct VerTarjetaView: View {
     var body: some View {
         let month = selection.month
         Screen {
-            VStack(alignment: .leading, spacing: 14) {
-                TopBar("Tarjeta", onBack: { dismiss() })
+            VStack(alignment: .leading, spacing: 0) {
+                TopBar("Tarjeta", onBack: { dismiss() }) { RoundButton(.edit) { path.append(.tarjetaForm(id)) } }
                 Loadable(cached: { data.cached(month: month, card: id) }, load: { try await data.loadMonth(month, card: id) }, id: "\(month ?? "")") { m in
                     if let card = m.card(id) {
                         ScrollView {
-                            VStack(alignment: .leading, spacing: 14) {
-                                PaymentCard(card, large: true)
-                                if let w = card.walletName, !w.isEmpty { Pill("Apple Pay activo") { IconView(.applePay, size: 14) } }
-                                Text("con esta tarjeta en \(Format.monthLabel(m.month))").font(DipperFont.body(15)).foregroundStyle(Theme.muted)
-                                Text(Format.eurosInt(card.spentCents ?? 0) + " €").font(.system(size: 64, weight: .heavy)).tracking(-2).foregroundStyle(Theme.ink).minimumScaleFactor(0.5).lineLimit(1)
-                                Text("\(card.percentOfTotal ?? 0) % de lo gastado").font(DipperFont.title(16)).foregroundStyle(Theme.ink)
+                            VStack(alignment: .leading, spacing: 0) {
+                                let hasWallet = !(card.walletName ?? "").isEmpty
+                                PaymentCard(card, large: true, badge: hasWallet ? "Apple Pay activo" : nil).padding(.top, 8)
+                                Text("con esta tarjeta en \(Format.monthLabel(m.month))").font(DipperFont.body(15)).foregroundStyle(Theme.muted).padding(.top, 14)
+                                HStack(alignment: .lastTextBaseline, spacing: 0) {
+                                    Text(Format.eurosInt(card.spentCents ?? 0)).font(.system(size: 64, weight: .heavy)).tracking(-2.5)
+                                    Text("€").font(.system(size: 28, weight: .bold)).padding(.leading, 2)
+                                    Text("\(card.percentOfTotal ?? 0) % de lo gastado").font(DipperFont.label(15)).padding(.leading, 13)
+                                }
+                                .foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.6)
 
                                 let shares = card.byCategory ?? []
                                 if shares.isEmpty {
-                                    Text("Todavía no hay pagos con esta tarjeta este mes.").font(DipperFont.body(15)).foregroundStyle(Theme.muted)
+                                    Text("Todavía no hay pagos con esta tarjeta este mes.").font(DipperFont.body(15)).foregroundStyle(Theme.muted).padding(.top, 16)
                                 } else {
-                                    SectionLabel("Su parte de cada categoría")
+                                    SectionTitle("Su parte de cada categoría").padding(.top, 14)
                                     ScrollView(.horizontal) {
-                                        HStack(spacing: 8) {
+                                        HStack(spacing: 10) {
                                             ForEach(shares, id: \.categoryId) { s in
                                                 if let cat = m.category(s.categoryId) {
                                                     LiquidBox(color: Color(hexString: cat.color), fraction: cat.budgetCents > 0 ? Double(s.spentCents) / Double(cat.budgetCents) : 0) {
-                                                        VStack(alignment: .leading) {
-                                                            Text(cat.name).font(DipperFont.label(13)).lineLimit(1)
-                                                            Spacer()
-                                                            Text(Format.eurosInt(s.spentCents)).font(DipperFont.title(22))
+                                                        VStack(alignment: .leading, spacing: 0) {
+                                                            Text(cat.name).font(DipperFont.label(13)).lineLimit(1).minimumScaleFactor(0.8)
+                                                            Spacer(minLength: 0)
+                                                            Text(Format.eurosInt(s.spentCents) + " €").font(DipperFont.title(22)).tracking(-0.5)
                                                         }
-                                                        .foregroundStyle(Theme.ink).padding(10).frame(width: 112, height: 96, alignment: .leading)
+                                                        .foregroundStyle(Theme.ink).padding(.horizontal, 14).padding(.top, 11).padding(.bottom, 10)
+                                                        .frame(width: 112, height: 96, alignment: .leading)
                                                     }
                                                 }
                                             }
                                         }
                                     }
-                                    .scrollIndicators(.hidden)
-                                    SectionLabel("Movimientos")
+                                    .scrollIndicators(.hidden).padding(.top, 10)
+                                    SectionTitle("Movimientos").padding(.top, 18)
                                     ChargeList(Array(m.charges.prefix(5))) { c in
                                         Button { path.append(.pago(c.id)) } label: { ChargeRow(c, category: m.category(c.categoryId), card: card, mode: .category) }.buttonStyle(.plain)
                                     }
-                                    Button("Ver todos los movimientos") { path.append(.movimientos(card: id, category: nil)) }.buttonStyle(WideButtonStyle(.white))
+                                    .padding(.top, 9)
+                                    Button("Ver todos los movimientos") { path.append(.movimientos(card: id, category: nil)) }
+                                        .buttonStyle(WideButtonStyle(.white)).padding(.top, 14)
                                 }
                             }
+                            .padding(.bottom, 8)
                         }
-                        .scrollIndicators(.hidden)
+                        .scrollIndicators(.hidden).edgeToEdgeScroll()
                     }
                 }
             }
@@ -71,73 +79,81 @@ struct VerCategoriaView: View {
     var body: some View {
         let month = selection.month
         Screen {
-            VStack(alignment: .leading, spacing: 14) {
-                Loadable(cached: { data.cached(month: month, category: id) }, load: { try await data.loadMonth(month, category: id) }, id: "\(month ?? "")") { m in
-                    if let cat = m.category(id) {
-                        let spent = cat.spentCents ?? 0
-                        let left = cat.leftCents ?? cat.budgetCents
-                        VStack(alignment: .leading, spacing: 14) {
-                            TopBar(cat.name, onBack: { dismiss() })
-                            ScrollView {
-                                VStack(alignment: .leading, spacing: 14) {
-                                    LiquidBox(color: Color(hexString: cat.color), fraction: cat.budgetCents > 0 ? Double(spent) / Double(cat.budgetCents) : 0, radius: 28, borderColor: Theme.line) {
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            HStack { IconView(category: cat.icon, size: 34); Spacer()
-                                                if cat.budgetCents > 0 { Pill(left >= 0 ? "quedan \(Format.eurosInt(left)) €" : "te pasas \(Format.eurosInt(-left)) €") } }
+            Loadable(cached: { data.cached(month: month, category: id) }, load: { try await data.loadMonth(month, category: id) }, id: "\(month ?? "")") { m in
+                if let cat = m.category(id) {
+                    let spent = cat.spentCents ?? 0
+                    let left = cat.leftCents ?? cat.budgetCents
+                    VStack(alignment: .leading, spacing: 0) {
+                        TopBar(cat.name, onBack: { dismiss() }) { RoundButton(.edit) { path.append(.categoriaForm(id)) } }
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 0) {
+                                LiquidBox(color: Color(hexString: cat.color), fraction: cat.budgetCents > 0 ? Double(spent) / Double(cat.budgetCents) : 0, radius: 28, borderColor: Theme.line) {
+                                    VStack(alignment: .leading, spacing: 0) {
+                                        HStack(alignment: .top) {
+                                            IconView(category: cat.icon, size: 34)
                                             Spacer()
-                                            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                                                Text(Format.eurosInt(spent)).font(.system(size: 64, weight: .heavy)).tracking(-2)
-                                                Text("€").font(.system(size: 30, weight: .bold))
-                                            }
-                                            Text("de \(Format.eurosInt(cat.budgetCents)) € este mes").font(DipperFont.title(16))
+                                            if cat.budgetCents > 0 { Pill(left >= 0 ? "quedan \(Format.eurosInt(left)) €" : "te pasas \(Format.eurosInt(-left)) €", dark: true) }
                                         }
-                                        .foregroundStyle(Theme.ink).padding(18).frame(maxWidth: .infinity, minHeight: 164, alignment: .leading)
+                                        Spacer(minLength: 0)
+                                        HStack(alignment: .lastTextBaseline, spacing: 7) {
+                                            Text(Format.eurosInt(spent)).font(.system(size: 64, weight: .heavy)).tracking(-2.5)
+                                            Text("€").font(.system(size: 30, weight: .bold))
+                                        }
+                                        Text("de \(Format.eurosInt(cat.budgetCents)) € este mes").font(DipperFont.label(16)).padding(.top, 2)
                                     }
-                                    if m.isCurrent, cat.budgetCents > 0 { paceNotice(cat, daysLeft: m.daysLeft, left: left) }
+                                    .foregroundStyle(Theme.ink).padding(EdgeInsets(top: 16, leading: 20, bottom: 15, trailing: 20))
+                                    .frame(maxWidth: .infinity, minHeight: 164, maxHeight: 164, alignment: .leading)
+                                }
+                                .padding(.top, 8)
+                                if m.isCurrent, cat.budgetCents > 0 { paceNotice(cat, daysLeft: m.daysLeft, left: left).padding(.top, 10) }
 
-                                    let shares = cat.byCard ?? []
-                                    if !shares.isEmpty {
-                                        SectionLabel("Por tarjeta")
-                                        FlowRow {
-                                            ForEach(shares, id: \.cardId) { s in
-                                                if let card = m.card(s.cardId) {
-                                                    Pill("\(card.name) · \(Format.eurosInt(s.spentCents)) €") {
-                                                        Circle().fill(Color(hexString: card.color)).frame(width: 10, height: 10).overlay(Circle().stroke(Theme.ink.opacity(0.3), lineWidth: 1))
-                                                    }
+                                let shares = cat.byCard ?? []
+                                if !shares.isEmpty {
+                                    SectionTitle("Por tarjeta").padding(.top, 16)
+                                    FlowLayout(spacing: 8) {
+                                        ForEach(shares, id: \.cardId) { s in
+                                            if let card = m.card(s.cardId) {
+                                                Pill("\(card.name) · \(Format.eurosInt(s.spentCents)) €", large: true) {
+                                                    Circle().fill(Color(hexString: card.color)).frame(width: 16, height: 16).overlay(Circle().strokeBorder(Theme.ink.opacity(0.3), lineWidth: 1))
                                                 }
                                             }
                                         }
                                     }
-                                    if m.charges.isEmpty {
-                                        Text("Todavía no hay pagos en esta categoría este mes.").font(DipperFont.body(15)).foregroundStyle(Theme.muted)
-                                    } else {
-                                        SectionLabel("Movimientos")
-                                        ChargeList(Array(m.charges.prefix(5))) { c in
-                                            Button { path.append(.pago(c.id)) } label: { ChargeRow(c, category: cat, card: m.card(c.cardId), mode: .card) }.buttonStyle(.plain)
-                                        }
-                                        Button("Ver todos los movimientos") { path.append(.movimientos(card: nil, category: id)) }.buttonStyle(WideButtonStyle(.white))
+                                    .padding(.top, 8)
+                                }
+                                if m.charges.isEmpty {
+                                    Text("Todavía no hay pagos en esta categoría este mes.").font(DipperFont.body(15)).foregroundStyle(Theme.muted).padding(.top, 16)
+                                } else {
+                                    SectionTitle("Movimientos").padding(.top, 16)
+                                    ChargeList(Array(m.charges.prefix(5))) { c in
+                                        Button { path.append(.pago(c.id)) } label: { ChargeRow(c, category: cat, card: m.card(c.cardId), mode: .card) }.buttonStyle(.plain)
                                     }
+                                    .padding(.top, 9)
+                                    Button("Ver todos los movimientos") { path.append(.movimientos(card: nil, category: id)) }
+                                        .buttonStyle(WideButtonStyle(.white)).padding(.top, 14)
                                 }
                             }
-                            .scrollIndicators(.hidden)
+                            .padding(.bottom, 8)
                         }
+                        .scrollIndicators(.hidden).edgeToEdgeScroll()
                     }
                 }
             }
         }
     }
 
+    /// Aviso punteado con reloj: "Te quedan 20 días. Para llegar a fin de mes, tocan unos 15,79 € al día."
     @ViewBuilder private func paceNotice(_ cat: DipperKit.Category, daysLeft: Int, left: Int) -> some View {
-        let text: String? = left < 0 ? "Te has pasado \(Format.eurosInt(-left)) € este mes."
-            : daysLeft <= 0 ? "Último día del mes. Te quedan \(Format.eurosInt(left)) €."
-            : cat.perDayCents.map { "Te quedan \(daysLeft) días. Para llegar a fin de mes, tocan unos \(Format.euros($0)) al día." }
+        let text: Text? = left < 0 ? Text("Te has pasado \(Format.eurosInt(-left)) € este mes.")
+            : daysLeft <= 0 ? Text("Último día del mes. Te quedan \(Format.eurosInt(left)) €.")
+            : cat.perDayCents.map { Text("Te quedan \(daysLeft) días. Para llegar a fin de mes, tocan unos ") + Text("\(Format.euros($0)) al día").fontWeight(.heavy) + Text(".") }
         if let text {
-            HStack(spacing: 10) {
-                IconView(.clock, size: 20)
-                Text(text).font(DipperFont.body(15)).fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top, spacing: 10) {
+                IconView(.clock, size: 22)
+                text.font(DipperFont.body(16)).fixedSize(horizontal: false, vertical: true)
             }
-            .foregroundStyle(Theme.ink).padding(14).frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
+            .foregroundStyle(Theme.ink).padding(.horizontal, 16).padding(.vertical, 13).frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
         }
     }
 }

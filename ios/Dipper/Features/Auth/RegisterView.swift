@@ -21,9 +21,9 @@ struct RegisterView: View {
     var body: some View {
         FormScreen {
             VStack(alignment: .leading, spacing: 0) {
-                TopBar("", onBack: onBack) { Dots(size: 18) }
-                Text("Crea tu cuenta").font(DipperFont.title(40)).tracking(-1).foregroundStyle(Theme.ink).padding(.top, 8)
-                Text("Un minuto y listo.").font(DipperFont.body(17)).foregroundStyle(Theme.muted).padding(.top, 4)
+                TopBar("", onBack: onBack) { Dots(size: 22) }
+                Text("Crea tu cuenta").font(DipperFont.title(40)).tracking(-1.5).foregroundStyle(Theme.ink).padding(.top, 8)
+                Text("Un minuto y listo.").font(DipperFont.text(17)).foregroundStyle(Theme.muted).padding(.top, 4)
 
                 VStack(spacing: 12) {
                     DipperField(icon: .user, placeholder: "Nombre", text: $name)
@@ -31,19 +31,19 @@ struct RegisterView: View {
                     DipperField(icon: .lock, placeholder: "Contraseña", text: $password, secure: true)
                     PasswordStrengthView(password)
                 }
-                .padding(.top, 24)
+                .padding(.top, 20)
 
                 Button { accepted.toggle() } label: {
                     HStack(spacing: 10) {
                         RoundedRectangle(cornerRadius: 6).fill(accepted ? Theme.lima : Theme.surface).frame(width: 22, height: 22)
-                            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.line, lineWidth: Theme.lineWidth))
+                            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                             .overlay { if accepted { IconView(.check, size: 14).foregroundStyle(Theme.ink) } }
-                        Text("Acepto los términos y la privacidad").font(DipperFont.body(15)).foregroundStyle(Theme.ink)
+                        Text("Acepto los términos y la privacidad").font(DipperFont.text(14)).foregroundStyle(Theme.ink)
                     }
                 }
                 .buttonStyle(PressStyle()).padding(.top, 16)
                 Link("Leer la política de privacidad", destination: Config.baseURL.appendingPathComponent("privacidad.html"))
-                    .font(DipperFont.title(14)).foregroundStyle(Theme.ink).padding(.top, 6)
+                    .font(DipperFont.label(13)).underline().foregroundStyle(Theme.muted).padding(.top, 6)
 
                 if !error.isEmpty { ErrorText(error).padding(.top, 12) }
                 Spacer(minLength: 24)

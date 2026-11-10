@@ -40,11 +40,11 @@ private struct PresupuestoForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            TopBar("Presupuesto", onBack: onBack) { Pill(Format.monthLabel(m.month)) }
+            TopBar("Presupuesto", onBack: onBack) { MonthPill(text: Format.monthLabel(m.month)) }
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     totalBox
-                    SectionLabel("Por categoría · de 10 en 10 €")
+                    HStack(spacing: 4) { Text("Por categoría").font(DipperFont.title(17)).foregroundStyle(Theme.ink); Text("· de 10 en 10 €").font(DipperFont.body(13)).foregroundStyle(Theme.muted); Spacer() }.padding(.top, 6)
                     ForEach(m.categories) { c in row(c) }
                     Text("Los meses siguientes copian este reparto.").font(DipperFont.text(13)).foregroundStyle(Theme.muted)
                     if !error.isEmpty { ErrorText(error) }
@@ -64,24 +64,27 @@ private struct PresupuestoForm: View {
     }
 
     private var totalBox: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Total del mes").font(DipperFont.label(13)).foregroundStyle(Theme.muted)
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Total del mes").font(DipperFont.body(14)).foregroundStyle(Theme.muted)
             HStack {
                 counterButton(.minus) { total = Swift.max(0, total - 5000) }
                 Spacer()
                 Button { sheet = .total } label: {
-                    Text(Format.eurosInt(total) + " €").font(.system(size: 40, weight: .heavy)).tracking(-1).foregroundStyle(Theme.ink)
+                    HStack(alignment: .lastTextBaseline, spacing: 4) { Text(Format.eurosInt(total)).font(.system(size: 56, weight: .heavy)).tracking(-2.2); Text("€").font(.system(size: 26, weight: .bold)) }.foregroundStyle(Theme.ink).minimumScaleFactor(0.6).lineLimit(1)
                 }
                 Spacer()
                 counterButton(.plus) { total = Swift.min(max, total + 5000) }
             }
-            SegmentBar(fraction: total > 0 ? Double(assigned) / Double(total) : 0)
-            Pill(assigned > total ? "Te pasas \(Format.eurosInt(assigned - total)) € del total"
+            SegmentBar(fraction: total > 0 ? Double(assigned) / Double(total) : 0).padding(.top, 16)
+            Text(assigned > total ? "Te pasas \(Format.eurosInt(assigned - total)) € del total"
                  : assigned == total ? "Todo asignado" : "\(Format.eurosInt(total - assigned)) € sin asignar")
+                .font(DipperFont.title(15)).foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(height: 31)
+                .background(Theme.surface, in: Capsule()).overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                .frame(maxWidth: .infinity).padding(.top, 10)
         }
-        .padding(18)
+        .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 14)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).stroke(Theme.line, lineWidth: Theme.lineWidth))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
     }
 
     private func row(_ c: DipperKit.Category) -> some View {
@@ -102,7 +105,7 @@ private struct PresupuestoForm: View {
         }
         .padding(.leading, 12).padding(.trailing, 10).padding(.vertical, 8)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).stroke(Theme.line, lineWidth: Theme.lineWidth))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
     }
 
     /// Contador − / + (no es una acción: fondo --bg).
