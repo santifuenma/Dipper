@@ -1,5 +1,6 @@
 import SwiftUI
 import DipperKit
+import UserNotifications
 
 /// Ajustes mínimo de la Fase 2 (cuenta, Face ID, contraseña y salir). Tarjetas, categorías y el resto llegan en la Fase 3 y 6.
 struct AjustesView: View {
@@ -9,6 +10,8 @@ struct AjustesView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showPassword = false
     @State private var showDelete = false
+    @State private var notifStatus: UNAuthorizationStatus = .notDetermined
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         Screen {
@@ -28,6 +31,11 @@ struct AjustesView: View {
                 Button { path.append(.tarjetas) } label: { row(icon: .card, title: "Tarjetas", subtitle: "Las que usas con Apple Pay") { IconView(.chevron).foregroundStyle(Theme.muted) } }.buttonStyle(PressStyle())
                 Button { path.append(.categorias) } label: { row(icon: .categories, title: "Categorías", subtitle: "Nombre, icono y color") { IconView(.chevron).foregroundStyle(Theme.muted) } }.buttonStyle(PressStyle())
                 Button { path.append(.conectarApplePay) } label: { row(icon: .applePay, title: "Conectar Apple Pay", subtitle: "Cada pago llega solo") { IconView(.chevron).foregroundStyle(Theme.muted) } }.buttonStyle(PressStyle())
+                Button { Task { await toggleNotifications() } } label: {
+                    row(icon: .bell, title: "Avisos de pagos", subtitle: notifStatus == .authorized ? "Activados" : notifStatus == .denied ? "Desactivados en Ajustes del iPhone" : "Te avisan al llegar un pago por revisar") {
+                        Pill(notifStatus == .authorized ? "Activado" : "Activar", fill: notifStatus == .authorized ? Theme.lima : Theme.surface)
+                    }
+                }.buttonStyle(PressStyle())
                 if session.canUseFaceId {
                     row(icon: .faceId, title: "Face ID", subtitle: session.faceIdEnabled ? "Activado" : "Desactivado") {
                         Toggle("", isOn: Binding(get: { session.faceIdEnabled }, set: { on in
@@ -42,8 +50,19 @@ struct AjustesView: View {
                 LinkU("Borrar cuenta", size: 15) { showDelete = true }.foregroundStyle(Theme.danger).frame(maxWidth: .infinity)
             }
         }
+        .task { notifStatus = await Notifier.status() }
         .fullScreenCover(isPresented: $showPassword) { ChangePasswordView() }
         .sheet(isPresented: $showDelete) { DeleteAccountSheet().presentationDetents([.height(420)]) }
+    }
+
+    private func toggleNotifications() async {
+        switch notifStatus {
+        case .notDetermined: _ = await Notifier.requestPermission()
+        case .denied, .authorized, .provisional, .ephemeral:
+            if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) }   // se cambia en Ajustes del iPhone
+        @unknown default: break
+        }
+        notifStatus = await Notifier.status()
     }
 
     private func row<T: View>(icon: Icon, title: String, subtitle: String, @ViewBuilder trailing: () -> T) -> some View {

@@ -28,7 +28,9 @@ struct RegistrarPagoIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         await AppEnvironment.queue.enqueue(importe: importe, comercio: comercio, tarjeta: tarjeta ?? "", fecha: fecha)
         switch await AppEnvironment.queue.flush(using: AppEnvironment.api) {
-        case .sent: return .result(dialog: "Pago guardado en Dipper.")
+        case .sent:
+            await Notifier.afterPayment()
+            return .result(dialog: "Pago guardado en Dipper.")
         case .kept(let n): return .result(dialog: "Pago guardado en el iPhone. Se enviará a Dipper cuando haya conexión (\(n) en espera).")
         case .dropped: return .result(dialog: "Dipper no pudo leer ese pago.")
         }

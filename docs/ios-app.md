@@ -36,7 +36,7 @@ La PWA sigue funcionando mientras tanto y es la referencia de comportamiento, no
 | # | Decisión | Cuándo hace falta |
 |---|---|---|
 | D1 | ✅ iOS 17 como mínimo (decidido) | Fase 0 |
-| D2 | Cuenta de Apple Developer de pago (99 €/año): necesaria para APNs, TestFlight y App Store; para probar en el propio iPhone basta una cuenta gratuita | Fase 5 |
+| D2 | **Sin cuenta de pago de Apple Developer por ahora** (decidido 10-11-2026). Con la cuenta gratuita se puede instalar en el propio iPhone desde Xcode (la app caduca a los 7 días y hay que volver a instalarla); no hay APNs, TestFlight ni App Store. Se retoma al pagar la cuenta | Fase 5 (APNs) y Fase 7 |
 | D3 | Bundle ID (por ejemplo `com.santifuenma.dipper`) y nombre en el App Store: **se decide más tarde**; hasta entonces el proyecto usa uno provisional | Fase 0 |
 | D4 | Color de "te pasas": ¿token de aviso `#FF6B4A` o `--danger`? (auditoría §3) | Fase 3 |
 | D5 | Icono definitivo (auditoría §6) | Fase 7 |
@@ -117,7 +117,8 @@ simulador y comprobar contra el servidor de pruebas. Documentos de referencia en
 - Cola local si no hay conexión; reenvío después (el servidor ya ignora repetidos por huella).
 - Comprobar si iOS pasa los datos de la transacción a la acción sola o hay que asignarlos con un toque cada uno (pendiente en [`flujos.md`](flujos.md)).
 - Pantalla Conectar Apple Pay como guía de ~6 toques con botón que abre Atajos (se corrige además el texto desfasado de la auditoría §6).
-- **Servidor:** tabla de dispositivos APNs, `POST /api/push/apns` y envío al llegar un pago por revisar (mismo momento y mismo contenido que el Web Push de hoy). Requiere D2.
+- **Sin cuenta de pago (camino actual):** avisos **locales** en lugar de APNs. Al guardar un pago, la acción de Atajos pregunta cuántos pagos hay por revisar (`GET /api/pending/count`), pone el número en el icono y manda un aviso en el propio iPhone (`Notifier`, mismo texto que la PWA: "N pagos por revisar · ¿En qué categoría lo ponemos?"); al abrir la app el número se actualiza. Límite: no hay aviso de un pago que no pase por la acción. Mientras tanto la PWA sigue avisando por Web Push.
+- **Servidor (aplazado hasta tener la cuenta, D2):** tabla de dispositivos APNs, `POST /api/push/apns` y envío al llegar un pago por revisar (mismo momento y mismo contenido que el Web Push de hoy). Requiere D2.
 - **Avance (10-11-2026), sin probar en iPhone:** `PaymentQueue` (DipperKit, 32 pruebas): guarda cada pago con su fecha fija y los textos originales (el servidor calcula la huella con ellos, así que reenviar nunca duplica), envía a `POST /api/pagos`, conserva los pagos sin conexión o con sesión caducada y descarta los que el servidor rechaza por inválidos. `RegistrarPagoIntent` (acción de Atajos con Importe, Comercio, Tarjeta y Fecha) la usa; la app vacía la cola al volver a primer plano. Pantalla Conectar Apple Pay (guía de 6 pasos, botón Abrir Atajos) desde Ajustes.
 - **Falta de la Fase 5:** comprobar en un iPhone real si la automatización *Transacción* rellena importe, comercio y tarjeta sola o hay que asignarlos a mano (la guía asume asignarlos); APNs en el servidor (tabla de dispositivos, `POST /api/push/apns`, envío al llegar un pago por revisar), registro del dispositivo y número en el icono; necesitan D2 (cuenta de pago de Apple Developer). El intent solo se puede probar en un iPhone real (los Atajos de *Transacción* no existen en el simulador).
 - **Hecho cuando:** un pago real con Apple Pay llega, y el aviso abre Por revisar.
@@ -131,10 +132,12 @@ simulador y comprobar contra el servidor de pruebas. Documentos de referencia en
 ### Fase 7: Pulido y publicación
 - Icono (D5), política de privacidad enlazada desde "Acepto los términos" (hoy no enlaza a nada), capturas, ficha del App Store.
 - Accesibilidad (Dynamic Type, VoiceOver), modo oscuro si se decide, animaciones del Inicio (olas, abanico).
-- TestFlight → App Store. Decisión D6 sobre abrir el registro.
+- TestFlight → App Store (**bloqueado hasta tener la cuenta de pago**; mientras, instalación directa desde Xcode en el iPhone propio). Decisión D6 sobre abrir el registro.
 - Retirar la PWA o dejarla como alternativa (decisión posterior).
 
 ## 6. Cambios de servidor previstos
+
+> Con D2 sin resolver, APNs queda aplazado; el resto de la app no lo necesita.
 
 | Cambio | Fase | Nota |
 |---|---|---|

@@ -60,3 +60,10 @@ public extension DataStore {
         invalidate()
     }
 }
+
+public struct PendingCount: Decodable, Sendable { public let count: Int }
+
+public extension APIClient {
+    /// Cuántos pagos esperan categoría (para el número del icono y el aviso local).
+    func pendingCount() async throws -> Int { try await get("/pending/count", as: PendingCount.self).count }
+}

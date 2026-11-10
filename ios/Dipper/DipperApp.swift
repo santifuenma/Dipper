@@ -21,7 +21,12 @@ struct DipperApp: App {
                 .task { await session.start() }
                 .onChange(of: phase) { _, new in
                     if new == .background { session.lockIfNeeded() }
-                    if new == .active { Task { await AppEnvironment.queue.flush(using: AppEnvironment.api) } }   // pagos que quedaron sin enviar
+                    if new == .active {
+                        Task {
+                            await AppEnvironment.queue.flush(using: AppEnvironment.api)   // pagos que quedaron sin enviar
+                            if case .signedIn = session.state { await Notifier.refreshBadge() }
+                        }
+                    }
                 }
         }
     }

@@ -473,3 +473,15 @@ final class DeleteAccountTests: XCTestCase {
         if case .signedIn = s.state {} else { XCTFail("la sesión debía seguir") }
     }
 }
+
+final class PendingCountTests: XCTestCase {
+    func test_cuentaPendientes() async throws {
+        let (api, _) = makeClient(token: "t")
+        StubProtocol.handler = { req in
+            XCTAssertEqual(req.url?.path, "/api/pending/count")
+            return (200, #"{"count":3}"#)
+        }
+        let n = try await api.pendingCount()
+        XCTAssertEqual(n, 3)
+    }
+}
