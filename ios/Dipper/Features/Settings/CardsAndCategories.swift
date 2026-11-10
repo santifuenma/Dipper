@@ -8,27 +8,27 @@ struct TarjetasView: View {
     @Environment(DataStore.self) private var data
     @Environment(\.dismiss) private var dismiss
     @State private var cards: [Card]?
+    @State private var openId: Int?
     @State private var error = ""
 
     var body: some View {
         Screen {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 0) {
                 TopBar("Tarjetas", onBack: { dismiss() })
-                List {
-                    ForEach(cards ?? []) { c in
-                        CardListRow(card: c)
-                            .contentShape(Rectangle()).onTapGesture { path.append(.tarjetaForm(c.id)) }
-                            .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(EdgeInsets(top: 5, leading: 0, bottom: 5, trailing: 0))
-                            .swipeActions(edge: .trailing) {
-                                Button("Borrar", role: .destructive) { Task { await remove(c.id) } }
-                                Button("Editar") { path.append(.tarjetaForm(c.id)) }.tint(Theme.ink)
+                ScrollView {
+                    LazyVStack(spacing: 10) {
+                        ForEach(cards ?? []) { c in
+                            SwipeRow(id: c.id, openId: $openId, onTap: { path.append(.tarjetaForm(c.id)) },
+                                     onEdit: { path.append(.tarjetaForm(c.id)) }, onDelete: { Task { await remove(c.id) } }) {
+                                CardListRow(card: c)
                             }
+                        }
+                        addRow("Añadir tarjeta") { path.append(.tarjetaForm(nil)) }
+                        if !error.isEmpty { ErrorText(error) }
                     }
-                    addRow("Añadir tarjeta") { path.append(.tarjetaForm(nil)) }
-                        .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(EdgeInsets())
-                    if !error.isEmpty { ErrorText(error).listRowBackground(Color.clear) }
+                    .padding(.top, 8)
                 }
-                .listStyle(.plain).scrollContentBackground(.hidden).contentMargins(.top, 3, for: .scrollContent)
+                .scrollIndicators(.hidden).edgeToEdgeScroll()
             }
         }
         .task { await load() }
@@ -37,7 +37,7 @@ struct TarjetasView: View {
 
     private func load() async { if let r = try? await data.loadCards() { cards = r.cards } }
     private func remove(_ id: Int) async {
-        do { try await data.deleteCard(id); await load() } catch { self.error = error.localizedDescription }
+        do { try await data.deleteCard(id); openId = nil; await load() } catch { self.error = error.localizedDescription }
     }
 }
 
@@ -144,35 +144,35 @@ struct CategoriasView: View {
     @Environment(DataStore.self) private var data
     @Environment(\.dismiss) private var dismiss
     @State private var categories: [DipperKit.Category]?
+    @State private var openId: Int?
     @State private var error = ""
 
     var body: some View {
         Screen {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 0) {
                 TopBar("Categorías", onBack: { dismiss() })
-                List {
-                    ForEach(categories ?? []) { c in
-                        HStack(spacing: 12) {
-                            CategoryCircle(c, size: 40)
-                            Text(c.name).font(DipperFont.label(16)).foregroundStyle(Theme.ink)
-                            Spacer()
-                            IconView(.chevron).foregroundStyle(Theme.muted)
+                ScrollView {
+                    LazyVStack(spacing: 10) {
+                        ForEach(categories ?? []) { c in
+                            SwipeRow(id: c.id, openId: $openId, onTap: { path.append(.categoriaForm(c.id)) },
+                                     onEdit: { path.append(.categoriaForm(c.id)) }, onDelete: { Task { await remove(c.id) } }) {
+                                HStack(spacing: 12) {
+                                    CategoryCircle(c, size: 40)
+                                    Text(c.name).font(DipperFont.label(16)).foregroundStyle(Theme.ink)
+                                    Spacer()
+                                    IconView(.chevron).foregroundStyle(Theme.ink)
+                                }
+                                .padding(.horizontal, 14).frame(height: 63)
+                                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+                                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                            }
                         }
-                        .padding(.horizontal, 14).frame(height: 63)
-                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
-                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
-                        .contentShape(Rectangle()).onTapGesture { path.append(.categoriaForm(c.id)) }
-                        .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(EdgeInsets(top: 5, leading: 0, bottom: 5, trailing: 0))
-                        .swipeActions(edge: .trailing) {
-                            Button("Borrar", role: .destructive) { Task { await remove(c.id) } }
-                            Button("Editar") { path.append(.categoriaForm(c.id)) }.tint(Theme.ink)
-                        }
+                        addRow("Añadir categoría") { path.append(.categoriaForm(nil)) }
+                        if !error.isEmpty { ErrorText(error) }
                     }
-                    addRow("Añadir categoría") { path.append(.categoriaForm(nil)) }
-                        .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(EdgeInsets())
-                    if !error.isEmpty { ErrorText(error).listRowBackground(Color.clear) }
+                    .padding(.top, 8)
                 }
-                .listStyle(.plain).scrollContentBackground(.hidden).contentMargins(.top, 3, for: .scrollContent)
+                .scrollIndicators(.hidden).edgeToEdgeScroll()
             }
         }
         .task { await load() }
@@ -180,7 +180,7 @@ struct CategoriasView: View {
     }
 
     private func load() async { if let c = try? await data.loadCategories() { categories = c } }
-    private func remove(_ id: Int) async { do { try await data.deleteCategory(id); await load() } catch { self.error = error.localizedDescription } }
+    private func remove(_ id: Int) async { do { try await data.deleteCategory(id); openId = nil; await load() } catch { self.error = error.localizedDescription } }
 }
 
 struct CategoriaFormView: View {
