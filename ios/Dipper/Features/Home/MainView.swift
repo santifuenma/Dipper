@@ -4,7 +4,8 @@ import DipperKit
 /// Pantallas a las que se llega desde otras (ver el mapa de docs/pantallas.md).
 enum Route: Hashable {
     case tarjeta(Int), categoria(Int), movimientos(card: Int?, category: Int?)
-    case pago(Int), historial, ajustes, porRevisar, nuevoGasto, presupuesto
+    case pago(Int), historial, ajustes, porRevisar, presupuesto
+    case tarjetas, categorias, tarjetaForm(Int?), categoriaForm(Int?)
 }
 
 /// El mes que se está viendo se conserva al ir a Ver tarjeta, Ver categoría, Movimientos y Presupuesto.
@@ -28,10 +29,13 @@ struct MainView: View {
                         case .movimientos(let c, let k): MovimientosView(card: c, category: k, path: $path)
                         case .pago(let id): PagoView(id: id)
                         case .historial: HistorialView(path: $path)
-                        case .ajustes: AjustesView(user: user)
+                        case .ajustes: AjustesView(user: user, path: $path)
                         case .porRevisar: ComingSoonView(title: "Por revisar")
-                        case .nuevoGasto: ComingSoonView(title: "Nuevo gasto")
-                        case .presupuesto: ComingSoonView(title: "Presupuesto")
+                        case .presupuesto: PresupuestoView()
+                        case .tarjetas: TarjetasView(path: $path)
+                        case .categorias: CategoriasView(path: $path)
+                        case .tarjetaForm(let id): TarjetaFormView(id: id)
+                        case .categoriaForm(let id): CategoriaFormView(id: id)
                         }
                     }
                     .toolbar(.hidden, for: .navigationBar)
@@ -56,6 +60,8 @@ struct ComingSoonView: View {
     }
 }
 
+private struct TaskKey: Hashable { let id: AnyHashable; let generation: Int }
+
 /// Carga con la idea de `swr()`: enseña lo último que se sabe y lo actualiza al llegar.
 /// Si ya se enseñó algo y la red falla, no se avisa de error: se queda lo que había.
 struct Loadable<Value, Content: View>: View {
@@ -65,6 +71,7 @@ struct Loadable<Value, Content: View>: View {
     @ViewBuilder let content: (Value) -> Content
     @State private var value: Value?
     @State private var error: String?
+    @Environment(DataStore.self) private var store
 
     var body: some View {
         Group {
@@ -72,7 +79,8 @@ struct Loadable<Value, Content: View>: View {
             else if let error { ErrorText(error).padding(20) }
             else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
-        .task(id: id) {
+        // Tras cualquier cambio (generation) se vuelve a pedir: nunca se queda lo anterior a tu propio cambio.
+        .task(id: TaskKey(id: id, generation: store.generation)) {
             if let c = cached() { value = c }
             do { value = try await load(); error = nil }
             catch { if value == nil { self.error = error.localizedDescription } }

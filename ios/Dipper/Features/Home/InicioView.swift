@@ -22,6 +22,9 @@ private struct InicioContent: View {
     @Binding var path: [Route]
     @Environment(MonthSelection.self) private var selection
     @State private var fanOpen = false
+    @State private var newExpense = false
+    @State private var localOrder: [Int]?
+    @Environment(DataStore.self) private var data
 
     private var fraction: Double { m.monthlyBudgetCents > 0 ? Double(m.totalCents) / Double(m.monthlyBudgetCents) : 0 }
 
@@ -41,6 +44,7 @@ private struct InicioContent: View {
             .scrollIndicators(.hidden)
         }
         .overlay(alignment: .bottom) { bottomBar }
+        .fullScreenCover(isPresented: $newExpense) { NuevoGastoView() }
     }
 
     // MARK: Barra: ‹ mes › y a la derecha Historial, Presupuesto y Ajustes
@@ -110,7 +114,7 @@ private struct InicioContent: View {
     // MARK: Categorías con líquido
     private var categoryGrid: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-            ForEach(m.categories) { cat in
+            ForEach(ordered) { cat in
                 let spent = cat.spentCents ?? 0
                 let over = cat.budgetCents > 0 && spent > cat.budgetCents
                 Button { path.append(.categoria(cat.id)) } label: {
@@ -131,8 +135,31 @@ private struct InicioContent: View {
                     }
                 }
                 .buttonStyle(PressStyle())
+                // Mantener pulsada una categoría y arrastrarla la cambia de sitio; el orden se guarda entero.
+                .draggable(String(cat.id))
+                .dropDestination(for: String.self) { items, _ in
+                    guard let from = items.first.flatMap(Int.init) else { return false }
+                    move(from, before: cat.id)
+                    return true
+                }
             }
         }
+    }
+
+    private var ordered: [DipperKit.Category] {
+        guard let localOrder else { return m.categories }
+        let byId = Dictionary(uniqueKeysWithValues: m.categories.map { ($0.id, $0) })
+        let known = localOrder.compactMap { byId[$0] }
+        return known.count == m.categories.count ? known : m.categories
+    }
+
+    private func move(_ id: Int, before target: Int) {
+        var ids = ordered.map(\.id)
+        guard id != target, let from = ids.firstIndex(of: id) else { return }
+        ids.remove(at: from)
+        ids.insert(id, at: ids.firstIndex(of: target) ?? ids.endIndex)
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.7)) { localOrder = ids }
+        Task { try? await data.reorderCategories(ids) }
     }
 
     // MARK: Abajo: por revisar y +
@@ -153,7 +180,7 @@ private struct InicioContent: View {
                 .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
             }
             .buttonStyle(PressStyle())
-            Button { path.append(.nuevoGasto) } label: {
+            Button { newExpense = true } label: {
                 IconView(.plus, size: 28).foregroundStyle(Theme.ink).frame(width: 64, height: 64)
                     .background(Theme.lima, in: Circle()).overlay(Circle().stroke(Theme.line, lineWidth: Theme.lineWidth))
             }

@@ -256,3 +256,88 @@ final class DataStoreTests: XCTestCase {
         XCTAssertNil(DataStore(api: api, defaults: defaults).cached(month: "2026-10"))
     }
 }
+
+final class AmountInputTests: XCTestCase {
+    func test_teclado() {
+        var a = AmountInput()
+        a.press(.comma); XCTAssertEqual(a.text, "0,")
+        a.press(.digit(5)); a.press(.digit(0)); a.press(.digit(9))
+        XCTAssertEqual(a.text, "0,50")            // máximo 2 decimales
+        XCTAssertEqual(a.cents, 50)
+        a.press(.delete); a.press(.delete); a.press(.delete); a.press(.delete)
+        XCTAssertEqual(a.text, "")
+        for d in [1, 2, 3, 4, 5, 6, 7] { a.press(.digit(d)) }
+        XCTAssertEqual(a.text, "123456")           // máximo 6 cifras
+        XCTAssertEqual(a.display, "123.456")
+        XCTAssertEqual(a.cents, 12_345_600)
+        a.press(.comma); a.press(.digit(5))
+        XCTAssertEqual(a.cents, 12_345_650)
+    }
+
+    func test_sinDecimalesParaElPresupuesto() {
+        var a = AmountInput(allowsDecimals: false)
+        a.press(.digit(3)); a.press(.digit(5)); a.press(.digit(0)); a.press(.comma)
+        XCTAssertEqual(a.text, "350")
+        XCTAssertEqual(a.cents, 35_000)
+    }
+
+    func test_cerosALaIzquierda() {
+        var a = AmountInput()
+        a.press(.digit(0)); a.press(.digit(7))
+        XCTAssertEqual(a.text, "7")
+    }
+}
+
+final class BodyBox: @unchecked Sendable {
+    private var data = Data(); private let lock = NSLock()
+    func set(_ d: Data) { lock.withLock { data = d } }
+    func get() -> Data { lock.withLock { data } }
+}
+
+/// El cuerpo de una petición llega como flujo dentro de URLProtocol.
+func bodyData(of req: URLRequest) -> Data {
+    if let d = req.httpBody { return d }
+    guard let s = req.httpBodyStream else { return Data() }
+    s.open(); defer { s.close() }
+    var d = Data(); var buf = [UInt8](repeating: 0, count: 1024)
+    while s.hasBytesAvailable { let n = s.read(&buf, maxLength: 1024); if n <= 0 { break }; d.append(buf, count: n) }
+    return d
+}
+
+@MainActor
+final class WritesTests: XCTestCase {
+    func test_cambiarPagoMandaSoloLoCambiadoYEfectivoEsNull() async throws {
+        let (api, _) = makeClient(token: "t")
+        let store = DataStore(api: api, defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
+        let box = BodyBox()
+        StubProtocol.handler = { req in
+            box.set(bodyData(of: req))
+            return (200, #"{"ok":true}"#)
+        }
+        try await store.updateCharge(7, ChargePatch(cardId: .some(nil), amountCents: 1250))
+        let sent = (try JSONSerialization.jsonObject(with: box.get())) as? [String: Any] ?? [:]
+        XCTAssertEqual(Set(sent.keys), ["cardId", "amountCents"])
+        XCTAssertTrue(sent["cardId"] is NSNull)
+        XCTAssertEqual(sent["amountCents"] as? Int, 1250)
+    }
+
+    func test_unCambioVaciaLaCache() async throws {
+        let (api, _) = makeClient(token: "t")
+        let store = DataStore(api: api, defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
+        StubProtocol.handler = { _ in (200, monthJSON) }
+        try await store.loadMonth("2026-10")
+        XCTAssertNotNil(store.cached(month: "2026-10"))
+        StubProtocol.handler = { _ in (200, #"{"ok":true}"#) }
+        try await store.deleteCharge(7)
+        XCTAssertNil(store.cached(month: "2026-10"))
+    }
+}
+
+final class AmountTextTests: XCTestCase {
+    func test_textoInicial() {
+        XCTAssertEqual(AmountInput.initialText(cents: 1250), "12,5")
+        XCTAssertEqual(AmountInput.initialText(cents: 1200), "12")
+        XCTAssertEqual(AmountInput.initialText(cents: 1205), "12,05")
+        XCTAssertEqual(AmountInput(text: AmountInput.initialText(cents: 1205)).cents, 1205)
+    }
+}

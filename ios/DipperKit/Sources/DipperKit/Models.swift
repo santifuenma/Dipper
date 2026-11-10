@@ -14,6 +14,12 @@ public struct Card: Codable, Equatable, Identifiable, Sendable {
     public let byCategory: [CategoryShare]?
 
     public struct CategoryShare: Codable, Equatable, Sendable { public let categoryId: Int; public let spentCents: Int }
+
+    public init(id: Int, name: String, last4: String?, walletName: String?, color: String,
+                spentCents: Int? = nil, percentOfTotal: Int? = nil, byCategory: [CategoryShare]? = nil) {
+        self.id = id; self.name = name; self.last4 = last4; self.walletName = walletName; self.color = color
+        self.spentCents = spentCents; self.percentOfTotal = percentOfTotal; self.byCategory = byCategory
+    }
 }
 
 public struct Category: Codable, Equatable, Identifiable, Sendable {

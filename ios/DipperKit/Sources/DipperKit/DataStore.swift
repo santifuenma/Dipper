@@ -9,7 +9,7 @@ public final class DataStore {
     public private(set) var history: HistoryResponse?
     public private(set) var generation = 0
 
-    private let api: APIClient
+    let api: APIClient
     private let defaults: UserDefaults
     private static let coldKey = "dipper_cold"
 

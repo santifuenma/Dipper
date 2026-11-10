@@ -4,6 +4,7 @@ import DipperKit
 /// Ajustes mínimo de la Fase 2 (cuenta, Face ID, contraseña y salir). Tarjetas, categorías y el resto llegan en la Fase 3 y 6.
 struct AjustesView: View {
     let user: User
+    @Binding var path: [Route]
     @Environment(SessionStore.self) private var session
     @Environment(\.dismiss) private var dismiss
     @State private var showPassword = false
@@ -23,6 +24,8 @@ struct AjustesView: View {
                 .padding(18).background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.header))
                 .overlay(RoundedRectangle(cornerRadius: Theme.Radius.header).stroke(Theme.line, lineWidth: Theme.lineWidth))
 
+                Button { path.append(.tarjetas) } label: { row(icon: .card, title: "Tarjetas", subtitle: "Las que usas con Apple Pay") { IconView(.chevron).foregroundStyle(Theme.muted) } }.buttonStyle(PressStyle())
+                Button { path.append(.categorias) } label: { row(icon: .categories, title: "Categorías", subtitle: "Nombre, icono y color") { IconView(.chevron).foregroundStyle(Theme.muted) } }.buttonStyle(PressStyle())
                 if session.canUseFaceId {
                     row(icon: .faceId, title: "Face ID", subtitle: session.faceIdEnabled ? "Activado" : "Desactivado") {
                         Toggle("", isOn: Binding(get: { session.faceIdEnabled }, set: { on in

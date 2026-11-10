@@ -103,6 +103,8 @@ simulador y comprobar contra el servidor de pruebas. Documentos de referencia en
 - Presupuesto (pasos de 50 € y 10 €). Decisión D4.
 - Tras cada cambio: invalidar caché y volver a pedir el Inicio.
 - **Hecho cuando:** todo lo que hace la PWA con pagos, tarjetas y categorías se puede hacer en la app.
+- **Avance (10-11-2026), sin probar aún en simulador:** DipperKit tiene las escrituras (`updateCharge`, `createCharge`, `deleteCharge`, tarjetas, categorías, orden, presupuesto; cada una vacía la caché) y `AmountInput` (teclado numérico) con 26 pruebas. La app tiene Pago editable (con papelera de dos toques), Nuevo gasto con pantalla de éxito, Presupuesto (contadores y hoja de importe), Tarjetas y Categorías (listas con deslizar, formularios con vista previa) y reordenar categorías arrastrando en el Inicio. Toda pantalla vuelve a pedir sus datos tras un cambio (`DataStore.generation`).
+- **Pendiente de la Fase 3:** probar en el simulador, la pastilla de mes de Presupuesto cambia de mes solo en Inicio, y ajustar los gestos (deslizar de las listas usa `List.swipeActions`, no los botones redondos de 44 de la guía).
 
 ### Fase 4: Por revisar
 - Lista de pendientes con sugerencias y "Tus comercios", confirmar con "Recordar", elegir tarjeta cuando hay tarjetas iguales, ofrecer tarjeta nueva, deshacer.
