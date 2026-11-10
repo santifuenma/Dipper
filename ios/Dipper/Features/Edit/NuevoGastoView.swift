@@ -56,8 +56,8 @@ struct NuevoGastoView: View {
             TextField("", text: text, prompt: Text(placeholder).foregroundColor(Theme.faint)).font(.dipper(16, .semibold)).foregroundStyle(Theme.ink)
         }
         .padding(.horizontal, 18).frame(height: 42)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
     }
 
     private func form(_ m: MonthResponse) -> some View {
@@ -150,7 +150,7 @@ struct NuevoGastoView: View {
 private struct BlinkingCaret: View {
     @State private var on = true
     var body: some View {
-        RoundedRectangle(cornerRadius: 2).fill(Theme.ink).frame(width: 4, height: 60).opacity(on ? 1 : 0)
+        RoundedRectangle(cornerRadius: 2, style: .continuous).fill(Theme.ink).frame(width: 4, height: 60).opacity(on ? 1 : 0)
             .task { while !Task.isCancelled { try? await Task.sleep(for: .milliseconds(530)); on.toggle() } }
             .accessibilityHidden(true)
     }

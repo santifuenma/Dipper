@@ -35,8 +35,8 @@ struct RegisterView: View {
 
                 Button { accepted.toggle() } label: {
                     HStack(spacing: 10) {
-                        RoundedRectangle(cornerRadius: 6).fill(accepted ? Theme.lima : Theme.surface).frame(width: 22, height: 22)
-                            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                        RoundedRectangle(cornerRadius: 6, style: .continuous).fill(accepted ? Theme.lima : Theme.surface).frame(width: 22, height: 22)
+                            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                             .overlay { if accepted { IconView(.check, size: 14).foregroundStyle(Theme.ink) } }
                         Text("Acepto los términos y la privacidad").font(DipperFont.text(14)).foregroundStyle(Theme.ink)
                     }

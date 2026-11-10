@@ -23,8 +23,8 @@ struct AmountKeypad: View {
                                     }
                                 }
                                 .foregroundStyle(Theme.ink).frame(maxWidth: .infinity).frame(height: keyHeight)
-                                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small))
-                                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                             }
                             .buttonStyle(PressStyle())
                         } else { Color.clear.frame(maxWidth: .infinity).frame(height: keyHeight) }
@@ -114,8 +114,8 @@ struct LabeledField: View {
             TextField("", text: $text, prompt: Text(placeholder).foregroundColor(Theme.faint))
                 .font(.dipper(17, .semibold)).foregroundStyle(Theme.ink)
                 .padding(.horizontal, 16).frame(height: 48)
-                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small))
-                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                 #if os(iOS)
                 .keyboardType(numeric ? .numberPad : .default)
                 #endif

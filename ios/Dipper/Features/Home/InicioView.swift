@@ -96,7 +96,7 @@ private struct InicioContent: View {
 
     @ViewBuilder private var fan: some View {
         if m.cards.isEmpty {
-            RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4]))
+            RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4]))
                 .frame(height: 96).overlay(Text("Añadir tu primera tarjeta").font(DipperFont.body(15)).foregroundStyle(Theme.muted))
         } else if fanOpen {
             ScrollView(.horizontal) {
@@ -156,7 +156,7 @@ private struct InicioContent: View {
         .frame(height: height)
         // Un toque abre la categoría; mantener pulsada y arrastrar la cambia de sitio (el orden se guarda entero).
         // onTapGesture y no Button: un Button con .draggable se come el toque.
-        .contentShape(RoundedRectangle(cornerRadius: 20))
+        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .onTapGesture { path.append(.categoria(cat.id)) }
         .accessibilityAddTraits(.isButton)
         .draggable(String(cat.id))
@@ -197,7 +197,7 @@ private struct InicioContent: View {
                     Spacer()
                 }
                 .padding(.horizontal, 14).frame(height: 64)
-                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
+                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
             }
             .buttonStyle(PressStyle())
             Button { newExpense = true } label: {

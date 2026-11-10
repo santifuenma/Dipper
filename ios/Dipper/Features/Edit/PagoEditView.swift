@@ -75,8 +75,8 @@ private struct PagoForm: View {
                     TextField("", text: $concept, prompt: Text("Concepto").foregroundColor(Theme.faint))
                         .font(.dipper(16, .semibold)).foregroundStyle(Theme.ink)
                         .padding(.horizontal, 18).frame(height: 44)
-                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small))
-                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                         .padding(.top, 6)
                         .onChange(of: concept) { if concept.count > 80 { concept = String(concept.prefix(80)) } }
                     HStack {
@@ -125,8 +125,8 @@ private struct PagoForm: View {
         }
         .foregroundStyle(Theme.ink)
         .padding(.horizontal, 20).padding(.vertical, 18).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.header))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.header).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.header, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.header, style: .continuous).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
     }
 
     private func save() async {

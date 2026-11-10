@@ -153,7 +153,7 @@ struct VerCategoriaView: View {
                 text.font(DipperFont.body(16)).fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(Theme.ink).padding(.horizontal, 16).padding(.vertical, 13).frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
         }
     }
 }
