@@ -29,7 +29,7 @@ private struct InicioContent: View {
     private var fraction: Double { m.monthlyBudgetCents > 0 ? Double(m.totalCents) / Double(m.monthlyBudgetCents) : 0 }
     // Medidas de la PWA a 402×874 (docs/componentes.md): total = min(92, 10,8 % del alto de pantalla).
     private static let above: CGFloat = 330      // de la barra superior al principio de la rejilla de categorías
-    private static let bottomBar: CGFloat = 60 + 12   // recuadro de "por revisar" + botón + (más bajos, sobre la zona del indicador de inicio) y un hueco para que no corte los recuadros
+    private static let bottomBar: CGFloat = 71 + 12   // recuadro de "por revisar" + botón + (más bajos, sobre la zona del indicador de inicio) y un hueco para que no corte los recuadros
 
     var body: some View {
         GeometryReader { geo in
@@ -206,7 +206,7 @@ private struct InicioContent: View {
             }
             .buttonStyle(PressStyle()).accessibilityLabel("Nuevo gasto")
         }
-        .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, -14)   // más abajo: entra en la zona segura (~20 pt del borde)
+        .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, -3)   // algo más abajo que el margen estándar (~31 pt del borde)
         .background(Theme.bg.ignoresSafeArea(edges: .bottom))
     }
 }
