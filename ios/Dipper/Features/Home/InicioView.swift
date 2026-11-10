@@ -106,7 +106,7 @@ private struct InicioContent: View {
                     }
                 }
             }
-            .scrollIndicators(.hidden).scrollTargetBehavior(.viewAligned)
+            .scrollIndicators(.hidden).edgeToEdgeRow()
             .onTapGesture { fanOpen = false }
         } else {
             // Plegadas: las demás asoman por la derecha repartidas hasta el borde (mínimo 26 cada una).

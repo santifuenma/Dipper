@@ -52,7 +52,19 @@ struct FormScreen<Content: View>: View {
 
 extension View {
     /// Lista que llega hasta el borde inferior de la pantalla (sin franja vacía bajo el último elemento) y deja un margen al final.
+    /// También ocupa todo el ancho (con margen de 20 dentro) para que las filas deslizables lleguen al borde sin cortes.
     func edgeToEdgeScroll() -> some View {
         self.ignoresSafeArea(.container, edges: .bottom).padding(.bottom, -16).contentMargins(.bottom, 52, for: .scrollContent)
+            .padding(.horizontal, -20).contentMargins(.horizontal, 20, for: .scrollContent)
+    }
+
+    /// Scroll vertical a todo el ancho (margen de 20 dentro), sin tocar el borde inferior.
+    func fullWidthScroll() -> some View {
+        self.padding(.horizontal, -20).contentMargins(.horizontal, 20, for: .scrollContent)
+    }
+
+    /// Fila deslizable que llega hasta el borde de la pantalla: empieza alineada al margen y se desliza por debajo, sin cortes.
+    func edgeToEdgeRow() -> some View {
+        self.padding(.horizontal, -20).contentMargins(.horizontal, 20, for: .scrollContent).scrollClipDisabled()
     }
 }

@@ -77,7 +77,7 @@ struct CardChips: View {
             }
             .padding(.vertical, 3)
         }
-        .scrollIndicators(.hidden).scrollClipDisabled()
+        .scrollIndicators(.hidden).edgeToEdgeRow()
     }
 }
 

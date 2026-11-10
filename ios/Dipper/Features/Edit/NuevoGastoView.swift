@@ -88,7 +88,7 @@ struct NuevoGastoView: View {
                 SectionLabel("Categoría").padding(.top, 10)
                 ScrollView(.horizontal) { HStack(spacing: 8) {
                     ForEach(m.categories) { c in IconChip(c.name, category: c.icon, selected: categoryId == c.id) { categoryId = c.id } }
-                } }.scrollIndicators(.hidden).padding(.top, 7)
+                } }.scrollIndicators(.hidden).edgeToEdgeRow().padding(.top, 7)
                 SectionLabel("Tarjeta").padding(.top, 12)
                 CardChips(cards: m.cards, selected: $cardId).padding(.top, 4)
                 SectionLabel("Fecha").padding(.top, 12)

@@ -49,7 +49,7 @@ struct VerTarjetaView: View {
                                             }
                                         }
                                     }
-                                    .scrollIndicators(.hidden).padding(.top, 10)
+                                    .scrollIndicators(.hidden).edgeToEdgeRow().padding(.top, 10)
                                     SectionTitle("Movimientos").padding(.top, 18)
                                     ChargeList(Array(m.charges.prefix(5))) { c in
                                         Button { path.append(.pago(c.id)) } label: { ChargeRow(c, category: m.category(c.categoryId), card: card, mode: .category) }.buttonStyle(.plain)

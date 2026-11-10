@@ -88,7 +88,7 @@ private struct PagoForm: View {
                 }
                 .padding(.bottom, 12)
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.hidden).fullWidthScroll()
             Button { Task { await save() } } label: { Text("Guardar") }
                 .buttonStyle(WideButtonStyle(.lima, busy: busy)).disabled(!dirty)
         }
