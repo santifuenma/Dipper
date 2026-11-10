@@ -28,8 +28,8 @@ private struct InicioContent: View {
 
     private var fraction: Double { m.monthlyBudgetCents > 0 ? Double(m.totalCents) / Double(m.monthlyBudgetCents) : 0 }
     // Medidas de la PWA a 402×874 (docs/componentes.md): total = min(92, 10,8 % del alto de pantalla).
-    private static let above: CGFloat = 362      // de la barra superior al final del abanico
-    private static let bottomBar: CGFloat = 82   // recuadro de "por revisar" + botón +
+    private static let above: CGFloat = 330      // de la barra superior al principio de la rejilla de categorías
+    private static let bottomBar: CGFloat = 82 + 12   // recuadro de "por revisar" + botón + y un hueco para que no corte los recuadros
 
     var body: some View {
         GeometryReader { geo in
@@ -38,9 +38,9 @@ private struct InicioContent: View {
                     VStack(alignment: .leading, spacing: 0) {
                         topBar
                         header(screenHeight: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)
-                        SegmentBar(fraction: fraction).padding(.top, 10)
-                        fan.padding(.top, 19)
-                        categoryGrid(available: geo.size.height - Self.above - Self.bottomBar).padding(.top, 18)
+                        SegmentBar(fraction: fraction).padding(.top, 8)
+                        fan.padding(.top, 14)
+                        categoryGrid(available: geo.size.height - Self.above - Self.bottomBar).padding(.top, 14)
                     }
                     .padding(.horizontal, 20)
                 }
@@ -76,18 +76,18 @@ private struct InicioContent: View {
 
     // MARK: Total del mes y lo que queda
     private func header(screenHeight: CGFloat) -> some View {
-        let size = min(92, screenHeight * 0.108)
+        let size = min(84, screenHeight * 0.1)
         return VStack(alignment: .leading, spacing: 0) {
-            Text("gastado en \(Format.monthLabel(m.month))").font(DipperFont.body(15)).foregroundStyle(Theme.muted).frame(height: 18).padding(.top, 10)
+            Text("gastado en \(Format.monthLabel(m.month))").font(DipperFont.body(15)).foregroundStyle(Theme.muted).frame(height: 18).padding(.top, 2)
             HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(Format.eurosInt(m.totalCents)).font(.dipper(size, .heavy)).tracking(-size * 0.03).minimumScaleFactor(0.5).lineLimit(1)
                 Text("€").font(.dipper(size * 0.41, .bold))
             }
             .foregroundStyle(Theme.ink)
-            .frame(height: size * 0.9, alignment: .bottom)
-            .padding(.top, 2)
+            .frame(height: size * 0.86, alignment: .bottom)
+            .padding(.top, 0)
             Text(m.leftCents >= 0 ? "quedan \(Format.eurosInt(m.leftCents)) € de aire" : "te pasaste \(Format.eurosInt(-m.leftCents)) €")
-                .font(DipperFont.title(17)).foregroundStyle(m.leftCents >= 0 ? Theme.ink : Theme.danger).frame(height: 22).padding(.top, 4)
+                .font(DipperFont.title(17)).foregroundStyle(m.leftCents >= 0 ? Theme.ink : Theme.danger).frame(height: 22).padding(.top, 2)
         }
     }
 
