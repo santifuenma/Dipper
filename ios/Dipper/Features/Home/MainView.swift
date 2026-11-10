@@ -16,6 +16,7 @@ struct MainView: View {
     let user: User
     @State private var path: [Route] = []
     @State private var selection = MonthSelection()
+    @Namespace private var zoomNS
     @Environment(SessionStore.self) private var session
 
     var body: some View {
@@ -25,8 +26,8 @@ struct MainView: View {
                 .navigationDestination(for: Route.self) { route in
                     Group {
                         switch route {
-                        case .tarjeta(let id): VerTarjetaView(id: id, path: $path)
-                        case .categoria(let id): VerCategoriaView(id: id, path: $path)
+                        case .tarjeta(let id): VerTarjetaView(id: id, path: $path).zoomDestination("card\(id)", zoomNS)
+                        case .categoria(let id): VerCategoriaView(id: id, path: $path).zoomDestination("cat\(id)", zoomNS)
                         case .movimientos(let c, let k): MovimientosView(card: c, category: k, path: $path)
                         case .pago(let id): PagoView(id: id)
                         case .historial: HistorialView(path: $path)
@@ -45,6 +46,7 @@ struct MainView: View {
                 }
         }
         .environment(selection)
+        .environment(\.zoomNamespace, zoomNS)
         // "¿Entrar con Face ID la próxima vez?": una sola vez, tras entrar con contraseña.
         .dipperSheet(isPresented: Binding(get: { session.shouldOfferFaceId }, set: { if !$0 { session.dismissFaceIdOffer() } })) { close in
             VStack(alignment: .leading, spacing: 0) {

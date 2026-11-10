@@ -26,9 +26,9 @@ struct LoginView: View {
                     // Título y subtítulo, arriba, sobre el fondo liso.
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Dipper").font(.dipper(84, .heavy)).tracking(-3.5).foregroundStyle(Theme.ink)
-                            .minimumScaleFactor(0.6).lineLimit(1).padding(.top, 34).padding(.leading, 4)
+                            .minimumScaleFactor(0.6).lineLimit(1).padding(.top, 34).padding(.leading, 4).staggerIn(0, step: 0.1, offset: 26)
                         Text("Tus gastos del mes, a la vista.").font(DipperFont.body(18)).foregroundStyle(Theme.ink)
-                            .frame(width: 240, alignment: .leading).fixedSize(horizontal: false, vertical: true).padding(.top, 8).padding(.leading, 4)
+                            .frame(width: 240, alignment: .leading).fixedSize(horizontal: false, vertical: true).padding(.top, 8).padding(.leading, 4).staggerIn(1, step: 0.1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -38,6 +38,7 @@ struct LoginView: View {
                             DipperField(icon: .mail, placeholder: "Correo electrónico", text: $email).emailInput()
                             DipperField(icon: .lock, placeholder: "Contraseña", text: $password, secure: true)
                         }
+                        .staggerIn(3, step: 0.1)
                         HStack {
                             if !error.isEmpty { ErrorText(error) }
                             Spacer(minLength: 8)
@@ -51,7 +52,7 @@ struct LoginView: View {
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
                         Button { Task { await submit() } } label: { Text("Entrar") }
-                            .buttonStyle(WideButtonStyle(.lima, busy: busy))
+                            .buttonStyle(WideButtonStyle(.lima, busy: busy)).staggerIn(5, step: 0.1)
                         HStack(spacing: 4) {
                             Text("¿Primera vez?").font(DipperFont.body(16)).foregroundStyle(Theme.ink)
                             LinkU("Crear cuenta", size: 16, action: onRegister)

@@ -4,6 +4,7 @@ import DipperKit
 /// Teclado numérico de Nuevo gasto y de la hoja de importes (sin decimales en el Presupuesto).
 struct AmountKeypad: View {
     @Binding var input: AmountInput
+    // (la háptica de cada tecla va en el cuerpo)
     /// Alto de cada tecla: 69 en la PWA a 874 de alto; en pantallas más bajas se encoge hasta 44.
     var keyHeight: CGFloat = 69
     var body: some View {
@@ -141,6 +142,7 @@ struct TrashButton: View {
                 .fixedSize(horizontal: false, vertical: true).offset(y: 44).allowsHitTesting(false) }
         }
         .zIndex(1)
+        .sensoryFeedback(.warning, trigger: armed) { _, on in on }
     }
 }
 
@@ -170,6 +172,7 @@ struct AmountSheet: View {
             HStack(alignment: .lastTextBaseline, spacing: 2) {
                 Text(input.text.isEmpty ? "0" : input.display).font(.dipper(min(72, UIScreen.main.bounds.height * 0.086), .heavy)).tracking(-3)
                     .foregroundStyle(input.text.isEmpty ? Theme.ink.opacity(0.28) : Theme.ink).minimumScaleFactor(0.5).lineLimit(1)
+                    .contentTransition(.numericText()).animation(.snappy(duration: 0.25), value: input.text)
                 BlinkingCaret(height: 48).padding(.leading, 2)
                 Text("€").font(.dipper(34, .bold)).foregroundStyle(Theme.ink).padding(.leading, 4)
                 if !suffix.isEmpty { Text(suffix).font(DipperFont.title(18)).foregroundStyle(Theme.muted).padding(.leading, 4) }

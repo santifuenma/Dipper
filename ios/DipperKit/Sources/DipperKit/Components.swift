@@ -31,6 +31,7 @@ public struct PressStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.spring(response: 0.4, dampingFraction: 0.55), value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: configuration.isPressed) { _, pressed in pressed }
     }
 }
 
@@ -56,6 +57,7 @@ public struct WideButtonStyle: ButtonStyle {
             .opacity(busy ? 0.6 : 1)
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.spring(response: 0.4, dampingFraction: 0.55), value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .medium, intensity: 0.7), trigger: configuration.isPressed) { _, pressed in pressed && enabled }
             .allowsHitTesting(!busy)
     }
 }
@@ -307,6 +309,8 @@ public struct ChoiceChip: View {
                                           style: StrokeStyle(lineWidth: Theme.lineWidth, dash: suggested && !selected ? [3, 3] : [])))
         }
         .buttonStyle(PressStyle())
+        .bounceOnChange(selected)
+        .sensoryFeedback(.selection, trigger: selected)
     }
 }
 

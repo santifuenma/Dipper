@@ -130,6 +130,7 @@ public struct LiquidBox<Content: View>: View {
                 WaveShape(level: shown ? max(0, min(1, fraction)) : 0, shift: shift)
                     .fill(color)
                     .animation(.timingCurve(0.2, 0.9, 0.3, 1, duration: 0.9), value: shown)
+                    .animation(.timingCurve(0.2, 0.9, 0.3, 1, duration: 0.7), value: fraction)
             }
             content
         }
@@ -139,18 +140,23 @@ public struct LiquidBox<Content: View>: View {
     }
 }
 
-/// Barra de 20 segmentos: gastado ÷ presupuesto del mes.
+/// Barra de 20 segmentos: gastado ÷ presupuesto del mes. Se llena de izquierda a derecha al aparecer y al cambiar.
 public struct SegmentBar: View {
     let fraction: Double
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var progress: Double = 0
     public init(fraction: Double) { self.fraction = fraction }
     public var body: some View {
-        let lit = Int((max(0, min(1, fraction)) * 20).rounded())
+        let lit = Int((max(0, min(1, fraction)) * 20 * (reduce ? 1 : progress)).rounded())
         HStack(spacing: 3) {
             ForEach(0..<20, id: \.self) { i in
-                RoundedRectangle(cornerRadius: 3).fill(i < lit ? (fraction >= 1 ? Theme.danger : Theme.ink) : Theme.ink.opacity(0.12))
+                RoundedRectangle(cornerRadius: 4).fill(i < lit ? (fraction >= 1 ? Theme.danger : Theme.ink) : Theme.ink.opacity(0.12))
                     .frame(height: 14)
+                    .scaleEffect(i < lit ? 1 : 0.9)
+                    .animation(.spring(response: 0.3, dampingFraction: 0.6), value: i < lit)
             }
         }
+        .onAppear { withAnimation(.easeOut(duration: 1.0)) { progress = 1 } }
         .accessibilityLabel("\(Int((fraction * 100).rounded())) % del presupuesto gastado")
     }
 }
@@ -244,7 +250,7 @@ public struct ChargeList<Row: View>: View {
                     SectionLabel(g.title)
                     VStack(spacing: 0) {
                         ForEach(Array(g.charges.enumerated()), id: \.element.id) { i, c in
-                            row(c)
+                            row(c).staggerIn(i, step: 0.04, offset: 10, scale: 1)
                             if i < g.charges.count - 1 { Divider().overlay(Theme.ink.opacity(0.08)).padding(.leading, 14) }
                         }
                     }

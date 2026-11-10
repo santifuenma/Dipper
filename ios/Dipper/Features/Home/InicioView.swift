@@ -22,6 +22,7 @@ private struct InicioContent: View {
     @Binding var path: [Route]
     @Environment(MonthSelection.self) private var selection
     @Environment(DataStore.self) private var data
+    @Environment(\.zoomNamespace) private var zoomNS
     @State private var fanOpen = false
     @State private var newExpense = false
     @State private var localOrder: [Int]?
@@ -36,8 +37,8 @@ private struct InicioContent: View {
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        topBar
-                        header(screenHeight: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)
+                        topBar.staggerIn(0, offset: -8)
+                        header(screenHeight: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom).staggerIn(1)
                         SegmentBar(fraction: fraction).padding(.top, 8)
                         fan.padding(.top, 14)
                         categoryGrid(available: geo.size.height - Self.above - Self.bottomBar).padding(.top, 14)
@@ -80,13 +81,13 @@ private struct InicioContent: View {
         return VStack(alignment: .leading, spacing: 0) {
             Text("gastado en \(Format.monthLabel(m.month))").font(DipperFont.body(15)).foregroundStyle(Theme.muted).frame(height: 18).padding(.top, 2)
             HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(Format.eurosInt(m.totalCents)).font(.dipper(size, .heavy)).tracking(-size * 0.03).minimumScaleFactor(0.5).lineLimit(1)
+                CountUp(m.totalCents) { Format.eurosInt($0) }.font(.dipper(size, .heavy)).tracking(-size * 0.03).minimumScaleFactor(0.5).lineLimit(1)
                 Text("€").font(.dipper(size * 0.41, .bold))
             }
             .foregroundStyle(Theme.ink)
             .frame(height: size * 0.86, alignment: .bottom)
             .padding(.top, 0)
-            Text(m.leftCents >= 0 ? "quedan \(Format.eurosInt(m.leftCents)) € de aire" : "te pasaste \(Format.eurosInt(-m.leftCents)) €")
+            CountUp(m.leftCents) { $0 >= 0 ? "quedan \(Format.eurosInt($0)) € de aire" : "te pasaste \(Format.eurosInt(-$0)) €" }
                 .font(DipperFont.title(17)).foregroundStyle(m.leftCents >= 0 ? Theme.ink : Theme.danger).frame(height: 22).padding(.top, 2)
         }
     }
@@ -102,7 +103,8 @@ private struct InicioContent: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 12) {
                     ForEach(sortedCards) { c in
-                        PaymentCard(c, spentCents: c.spentCents).onTapGesture { fanOpen = false; path.append(.tarjeta(c.id)) }
+                        PaymentCard(c, spentCents: c.spentCents).zoomSource("card\(c.id)", zoomNS)
+                            .onTapGesture { fanOpen = false; path.append(.tarjeta(c.id)) }
                     }
                 }
             }
@@ -115,6 +117,7 @@ private struct InicioContent: View {
                 ForEach(Array(sortedCards.enumerated().reversed()), id: \.element.id) { i, c in
                     PaymentCard(c, spentCents: c.spentCents)
                         .shadow(color: Theme.ink.opacity(0.14), radius: 6, x: 6)
+                        .staggerIn(sortedCards.count - 1 - i, step: 0.07, offset: 0, scale: 0.85)
                         .offset(x: CGFloat(i) * step)
                 }
             }
@@ -129,7 +132,7 @@ private struct InicioContent: View {
         let rows = (ordered.count + 1) / 2
         let rowH = max(84, (available - CGFloat(max(0, rows - 1)) * 8) / CGFloat(max(1, rows)))
         return LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-            ForEach(ordered) { cat in tile(cat, height: rowH) }
+            ForEach(Array(ordered.enumerated()), id: \.element.id) { i, cat in tile(cat, height: rowH).staggerIn(i + 2, step: 0.05, offset: 22, scale: 0.92) }
         }
     }
 
@@ -146,7 +149,7 @@ private struct InicioContent: View {
                 Spacer(minLength: 0)
                 Text(cat.name).font(DipperFont.label(15)).foregroundStyle(Theme.ink).lineLimit(1)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("\(Format.eurosInt(spent)) €").font(DipperFont.title(25)).foregroundStyle(Theme.ink)
+                    CountUp(spent) { "\(Format.eurosInt($0)) €" }.font(DipperFont.title(25)).foregroundStyle(Theme.ink)
                     Text("de \(Format.eurosInt(cat.budgetCents))").font(DipperFont.body(13)).foregroundStyle(Theme.muted)
                 }
             }
@@ -157,6 +160,7 @@ private struct InicioContent: View {
         // Un toque abre la categoría; mantener pulsada y arrastrar la cambia de sitio (el orden se guarda entero).
         // onTapGesture y no Button: un Button con .draggable se come el toque.
         .wobble(over)
+        .zoomSource("cat\(cat.id)", zoomNS)
         .contentShape(RoundedRectangle(cornerRadius: 20))
         .onTapGesture { path.append(.categoria(cat.id)) }
         .accessibilityAddTraits(.isButton)
@@ -207,6 +211,7 @@ private struct InicioContent: View {
             }
             .buttonStyle(PressStyle()).accessibilityLabel("Nuevo gasto")
         }
+        .staggerIn(9, step: 0.05, offset: 24)
         .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, -3)   // algo más abajo que el margen estándar (~31 pt del borde)
         .background(Theme.bg.ignoresSafeArea(edges: .bottom))
     }

@@ -71,7 +71,7 @@ private struct PresupuestoForm: View {
                 counterButton(.minus) { total = Swift.max(0, total - 5000) }
                 Spacer()
                 Button { sheet = .total } label: {
-                    HStack(alignment: .lastTextBaseline, spacing: 4) { Text(Format.eurosInt(total)).font(.dipper(56, .heavy)).tracking(-2.2); Text("€").font(.dipper(26, .bold)) }.foregroundStyle(Theme.ink).minimumScaleFactor(0.6).lineLimit(1)
+                    HStack(alignment: .lastTextBaseline, spacing: 4) { Text(Format.eurosInt(total)).font(.dipper(56, .heavy)).tracking(-2.2).contentTransition(.numericText()).animation(.snappy, value: total); Text("€").font(.dipper(26, .bold)) }.foregroundStyle(Theme.ink).minimumScaleFactor(0.6).lineLimit(1)
                 }
                 Spacer()
                 counterButton(.plus) { total = Swift.min(max, total + 5000) }
@@ -101,6 +101,7 @@ private struct PresupuestoForm: View {
             counterButton(.minus, size: 38) { perCategory[c.id] = Swift.max(0, value - 1000) }
             Button { sheet = .category(c.id) } label: {
                 Text(Format.eurosInt(value)).font(DipperFont.title(17)).foregroundStyle(Theme.ink).frame(minWidth: 52)
+                    .contentTransition(.numericText()).animation(.snappy, value: value)
             }
             counterButton(.plus, size: 38) { perCategory[c.id] = Swift.min(max, value + 1000) }
         }

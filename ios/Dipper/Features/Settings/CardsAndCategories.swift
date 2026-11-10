@@ -17,11 +17,13 @@ struct TarjetasView: View {
                 TopBar("Tarjetas", onBack: { dismiss() })
                 ScrollView {
                     LazyVStack(spacing: 10) {
-                        ForEach(cards ?? []) { c in
+                        ForEach(Array((cards ?? []).enumerated()), id: \.element.id) { i, c in
                             SwipeRow(id: c.id, openId: $openId, onTap: { path.append(.tarjetaForm(c.id)) },
                                      onEdit: { path.append(.tarjetaForm(c.id)) }, onDelete: { Task { await remove(c.id) } }) {
                                 CardListRow(card: c)
                             }
+                            .staggerIn(i)
+                            .transition(.asymmetric(insertion: .opacity, removal: .scale(scale: 0.9).combined(with: .opacity)))
                         }
                         addRow("Añadir tarjeta") { path.append(.tarjetaForm(nil)) }
                         if !error.isEmpty { ErrorText(error) }
@@ -37,7 +39,7 @@ struct TarjetasView: View {
 
     private func load() async { if let r = try? await data.loadCards() { cards = r.cards } }
     private func remove(_ id: Int) async {
-        do { try await data.deleteCard(id); openId = nil; await load() } catch { self.error = error.localizedDescription }
+        do { try await data.deleteCard(id); openId = nil; withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { cards?.removeAll { $0.id == id } } } catch { self.error = error.localizedDescription }
     }
 }
 
@@ -155,7 +157,7 @@ struct CategoriasView: View {
                 TopBar("Categorías", onBack: { dismiss() })
                 ScrollView {
                     LazyVStack(spacing: 10) {
-                        ForEach(categories ?? []) { c in
+                        ForEach(Array((categories ?? []).enumerated()), id: \.element.id) { i, c in
                             SwipeRow(id: c.id, openId: $openId, onTap: { path.append(.categoriaForm(c.id)) },
                                      onEdit: { path.append(.categoriaForm(c.id)) }, onDelete: { Task { await remove(c.id) } }) {
                                 HStack(spacing: 12) {
@@ -168,6 +170,8 @@ struct CategoriasView: View {
                                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
                                 .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                             }
+                            .staggerIn(i)
+                            .transition(.asymmetric(insertion: .opacity, removal: .scale(scale: 0.9).combined(with: .opacity)))
                         }
                         addRow("Añadir categoría") { path.append(.categoriaForm(nil)) }
                         if !error.isEmpty { ErrorText(error) }
@@ -182,7 +186,7 @@ struct CategoriasView: View {
     }
 
     private func load() async { if let c = try? await data.loadCategories() { categories = c } }
-    private func remove(_ id: Int) async { do { try await data.deleteCategory(id); openId = nil; await load() } catch { self.error = error.localizedDescription } }
+    private func remove(_ id: Int) async { do { try await data.deleteCategory(id); openId = nil; withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { categories?.removeAll { $0.id == id } } } catch { self.error = error.localizedDescription } }
 }
 
 struct CategoriaFormView: View {

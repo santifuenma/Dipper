@@ -34,7 +34,7 @@ struct VerTarjetaView: View {
                                     SectionTitle("Su parte de cada categoría").padding(.top, 14)
                                     ScrollView(.horizontal) {
                                         HStack(spacing: 10) {
-                                            ForEach(shares, id: \.categoryId) { s in
+                                            ForEach(Array(shares.enumerated()), id: \.element.categoryId) { idx, s in
                                                 if let cat = m.category(s.categoryId) {
                                                     LiquidBox(color: Color(hexString: cat.color), fraction: cat.budgetCents > 0 ? Double(s.spentCents) / Double(cat.budgetCents) : 0) {
                                                         VStack(alignment: .leading, spacing: 0) {
@@ -45,6 +45,7 @@ struct VerTarjetaView: View {
                                                         .foregroundStyle(Theme.ink).padding(.horizontal, 14).padding(.top, 11).padding(.bottom, 10)
                                                         .frame(width: 112, height: 96, alignment: .leading)
                                                     }
+                                                    .staggerIn(idx, step: 0.07, offset: 0, scale: 0.8)
                                                 }
                                             }
                                         }

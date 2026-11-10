@@ -136,6 +136,10 @@ simulador y comprobar contra el servidor de pruebas. Documentos de referencia en
 - TestFlight → App Store (**bloqueado hasta tener la cuenta de pago**; mientras, instalación directa desde Xcode en el iPhone propio). Decisión D6 sobre abrir el registro.
 - Retirar la PWA o dejarla como alternativa (decisión posterior).
 
+### Animaciones (10-11-2026)
+
+`DipperKit/Motion.swift`: entrada escalonada (`staggerIn`), número que cuenta (`CountUp`), rebote al elegir (`bounceOnChange`) y confeti (`ConfettiBurst`). Se aplican en el Inicio (total y categorías que cuentan, barra que se llena, tarjetas y recuadros que entran uno a uno), listas, Entrar, Por revisar, Presupuesto y el teclado (cifras con `numericText`). Transiciones de zoom del recuadro/tarjeta a su pantalla (iOS 18+; en iOS 17 es el empuje normal). Respuesta háptica al pulsar, elegir, guardar y armar la papelera. Con "Reducir movimiento" todo aparece al instante.
+
 ### Revisión visual contra la PWA (10-11-2026)
 
 Se midió cada pantalla de la PWA a 402×874 con el navegador (posición, tamaño, fuente, radio y color de cada elemento) y se ajustó la app a esas medidas: Inicio (abanico sin tope de paso, recuadros que reparten el alto libre, importe y "de 380" en la misma línea), tarjeta de pago (chip sobre los dígitos, círculos decorativos), Ver tarjeta/categoría (títulos de sección 17/800, pastilla oscura, aviso punteado), Pago (orden, fichas en rejilla, tarjetas de color, fecha a la derecha), Por revisar (interruptor lima a la izquierda), Nuevo gasto (✕ a la izquierda, cursor, teclado que reparte el alto), Presupuesto, Ajustes (63 de alto, colores por fila), Tarjetas/Categorías y formularios, y Entrar con las cuatro bandas onduladas animadas. **Bordes:** todos pasan a `strokeBorder` (dentro de la forma); con `stroke` la mitad exterior se recortaba en los scrolls y los lados se veían más finos.

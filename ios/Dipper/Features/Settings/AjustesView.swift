@@ -30,12 +30,12 @@ struct AjustesView: View {
                         .padding(.horizontal, 20).frame(height: 79)
                         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.header))
                         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.header).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
-                        .padding(.bottom, 2)
+                        .padding(.bottom, 2).staggerIn(0)
 
-                        link(.card, 0xA9D8FF, "Tarjetas", "Añadir, editar y borrar") { path.append(.tarjetas) }
-                        link(.categories, 0xCDF56B, "Categorías", "Crear, editar y borrar") { path.append(.categorias) }
-                        link(.applePay, 0xFFC93C, "Conectar Apple Pay", "Tu enlace y los pasos del atajo") { path.append(.conectarApplePay) }
-                        link(.lock, 0xCDB6FF, "Cambiar contraseña", "Cambiarla cuando quieras") { showPassword = true }
+                        link(.card, 0xA9D8FF, "Tarjetas", "Añadir, editar y borrar") { path.append(.tarjetas) }.staggerIn(1)
+                        link(.categories, 0xCDF56B, "Categorías", "Crear, editar y borrar") { path.append(.categorias) }.staggerIn(2)
+                        link(.applePay, 0xFFC93C, "Conectar Apple Pay", "Tu enlace y los pasos del atajo") { path.append(.conectarApplePay) }.staggerIn(3)
+                        link(.lock, 0xCDB6FF, "Cambiar contraseña", "Cambiarla cuando quieras") { showPassword = true }.staggerIn(4)
                         row(.bell, 0xFFA8D2, "Avisos de pagos", notifStatus == .authorized ? "Activados" : notifStatus == .denied ? "Desactivados en Ajustes del iPhone" : "Te avisan al llegar un pago por revisar") {
                             Task { await toggleNotifications() }
                         } trailing: {

@@ -75,6 +75,7 @@ struct NuevoGastoView: View {
                 HStack(alignment: .lastTextBaseline, spacing: 2) {
                     Text(input.text.isEmpty ? "0" : input.display).font(.dipper(72, .heavy)).tracking(-3)
                         .foregroundStyle(Theme.ink).minimumScaleFactor(0.5).lineLimit(1)
+                        .contentTransition(.numericText()).animation(.snappy(duration: 0.25), value: input.text)
                     BlinkingCaret().padding(.leading, 2)
                     Text("€").font(.dipper(34, .bold)).foregroundStyle(Theme.ink).padding(.leading, 4)
                 }
@@ -136,6 +137,8 @@ struct NuevoGastoView: View {
                 IconView(.check, size: 56).foregroundStyle(Theme.ink).plopIn()
             }
             .frame(width: 140, height: 140)
+            .overlay { ConfettiBurst(count: 56).frame(width: 400, height: 400).allowsHitTesting(false) }
+            .sensoryFeedback(.success, trigger: s.cents)
             Text("Pegado en \(s.category?.name ?? "tu categoría")").font(DipperFont.title(28)).foregroundStyle(Theme.ink)
             Text("\(Format.euros(s.cents)) · \(s.card) · \(s.when)").font(DipperFont.body(16)).foregroundStyle(Theme.muted)
             Spacer()

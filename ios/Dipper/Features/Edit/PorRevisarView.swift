@@ -29,6 +29,7 @@ struct PorRevisarView: View {
                                 .overlay(RoundedRectangle(cornerRadius: 40).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                                 .overlay(Dots(size: 26))
                                 .stickIn()
+                                .overlay { ConfettiBurst().frame(width: 360, height: 360).allowsHitTesting(false) }
                             Text("Todo al día").font(DipperFont.title(28)).foregroundStyle(Theme.ink).padding(.top, 6)
                             Text("No hay pagos esperando categoría.").font(DipperFont.body(15)).foregroundStyle(Theme.muted)
                             Button("Volver al inicio") { dismiss() }.buttonStyle(WideButtonStyle(.lima)).padding(.top, 14)
@@ -40,15 +41,15 @@ struct PorRevisarView: View {
                             VStack(spacing: 14) {
                                 Text("Pagos de Apple Pay que llegaron solos. Confirma la categoría y Dipper la recordará para ese comercio.")
                                     .font(DipperFont.text(16)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, -2)
-                                ForEach(response.items) { item in
-                                    if let r = resolved[item.id] { resolvedCard(item, r) }
+                                ForEach(Array(response.items.enumerated()), id: \.element.id) { idx, item in
+                                    Group { if let r = resolved[item.id] { resolvedCard(item, r) }
                                     else { PendingCardView(item: item, response: response, path: $path) { confirmed in
                                         resolved[item.id] = Resolved(category: response.categories.first { $0.id == confirmed.categoryId }, remember: confirmed.remember,
                                                                       appliedIds: confirmed.appliedIds, byUser: true, parent: nil)
                                         for a in confirmed.appliedIds where a != item.id {
                                             resolved[a] = Resolved(category: response.categories.first { $0.id == confirmed.categoryId }, remember: true, appliedIds: [], byUser: false, parent: item.id)
                                         }
-                                    } }
+                                    } } }.staggerIn(idx)
                                 }
                             }
                         }
