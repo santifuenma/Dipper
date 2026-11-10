@@ -93,6 +93,8 @@ simulador y comprobar contra el servidor de pruebas. Documentos de referencia en
 - Ver tarjeta, Ver categoría, Movimientos, Historial, Pago (solo lectura).
 - Caché local y "mostrar al abrir, actualizar por detrás".
 - **Hecho cuando:** los números coinciden con los de la PWA para el mismo mes y usuario.
+- **Avance (10-11-2026), sin probar aún en simulador:** DipperKit tiene `Models` (respuestas de `/api/month`, `/history`, `/charges/:id`), `Format` (euros, meses y fechas en hora de Madrid, agrupar por día) y `DataStore` (mostrar lo último que se sabe, actualizar por detrás, vaciar tras un cambio, Inicio en frío) con 20 pruebas; piezas `PaymentCard`, `LiquidBox` (ola animada), `SegmentBar`, `ChargeRow`/`ChargeList`, `Pill`. La app tiene Inicio (mes ‹ ›, abanico de tarjetas, categorías con líquido, por revisar y +), Ver tarjeta, Ver categoría, Movimientos, Historial, Pago (solo lectura) y un Ajustes mínimo; Presupuesto, Por revisar y Nuevo gasto son marcadores de posición. Las pruebas encontraron un fallo real: `appendingPathComponent` escapaba el `?` de las consultas (corregido).
+- **Pendiente de la Fase 2:** reordenar categorías arrastrando (Fase 3), comprobar visualmente cada pantalla y las cifras contra la PWA cuando haya simulador.
 
 ### Fase 3: Escritura
 - Editar Pago (categoría, tarjeta, importe, concepto, fecha, nombre del comercio) y borrar.

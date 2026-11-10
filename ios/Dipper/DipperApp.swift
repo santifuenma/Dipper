@@ -3,22 +3,31 @@ import DipperKit
 
 @main
 struct DipperApp: App {
-    @State private var session = SessionStore(api: APIClient(baseURL: Config.baseURL, tokens: KeychainTokenStore()))
+    @State private var session: SessionStore
+    @State private var data: DataStore
     @Environment(\.scenePhase) private var phase
+
+    init() {
+        let api = APIClient(baseURL: Config.baseURL, tokens: KeychainTokenStore())
+        _session = State(initialValue: SessionStore(api: api))
+        _data = State(initialValue: DataStore(api: api))
+    }
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(session)
+                .environment(data)
                 .task { await session.start() }
                 .onChange(of: phase) { _, new in if new == .background { session.lockIfNeeded() } }
         }
     }
 }
 
-/// Qué pantalla toca según la sesión: Entrar, desbloquear con Face ID o Inicio.
+/// Qué pantalla toca según la sesión: Entrar, desbloquear con Face ID o la app.
 struct RootView: View {
     @Environment(SessionStore.self) private var session
+    @Environment(DataStore.self) private var data
 
     var body: some View {
         ZStack {
@@ -27,9 +36,10 @@ struct RootView: View {
             case .launching: EmptyView()
             case .signedOut: AuthFlow().transition(.opacity)
             case .locked: LockView().transition(.opacity)
-            case .signedIn(let user): HomePlaceholder(user: user).transition(.opacity)
+            case .signedIn(let user): MainView(user: user).transition(.opacity)
             }
         }
         .animation(.easeInOut(duration: 0.3), value: session.state)
+        .onChange(of: session.state) { _, s in if s == .signedOut { data.forget() } }
     }
 }

@@ -176,3 +176,83 @@ final class PasswordStrengthTests: XCTestCase {
         XCTAssertEqual(PasswordStrength.score("Abcdefghij12"), 4)
     }
 }
+
+let monthJSON = """
+{"month":"2026-10","current":"2026-10","latest":"2026-10","chargesTotalCents":1250,"monthlyBudgetCents":150000,"pendingCount":2,
+ "totalCents":1250,"leftCents":148750,"daysLeft":16,
+ "charges":[{"id":7,"amountCents":1250,"merchant":"Mercadona","merchantRaw":"MERCADONA VALENCIA","cardId":1,"walletCard":"Visa","categoryId":3,"status":"done","source":"applepay","occurredAt":1792000000000,"createdAt":1792000001000,"concept":null}],
+ "cards":[{"id":1,"name":"Visa","last4":"1234","walletName":"Visa","color":"#3F5BFF","spentCents":1250,"percentOfTotal":100,"byCategory":[{"categoryId":3,"spentCents":1250}]}],
+ "categories":[{"id":3,"icon":"sup","name":"Súper","color":"#CDF56B","budgetCents":38000,"charges":1,"spentCents":1250,"leftCents":36750,"perDayCents":2296,"byCard":[{"cardId":1,"spentCents":1250}]}]}
+"""
+
+final class ModelsTests: XCTestCase {
+    func test_decodificaElMesDelServidor() throws {
+        let m = try JSONDecoder().decode(MonthResponse.self, from: Data(monthJSON.utf8))
+        XCTAssertTrue(m.isCurrent)
+        XCTAssertEqual(m.card(1)?.percentOfTotal, 100)
+        XCTAssertEqual(m.category(3)?.perDayCents, 2296)
+        XCTAssertEqual(m.charges[0].isApplePay, true)
+        XCTAssertNil(m.charges[0].concept)
+    }
+
+    func test_euros() {
+        XCTAssertEqual(Format.euros(123450), "1.234,50 €")
+        XCTAssertEqual(Format.euros(-500), "-5,00 €")
+        XCTAssertEqual(Format.euros(5), "0,05 €")
+        XCTAssertEqual(Format.eurosInt(128450), "1.285")
+        XCTAssertEqual(Format.eurosInt(135300), "1.353")
+        XCTAssertEqual(Format.euros(100000000), "1.000.000,00 €")
+    }
+
+    func test_mesesYFechasEnMadrid() {
+        XCTAssertEqual(Format.shiftMonth("2026-12", by: 1), "2027-01")
+        XCTAssertEqual(Format.shiftMonth("2026-01", by: -1), "2025-12")
+        let now = 1_792_000_000_000.0                       // 14 oct 2026 en Madrid
+        XCTAssertEqual(Format.monthKey(now), "2026-10")
+        XCTAssertEqual(Format.monthLabel("2026-10", now: now), "octubre")
+        XCTAssertEqual(Format.monthLabel("2025-10", now: now), "octubre 2025")
+        XCTAssertEqual(Format.dayLabel(now, now: now), "hoy")
+        XCTAssertEqual(Format.dayLabel(now - 86_400_000, now: now), "ayer")
+        XCTAssertEqual(Format.dayTitle(now - 5 * 86_400_000, now: now), Format.dayTitle(now - 5 * 86_400_000, now: now).prefix(1).uppercased() + Format.dayLabel(now - 5 * 86_400_000, now: now).dropFirst())
+        // Cerca de medianoche: 23:30 UTC del 9 de oct ya es el 10 en Madrid (CEST, UTC+2).
+        let late = ISO8601DateFormatter().date(from: "2026-10-09T23:30:00Z")!.timeIntervalSince1970 * 1000
+        XCTAssertEqual(Format.dayKey(late), "2026-10-10")
+        XCTAssertEqual(Format.time(late), "01:30")
+    }
+
+    func test_agrupaPorDia() throws {
+        let m = try JSONDecoder().decode(MonthResponse.self, from: Data(monthJSON.utf8))
+        let g = Format.groupByDay(m.charges + m.charges, now: m.charges[0].occurredAt)
+        XCTAssertEqual(g.count, 1)
+        XCTAssertEqual(g[0].title, "Hoy")
+        XCTAssertEqual(g[0].charges.count, 2)
+    }
+}
+
+@MainActor
+final class DataStoreTests: XCTestCase {
+    func test_guardaElMesYInvalidaConUnCambio() async throws {
+        let (api, _) = makeClient(token: "t")
+        let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
+        let store = DataStore(api: api, defaults: defaults)
+        StubProtocol.handler = { req in
+            XCTAssertEqual(req.url?.query, "month=2026-10&tarjeta=1")
+            return (200, monthJSON)
+        }
+        let m = try await store.loadMonth("2026-10", card: 1)
+        XCTAssertEqual(store.cached(month: "2026-10", card: 1), m)
+        store.invalidate()
+        XCTAssertNil(store.cached(month: "2026-10", card: 1))
+    }
+
+    func test_arranqueEnFrioMuestraElUltimoInicio() async throws {
+        let (api, _) = makeClient(token: "t")
+        let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
+        StubProtocol.handler = { _ in (200, monthJSON) }
+        try await DataStore(api: api, defaults: defaults).loadMonth()
+        let second = DataStore(api: api, defaults: defaults)       // app reabierta
+        XCTAssertEqual(second.cached(month: "2026-10")?.totalCents, 1250)
+        second.forget()
+        XCTAssertNil(DataStore(api: api, defaults: defaults).cached(month: "2026-10"))
+    }
+}

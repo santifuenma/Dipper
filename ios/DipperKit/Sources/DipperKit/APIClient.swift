@@ -35,7 +35,10 @@ public struct APIClient: Sendable {
     }
 
     func request(_ path: String, body: (any Encodable)?) throws -> URLRequest {
-        var req = URLRequest(url: baseURL.appendingPathComponent("api" + path))
+        // Sin appendingPathComponent: escaparía el "?" de las consultas (month=…, tarjeta=…).
+        let base = baseURL.absoluteString.hasSuffix("/") ? String(baseURL.absoluteString.dropLast()) : baseURL.absoluteString
+        guard let url = URL(string: base + "/api" + path) else { throw APIError(status: nil, message: "Dirección no válida.") }
+        var req = URLRequest(url: url)
         req.httpMethod = body == nil ? "GET" : "POST"
         req.setValue("app", forHTTPHeaderField: "X-Dipper-Client")
         if let token = tokens.load() { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
