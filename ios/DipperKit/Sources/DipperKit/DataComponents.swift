@@ -87,25 +87,23 @@ public struct PaymentCard: View {
     }
 }
 
-/// Ola horizontal que se mueve; `level` (0…1) es la altura del líquido.
+/// Líquido: un rectángulo con el borde superior en "bultitos" redondos (círculos de 9 cada 22) que se desplazan,
+/// como `.fill::before` de la PWA. `level` (0…1) es la altura; `shift` (0…22) lo que han avanzado los bultitos.
 struct WaveShape: Shape {
     var level: Double
-    var phase: Double
+    var shift: CGFloat
     var animatableData: Double { get { level } set { level = newValue } }
 
     func path(in rect: CGRect) -> Path {
         var p = Path()
+        guard level > 0 else { return p }
         let top = rect.height * (1 - level)
-        let amp: CGFloat = level <= 0 ? 0 : 3
-        p.move(to: CGPoint(x: 0, y: rect.height))
-        p.addLine(to: CGPoint(x: 0, y: top))
-        var x: CGFloat = 0
-        while x <= rect.width {
-            p.addLine(to: CGPoint(x: x, y: top + amp * sin(Double(x) / 22 + phase)))
-            x += 3
+        p.addRect(CGRect(x: 0, y: top, width: rect.width, height: rect.height - top))
+        var x = -22 + shift + 11
+        while x < rect.width + 22 {
+            p.addEllipse(in: CGRect(x: x - 9, y: top + 1 - 9, width: 18, height: 18))
+            x += 22
         }
-        p.addLine(to: CGPoint(x: rect.width, y: rect.height))
-        p.closeSubpath()
         return p
     }
 }
@@ -127,9 +125,11 @@ public struct LiquidBox<Content: View>: View {
         ZStack {
             Theme.surface
             TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
-                WaveShape(level: shown ? max(0, min(1, fraction)) : 0, phase: ctx.date.timeIntervalSinceReferenceDate * 2)
+                // 22 puntos cada 4 s, en línea recta (drift de la PWA).
+                let shift = CGFloat((ctx.date.timeIntervalSinceReferenceDate / 4).truncatingRemainder(dividingBy: 1)) * 22
+                WaveShape(level: shown ? max(0, min(1, fraction)) : 0, shift: shift)
                     .fill(color)
-                    .animation(.easeOut(duration: 0.9), value: shown)
+                    .animation(.timingCurve(0.2, 0.9, 0.3, 1, duration: 0.9), value: shown)
             }
             content
         }
