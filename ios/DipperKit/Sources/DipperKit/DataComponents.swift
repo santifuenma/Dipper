@@ -116,6 +116,8 @@ public struct LiquidBox<Content: View>: View {
     var borderColor: Color = Theme.lineSoft
     @ViewBuilder let content: Content
     @State private var shown = false
+    /// Con 0 gastado se siguen viendo las olitas, pero poquito (una franja baja).
+    private static var minLevel: Double { 0.05 }
 
     public init(color: Color, fraction: Double, radius: CGFloat = 20, borderColor: Color = Theme.lineSoft, @ViewBuilder content: () -> Content) {
         self.color = color; self.fraction = fraction; self.radius = radius; self.borderColor = borderColor; self.content = content()
@@ -127,7 +129,7 @@ public struct LiquidBox<Content: View>: View {
             TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
                 // 22 puntos cada 4 s, en línea recta (drift de la PWA).
                 let shift = CGFloat((ctx.date.timeIntervalSinceReferenceDate / 4).truncatingRemainder(dividingBy: 1)) * 22
-                WaveShape(level: shown ? max(0, min(1, fraction)) : 0, shift: shift)
+                WaveShape(level: shown ? max(Self.minLevel, min(1, fraction)) : 0, shift: shift)
                     .fill(color)
                     .animation(.timingCurve(0.2, 0.9, 0.3, 1, duration: 0.9), value: shown)
                     .animation(.timingCurve(0.2, 0.9, 0.3, 1, duration: 0.7), value: fraction)
