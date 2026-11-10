@@ -110,6 +110,7 @@ simulador y comprobar contra el servidor de pruebas. Documentos de referencia en
 - Lista de pendientes con sugerencias y "Tus comercios", confirmar con "Recordar", elegir tarjeta cuando hay tarjetas iguales, ofrecer tarjeta nueva, deshacer.
 - Contador en la barra y en el Inicio; número en el icono de la app.
 - **Hecho cuando:** un pago de prueba por `/api/pagos` aparece, se confirma y el siguiente del mismo comercio entra colocado.
+- **Avance (10-11-2026), sin probar aún en simulador:** DipperKit tiene `PendingItem`/`PendingResponse`, `confirmPending` (sin nombre ni tarjeta si no se tocaron) y `undoPending` con 28 pruebas. La pantalla Por revisar tiene: lápiz del comercio con "Tus comercios", tarjeta nueva (abre Nueva tarjeta con el nombre de Wallet), elección entre tarjetas iguales, categoría sugerida primero, "Recordar este comercio", Confirmar, Deshacer (también los pagos colocados con él) y "Todo al día". El número en el icono de la app queda para la Fase 5 (necesita permiso de avisos).
 
 ### Fase 5: Apple Pay y avisos (la parte que justifica la app nativa)
 - **App Intent "Registrar pago en Dipper"** con importe, comercio, tarjeta y fecha → `POST /api/pagos`.

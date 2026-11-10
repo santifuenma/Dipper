@@ -341,3 +341,46 @@ final class AmountTextTests: XCTestCase {
         XCTAssertEqual(AmountInput(text: AmountInput.initialText(cents: 1205)).cents, 1205)
     }
 }
+
+let pendingJSON = """
+{"items":[
+ {"id":1,"amountCents":1250,"merchantRaw":"MERCADONA VALENCIA","merchant":"Mercadona","occurredAt":1792000000000,"card":{"name":"Visa","last4":"1234","color":"#3F5BFF"},"walletCard":"Visa","suggestedCategoryId":3,"cardCheck":false,"cardId":5,"cardOptions":[]},
+ {"id":2,"amountCents":400,"merchantRaw":"CAFE X","merchant":"Cafe X","occurredAt":1792000000000,"card":null,"walletCard":"Revolut","suggestedCategoryId":null,"cardCheck":false,"cardId":null,"cardOptions":[]},
+ {"id":3,"amountCents":900,"merchantRaw":"BAR Y","merchant":"Bar Y","occurredAt":1792000000000,"card":null,"walletCard":"Visa","suggestedCategoryId":null,"cardCheck":true,"cardId":5,"cardOptions":[{"id":5,"name":"Visa A","last4":"1111","color":"#FF6B4A"},{"id":6,"name":"Visa B","last4":"2222","color":"#1B1B1F"}]}
+],
+"categories":[{"id":3,"icon":"sup","name":"Súper","color":"#CDF56B","budgetCents":38000,"charges":1}],
+"merchants":[{"name":"Mercadona","categoryId":3}]}
+"""
+
+@MainActor
+final class PendingTests: XCTestCase {
+    func test_decodificaPendientes() throws {
+        let p = try JSONDecoder().decode(PendingResponse.self, from: Data(pendingJSON.utf8))
+        XCTAssertEqual(p.items.count, 3)
+        XCTAssertFalse(p.items[0].isNewCard)
+        XCTAssertTrue(p.items[1].isNewCard)          // "Revolut" no está guardada
+        XCTAssertTrue(p.items[2].cardCheck)
+        XCTAssertEqual(p.items[2].cardOptions.map(\.name), ["Visa A", "Visa B"])
+        XCTAssertEqual(p.merchants.first?.categoryId, 3)
+    }
+
+    func test_confirmarYDeshacer() async throws {
+        let (api, _) = makeClient(token: "t")
+        let store = DataStore(api: api, defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
+        let box = BodyBox()
+        StubProtocol.handler = { req in
+            box.set(bodyData(of: req))
+            return (200, req.url!.path.hasSuffix("confirm") ? #"{"ok":true,"appliedIds":[8,9]}"# : #"{"ok":true}"#)
+        }
+        let applied = try await store.confirmPending(1, categoryId: 3, remember: true, name: nil, cardId: nil)
+        XCTAssertEqual(applied, [8, 9])
+        var sent = try JSONSerialization.jsonObject(with: box.get()) as? [String: Any] ?? [:]
+        XCTAssertEqual(Set(sent.keys), ["categoryId", "remember"])      // sin nombre ni tarjeta si no se tocaron
+        XCTAssertEqual(sent["remember"] as? Bool, true)
+
+        try await store.undoPending(1, forgetRule: true, appliedIds: applied)
+        sent = try JSONSerialization.jsonObject(with: box.get()) as? [String: Any] ?? [:]
+        XCTAssertEqual(sent["appliedIds"] as? [Int], [8, 9])
+        XCTAssertEqual(sent["forgetRule"] as? Bool, true)
+    }
+}
