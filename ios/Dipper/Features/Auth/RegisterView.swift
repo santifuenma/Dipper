@@ -21,7 +21,7 @@ struct RegisterView: View {
     var body: some View {
         FormScreen {
             VStack(alignment: .leading, spacing: 0) {
-                TopBar("", onBack: onBack) { Dots(size: 22) }
+                TopBar("", onBack: onBack) { Dots(size: 22, ring: Theme.bg) }
                 Text("Crea tu cuenta").font(DipperFont.title(40)).tracking(-1.5).foregroundStyle(Theme.ink).padding(.top, 8)
                 Text("Un minuto y listo.").font(DipperFont.text(17)).foregroundStyle(Theme.muted).padding(.top, 4)
 

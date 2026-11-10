@@ -133,7 +133,7 @@ struct NuevoGastoView: View {
         VStack(spacing: 14) {
             Spacer()
             LiquidBox(color: Color(hexString: s.category?.color ?? "#CDF56B"), fraction: 1, radius: 28, borderColor: Theme.line) {
-                IconView(.check, size: 56).foregroundStyle(Theme.ink)
+                IconView(.check, size: 56).foregroundStyle(Theme.ink).plopIn()
             }
             .frame(width: 140, height: 140)
             Text("Pegado en \(s.category?.name ?? "tu categoría")").font(DipperFont.title(28)).foregroundStyle(Theme.ink)
@@ -146,12 +146,3 @@ struct NuevoGastoView: View {
     }
 }
 
-/// Cursor parpadeante tras el importe (4×60, radio 2, tinta).
-private struct BlinkingCaret: View {
-    @State private var on = true
-    var body: some View {
-        RoundedRectangle(cornerRadius: 2).fill(Theme.ink).frame(width: 4, height: 60).opacity(on ? 1 : 0)
-            .task { while !Task.isCancelled { try? await Task.sleep(for: .milliseconds(530)); on.toggle() } }
-            .accessibilityHidden(true)
-    }
-}

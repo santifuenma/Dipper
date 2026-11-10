@@ -103,14 +103,16 @@ struct TarjetaFormView: View {
                             FlowLayout(spacing: 8) { ForEach(walletNames, id: \.self) { w in Chip(title: w, selected: walletName == w, action: { walletName = w }) { EmptyView() } } }
                         }
                         SectionLabel("Color")
-                        HStack(spacing: 10) {
+                        FlowLayout(spacing: 10) {
                             ForEach(CardStyle.all, id: \.bg) { c in
                                 Button { color = c.bg } label: {
-                                    Circle().fill(Color(hexString: c.bg)).frame(width: color == c.bg ? 48 : 44, height: color == c.bg ? 48 : 44)
+                                    Circle().fill(Color(hexString: c.bg)).frame(width: 44, height: 44)
                                         .overlay(Circle().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
-                                }.buttonStyle(PressStyle()).accessibilityLabel(c.name)
+                                        .swatchSelected(color == c.bg)
+                                }.buttonStyle(.plain).accessibilityLabel(c.name)
                             }
                         }
+                        .padding(5)
                         if !error.isEmpty { ErrorText(error) }
                     }
                 }
@@ -214,22 +216,26 @@ struct CategoriaFormView: View {
                         LabeledField(label: "Nombre", text: $name, placeholder: "Súper, Ocio…")
                             .onChange(of: name) { if name.count > 24 { name = String(name.prefix(24)) } }
                         SectionLabel("Icono")
-                        HStack(spacing: 10) {
+                        FlowLayout(spacing: 10) {
                             ForEach(Choices.categoryIcons, id: \.self) { k in
                                 Button { icon = k } label: {
-                                    IconView(category: k, size: 22).foregroundStyle(Theme.ink).frame(width: icon == k ? 48 : 44, height: icon == k ? 48 : 44)
-                                        .background(icon == k ? Theme.lima : Theme.surface, in: Circle()).overlay(Circle().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
-                                }.buttonStyle(PressStyle())
+                                    IconView(category: k, size: 22).foregroundStyle(Theme.ink).frame(width: 44, height: 44)
+                                        .background(Theme.surface, in: Circle()).overlay(Circle().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                                        .swatchSelected(icon == k)
+                                }.buttonStyle(.plain)
                             }
                         }
+                        .padding(5)
                         SectionLabel("Color")
-                        HStack(spacing: 10) {
+                        FlowLayout(spacing: 10) {
                             ForEach(Choices.categoryColors, id: \.self) { c in
                                 Button { color = c } label: {
-                                    Circle().fill(Color(hexString: c)).frame(width: color == c ? 48 : 44, height: color == c ? 48 : 44).overlay(Circle().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
-                                }.buttonStyle(PressStyle())
+                                    Circle().fill(Color(hexString: c)).frame(width: 44, height: 44).overlay(Circle().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                                        .swatchSelected(color == c)
+                                }.buttonStyle(.plain)
                             }
                         }
+                        .padding(5)
                         if !error.isEmpty { ErrorText(error) }
                     }
                 }

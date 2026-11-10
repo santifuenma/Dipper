@@ -18,7 +18,7 @@ struct VerTarjetaView: View {
                         ScrollView {
                             VStack(alignment: .leading, spacing: 0) {
                                 let hasWallet = !(card.walletName ?? "").isEmpty
-                                PaymentCard(card, large: true, badge: hasWallet ? "Apple Pay activo" : nil).padding(.top, 8)
+                                PaymentCard(card, large: true, badge: hasWallet ? "Apple Pay activo" : nil).cardIn().padding(.top, 8)
                                 Text("con esta tarjeta en \(Format.monthLabel(m.month))").font(DipperFont.body(15)).foregroundStyle(Theme.muted).padding(.top, 14)
                                 HStack(alignment: .lastTextBaseline, spacing: 0) {
                                     Text(Format.eurosInt(card.spentCents ?? 0)).font(.dipper(64, .heavy)).tracking(-2.5)
@@ -29,7 +29,7 @@ struct VerTarjetaView: View {
 
                                 let shares = card.byCategory ?? []
                                 if shares.isEmpty {
-                                    Text("Todavía no hay pagos con esta tarjeta este mes.").font(DipperFont.body(15)).foregroundStyle(Theme.muted).padding(.top, 16)
+                                    EmptyNote("Todavía no hay pagos con esta tarjeta este mes.").padding(.top, 16)
                                 } else {
                                     SectionTitle("Su parte de cada categoría").padding(.top, 14)
                                     ScrollView(.horizontal) {
@@ -122,7 +122,7 @@ struct VerCategoriaView: View {
                                     .padding(.top, 8)
                                 }
                                 if m.charges.isEmpty {
-                                    Text("Todavía no hay pagos en esta categoría este mes.").font(DipperFont.body(15)).foregroundStyle(Theme.muted).padding(.top, 16)
+                                    EmptyNote("Todavía no hay pagos en esta categoría este mes.").padding(.top, 16)
                                 } else {
                                     SectionTitle("Movimientos").padding(.top, 16)
                                     ChargeList(Array(m.charges.prefix(5))) { c in

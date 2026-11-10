@@ -156,6 +156,7 @@ private struct InicioContent: View {
         .frame(height: height)
         // Un toque abre la categoría; mantener pulsada y arrastrar la cambia de sitio (el orden se guarda entero).
         // onTapGesture y no Button: un Button con .draggable se come el toque.
+        .wobble(over)
         .contentShape(RoundedRectangle(cornerRadius: 20))
         .onTapGesture { path.append(.categoria(cat.id)) }
         .accessibilityAddTraits(.isButton)
@@ -188,7 +189,7 @@ private struct InicioContent: View {
         HStack(spacing: 12) {
             Button { path.append(.porRevisar) } label: {
                 HStack(spacing: 12) {
-                    Dots(size: 24)
+                    Dots(size: 24, ring: Theme.bg, center: 0xCDB6FF)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(m.pendingCount > 0 ? "\(m.pendingCount) por revisar" : "Nada por revisar").font(DipperFont.title(17))
                         if m.pendingCount > 0 { Text("Pagos nuevos sin categoría").font(DipperFont.text(13)).foregroundStyle(Theme.muted) }

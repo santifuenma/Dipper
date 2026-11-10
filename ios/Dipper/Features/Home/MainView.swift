@@ -16,6 +16,7 @@ struct MainView: View {
     let user: User
     @State private var path: [Route] = []
     @State private var selection = MonthSelection()
+    @Environment(SessionStore.self) private var session
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -44,6 +45,16 @@ struct MainView: View {
                 }
         }
         .environment(selection)
+        // "¿Entrar con Face ID la próxima vez?": una sola vez, tras entrar con contraseña.
+        .dipperSheet(isPresented: Binding(get: { session.shouldOfferFaceId }, set: { if !$0 { session.dismissFaceIdOffer() } })) { close in
+            VStack(alignment: .leading, spacing: 0) {
+                Dots(size: 26)
+                Text("¿Entrar con Face ID la próxima vez?").font(DipperFont.title(28)).tracking(-0.8).foregroundStyle(Theme.ink).padding(.top, 14)
+                Text("Así no tendrás que escribir la contraseña.").font(DipperFont.text(16)).foregroundStyle(Theme.muted).padding(.top, 10)
+                Button("Activar") { Task { _ = await session.enableFaceId(); close() } }.buttonStyle(WideButtonStyle(.lima)).padding(.top, 18)
+                Button("Ahora no") { close() }.buttonStyle(WideButtonStyle(.white)).padding(.top, 10)
+            }
+        }
         #if DEBUG
         .task { if let r = Self.debugRoute() { path = [r] } }
         #endif

@@ -54,11 +54,12 @@ private struct PresupuestoForm: View {
             Button { Task { await save() } } label: { Text("Guardar presupuesto") }
                 .buttonStyle(WideButtonStyle(.lima, busy: busy)).disabled(!dirty)
         }
-        .sheet(item: $sheet) { t in
-            switch t {
-            case .total: AmountSheet(title: "Total del mes") { if let v = $0 { total = Swift.min(v, max) } }
+        .dipperSheet(isPresented: Binding(get: { sheet != nil }, set: { if !$0 { sheet = nil } })) { close in
+            switch sheet {
+            case .total: AmountSheet(title: "Total del mes", close: close) { if let v = $0 { total = Swift.min(v, max) } }
             case .category(let id):
-                AmountSheet(title: m.category(id)?.name ?? "Categoría", icon: m.category(id)) { if let v = $0 { perCategory[id] = Swift.min(v, max) } }
+                AmountSheet(title: m.category(id)?.name ?? "Categoría", icon: m.category(id), close: close) { if let v = $0 { perCategory[id] = Swift.min(v, max) } }
+            case nil: EmptyView()
             }
         }
     }

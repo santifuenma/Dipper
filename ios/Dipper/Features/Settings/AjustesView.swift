@@ -56,7 +56,7 @@ struct AjustesView: View {
         }
         .task { notifStatus = await Notifier.status() }
         .fullScreenCover(isPresented: $showPassword) { ChangePasswordView() }
-        .sheet(isPresented: $showDelete) { DeleteAccountSheet().presentationDetents([.height(420)]) }
+        .dipperSheet(isPresented: $showDelete) { close in DeleteAccountSheet(close: close) }
     }
 
     private func link(_ icon: Icon, _ color: UInt32, _ title: String, _ subtitle: String, action: @escaping () -> Void) -> some View {
@@ -96,25 +96,23 @@ struct AjustesView: View {
 
 /// Hoja "¿Borrar tu cuenta?": explica que se borra todo para siempre y pide la contraseña (lo exige el App Store).
 private struct DeleteAccountSheet: View {
+    let close: () -> Void
     @Environment(SessionStore.self) private var session
-    @Environment(\.dismiss) private var dismiss
     @State private var password = ""
     @State private var error = ""
     @State private var busy = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
             Text("¿Borrar tu cuenta?").font(DipperFont.title(28)).tracking(-0.8).foregroundStyle(Theme.ink)
             Text("Se borran para siempre tus pagos, tarjetas, categorías y presupuesto. No se puede deshacer.")
-                .font(DipperFont.text(16)).foregroundStyle(Theme.muted)
-            DipperField(icon: .lock, placeholder: "Tu contraseña", text: $password, secure: true)
-            if !error.isEmpty { ErrorText(error) }
-            Spacer()
+                .font(DipperFont.text(16)).foregroundStyle(Theme.muted).padding(.top, 10)
+            DipperField(icon: .lock, placeholder: "Tu contraseña", text: $password, secure: true).padding(.top, 16)
+            if !error.isEmpty { ErrorText(error).padding(.top, 8) }
             Button { Task { await delete() } } label: { Text("Borrar mi cuenta").foregroundStyle(Theme.danger) }
-                .buttonStyle(WideButtonStyle(.white, busy: busy)).disabled(password.isEmpty)
-            Button("Cancelar") { dismiss() }.buttonStyle(WideButtonStyle(.lima))
+                .buttonStyle(WideButtonStyle(.white, busy: busy)).disabled(password.isEmpty).padding(.top, 18)
+            Button("Cancelar") { close() }.buttonStyle(WideButtonStyle(.lima)).padding(.top, 10)
         }
-        .padding(24).background(Theme.bg)
         .onChange(of: password) { error = "" }
     }
 

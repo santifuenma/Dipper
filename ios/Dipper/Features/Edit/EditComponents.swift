@@ -144,35 +144,114 @@ struct TrashButton: View {
     }
 }
 
-/// Hoja para escribir un importe con el teclado (Presupuesto, y el importe de un pago).
+/// Hoja para escribir un importe con el teclado (Presupuesto y el importe de un pago): título (con el icono de la categoría si es una),
+/// importe grande con cursor, teclado y **Listo**. Lo escrito sustituye al importe; sin escribir nada no cambia.
 struct AmountSheet: View {
     let title: String
     var icon: DipperKit.Category?
-    var allowsDecimals = false
     var suffix = "al mes"
+    let close: () -> Void
     let onDone: (Int?) -> Void
     @State private var input: AmountInput
-    @Environment(\.dismiss) private var dismiss
 
-    init(title: String, icon: DipperKit.Category? = nil, allowsDecimals: Bool = false, suffix: String = "al mes", initial: String = "", onDone: @escaping (Int?) -> Void) {
-        self.title = title; self.icon = icon; self.allowsDecimals = allowsDecimals; self.suffix = suffix; self.onDone = onDone
+    init(title: String, icon: DipperKit.Category? = nil, allowsDecimals: Bool = false, suffix: String = "al mes", initial: String = "",
+         close: @escaping () -> Void, onDone: @escaping (Int?) -> Void) {
+        self.title = title; self.icon = icon; self.suffix = suffix; self.close = close; self.onDone = onDone
         _input = State(initialValue: AmountInput(text: initial, allowsDecimals: allowsDecimals))
     }
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 14) {
             HStack(spacing: 10) {
-                if let icon { CategoryCircle(icon, size: 36) }
+                if let icon { CategoryCircle(icon, size: 34) }
                 Text(title).font(DipperFont.title(20)).foregroundStyle(Theme.ink)
+                Spacer()
             }
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(input.text.isEmpty ? "0" : input.display).font(.dipper(56, .heavy)).tracking(-2)
-                    .foregroundStyle(input.text.isEmpty ? Theme.faint : Theme.ink).minimumScaleFactor(0.5).lineLimit(1)
-                Text("€ \(suffix)").font(DipperFont.title(18)).foregroundStyle(Theme.muted)
+            HStack(alignment: .lastTextBaseline, spacing: 2) {
+                Text(input.text.isEmpty ? "0" : input.display).font(.dipper(min(72, UIScreen.main.bounds.height * 0.086), .heavy)).tracking(-3)
+                    .foregroundStyle(input.text.isEmpty ? Theme.ink.opacity(0.28) : Theme.ink).minimumScaleFactor(0.5).lineLimit(1)
+                BlinkingCaret(height: 48).padding(.leading, 2)
+                Text("€").font(.dipper(34, .bold)).foregroundStyle(Theme.ink).padding(.leading, 4)
+                if !suffix.isEmpty { Text(suffix).font(DipperFont.title(18)).foregroundStyle(Theme.muted).padding(.leading, 4) }
+                Spacer(minLength: 0)
             }
-            AmountKeypad(input: $input)
-            Button("Listo") { onDone(input.text.isEmpty ? nil : input.cents); dismiss() }.buttonStyle(WideButtonStyle(.lima))
+            AmountKeypad(input: $input, keyHeight: 58)
+            Button("Listo") { onDone(input.text.isEmpty ? nil : input.cents); close() }.buttonStyle(WideButtonStyle(.lima))
         }
-        .padding(20).background(Theme.bg).presentationDetents([.large])
+    }
+}
+
+/// Cursor parpadeante (4 de ancho, radio 2, tinta).
+struct BlinkingCaret: View {
+    var height: CGFloat = 60
+    @State private var on = true
+    var body: some View {
+        RoundedRectangle(cornerRadius: 2).fill(Theme.ink).frame(width: 4, height: height).opacity(on ? 1 : 0)
+            .task { while !Task.isCancelled { try? await Task.sleep(for: .milliseconds(550)); on.toggle() } }
+            .accessibilityHidden(true)
+    }
+}
+
+/// Elegido en un selector de icono o color: escala 1,1 y anillo de 3 en `--bg` + 2 en `--ink` (como `box-shadow` de la PWA).
+extension View {
+    func swatchSelected(_ on: Bool) -> some View {
+        self.overlay { if on {
+            ZStack {
+                Circle().inset(by: -1.5).stroke(Theme.bg, lineWidth: 3)
+                Circle().inset(by: -4).stroke(Theme.ink, lineWidth: 2)
+            }
+        } }
+        .scaleEffect(on ? 1.1 : 1).animation(.spring(response: 0.3, dampingFraction: 0.6), value: on)
+    }
+}
+
+private func fold(_ s: String) -> String { s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current) }
+
+/// Editor del nombre del comercio: campo con "Listo" (50 de alto), la línea de Apple Pay, una nota y "Tus comercios" con fichas.
+/// Hasta escribir se ven las más usadas; al escribir, las que contienen el texto (sin acentos ni mayúsculas). Tocar una ficha
+/// pone su nombre y propone su categoría.
+struct MerchantEditor: View {
+    @Binding var name: String
+    let original: String
+    var raw: String?
+    var note: String? = "Se cambia en todos los pagos de este comercio."
+    let merchants: [MerchantChoice]
+    let onPick: (MerchantChoice) -> Void
+    let onDone: () -> Void
+    @FocusState private var focused: Bool
+
+    private var chips: [MerchantChoice] {
+        let q = fold(name.trimmingCharacters(in: .whitespaces))
+        if name == original || q.isEmpty { return Array(merchants.prefix(12)) }
+        return Array(merchants.filter { fold($0.name).contains(q) }.prefix(12))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                TextField("", text: $name, prompt: Text("Nombre del comercio").foregroundColor(Theme.faint))
+                    .font(.dipper(17, .semibold)).foregroundStyle(Theme.ink).focused($focused)
+                Button("Listo") { onDone() }.font(DipperFont.title(15)).foregroundStyle(Theme.ink)
+            }
+            .padding(.horizontal, 16).frame(height: 50)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).strokeBorder(Theme.ink, lineWidth: 2))
+            if let raw { Text("Apple Pay: \(raw)").font(.dipper(12, .semibold)).foregroundStyle(Theme.faint).padding(.top, 8) }
+            if let note { Text(note).font(DipperFont.text(13)).foregroundStyle(Theme.muted).padding(.top, 4) }
+            if !chips.isEmpty {
+                SectionLabel("Tus comercios").padding(.top, 14)
+                FlowLayout(spacing: 8) {
+                    ForEach(chips, id: \.name) { m in
+                        Button { name = m.name; onPick(m) } label: {
+                            Text(m.name).font(DipperFont.label(14)).foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(height: 38)
+                                .background(name == m.name ? Theme.lima : Theme.surface, in: Capsule())
+                                .overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                        }.buttonStyle(PressStyle())
+                    }
+                }
+                .padding(.top, 8)
+            }
+        }
+        .onAppear { focused = true }
     }
 }

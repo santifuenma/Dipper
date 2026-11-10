@@ -171,18 +171,42 @@ public struct LinkU: View {
     }
 }
 
-/// Tres bolitas de color.
+/// Tres bolitas de color solapadas (−8) que suben y bajan 3 de forma desfasada (1,6 s), con un anillo de 2 del color de fondo.
+/// En el Inicio el del centro es lila (`center`). Con "Reducir movimiento" no se mueven.
 public struct Dots: View {
-    var size: CGFloat = 20
-    public init(size: CGFloat = 20) { self.size = size }
+    var size: CGFloat
+    var ring: Color
+    var colors: [UInt32]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    public init(size: CGFloat = 20, ring: Color = .white, center: UInt32 = 0xFFA8D2) {
+        self.size = size; self.ring = ring; self.colors = [0xFFC93C, center, 0x98EBC6]
+    }
+
     public var body: some View {
-        HStack(spacing: -8) {
-            ForEach([0xFFC93C, 0xFFA8D2, 0x98EBC6], id: \.self) { c in
-                Circle().fill(Color(hex: UInt32(c))).frame(width: size, height: size)
-                    .overlay(Circle().strokeBorder(Theme.ink.opacity(0.3), lineWidth: 1))
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { ctx in
+            let t = ctx.date.timeIntervalSinceReferenceDate
+            HStack(spacing: -8) {
+                ForEach(0..<3, id: \.self) { i in
+                    let phase = (t - Double(i) * 0.25) / 1.6
+                    Circle().fill(Color(hex: colors[i])).frame(width: size, height: size)
+                        .background(Circle().fill(ring).frame(width: size + 4, height: size + 4))
+                        .offset(y: reduceMotion ? 0 : -3 * (1 - cos(phase * 2 * .pi)) / 2)
+                }
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// Nota vacía: recuadro punteado de radio 20, padding 16, texto 15/600 `--muted` centrado.
+public struct EmptyNote: View {
+    let text: String
+    public init(_ text: String) { self.text = text }
+    public var body: some View {
+        Text(text).font(DipperFont.body(15)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity).padding(16)
+            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
     }
 }
 

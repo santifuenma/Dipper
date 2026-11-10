@@ -34,7 +34,7 @@ struct MovimientosView: View {
                     .foregroundStyle(Theme.ink).padding(.top, 8)
                     ScrollView {
                         if m.charges.isEmpty {
-                            Text("No hay pagos este mes.").font(DipperFont.body(15)).foregroundStyle(Theme.muted).padding(.top, 40)
+                            EmptyNote("No hay pagos este mes.").padding(.top, 16)
                         } else {
                             ChargeList(m.charges) { c in
                                 Button { path.append(.pago(c.id)) } label: {
@@ -64,7 +64,7 @@ struct HistorialView: View {
                 Loadable(cached: { data.history }, load: { try await data.loadHistory() }) { h in
                     ScrollView {
                         if h.charges.isEmpty {
-                            Text("Aún no hay pagos registrados.").font(DipperFont.body(15)).foregroundStyle(Theme.muted).padding(.top, 40)
+                            EmptyNote("Aún no hay pagos registrados.").padding(.top, 16)
                         } else {
                             ChargeList(h.charges, key: { $0.createdAt }) { c in
                                 Button { path.append(.pago(c.id)) } label: {

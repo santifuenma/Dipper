@@ -86,6 +86,8 @@ public struct ChargeDetailResponse: Codable, Equatable, Sendable {
     public let card: Card?
     public let cards: [Card]
     public let categories: [Category]
+    /// "Tus comercios": los nombres que ya usa, del más usado al menos.
+    public let merchants: [MerchantChoice]?
 }
 
 // MARK: - Formato (como public/js/format.js, siempre en hora de Madrid)

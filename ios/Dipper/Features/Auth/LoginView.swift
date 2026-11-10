@@ -64,7 +64,7 @@ struct LoginView: View {
         }
         .onChange(of: email) { error = "" }
         .onChange(of: password) { error = "" }
-        .sheet(isPresented: $showForgot) { ForgotSheet().presentationDetents([.height(300)]) }
+        .dipperSheet(isPresented: $showForgot) { close in ForgotSheet(close: close) }
     }
 
     private func submit() async {
@@ -77,16 +77,13 @@ struct LoginView: View {
 }
 
 private struct ForgotSheet: View {
-    @Environment(\.dismiss) private var dismiss
+    let close: () -> Void
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("¿Olvidaste la contraseña?").font(DipperFont.title(28)).tracking(-0.8).foregroundStyle(Theme.ink)
+        VStack(alignment: .leading, spacing: 0) {
+            Text("¿Olvidaste la contraseña?").font(DipperFont.title(28)).tracking(-0.8).foregroundStyle(Theme.ink).lineSpacing(-2)
             Text("Dipper no envía correos de recuperación. Si tu sesión sigue abierta en otro dispositivo, cámbiala en Ajustes › Contraseña. Si no, restablécela desde el ordenador con npm run reset-password.")
-                .font(DipperFont.text(16)).foregroundStyle(Theme.muted)
-            Spacer()
-            Button("Entendido") { dismiss() }.buttonStyle(WideButtonStyle(.white))
+                .font(DipperFont.text(16)).foregroundStyle(Theme.muted).padding(.top, 10)
+            Button("Entendido") { close() }.buttonStyle(WideButtonStyle(.white)).padding(.top, 18)
         }
-        .padding(24)
-        .background(Theme.bg)
     }
 }

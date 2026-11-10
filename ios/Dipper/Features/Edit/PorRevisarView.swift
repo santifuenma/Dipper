@@ -23,11 +23,15 @@ struct PorRevisarView: View {
                 }
                 if let response {
                     if response.items.isEmpty {
-                        VStack(spacing: 10) {
+                        VStack(spacing: 12) {
                             Spacer()
-                            IconView(.check, size: 40).foregroundStyle(Theme.ink)
-                            Text("Todo al día").font(DipperFont.title(28)).foregroundStyle(Theme.ink)
+                            RoundedRectangle(cornerRadius: 40).fill(Theme.surface).frame(width: 120, height: 120)
+                                .overlay(RoundedRectangle(cornerRadius: 40).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                                .overlay(Dots(size: 26))
+                                .stickIn()
+                            Text("Todo al día").font(DipperFont.title(28)).foregroundStyle(Theme.ink).padding(.top, 6)
                             Text("No hay pagos esperando categoría.").font(DipperFont.body(15)).foregroundStyle(Theme.muted)
+                            Button("Volver al inicio") { dismiss() }.buttonStyle(WideButtonStyle(.lima)).padding(.top, 14)
                             Spacer()
                         }
                         .frame(maxWidth: .infinity)
@@ -61,20 +65,19 @@ struct PorRevisarView: View {
         do { response = try await data.loadPending(); error = nil } catch { if response == nil { self.error = error.localizedDescription } }
     }
 
+    /// Tras confirmar: franja del color de la categoría, círculo tinta con check, "Comercio → Categoría · recordado" y Deshacer. Entra con rebote.
     private func resolvedCard(_ item: PendingItem, _ r: Resolved) -> some View {
         HStack(spacing: 12) {
-            CategoryCircle(r.category, size: 40)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.merchant).font(DipperFont.title(16)).foregroundStyle(Theme.ink).lineLimit(1)
-                Text("Pegado en \(r.category?.name ?? "tu categoría")\(r.byUser ? "" : " · solo")").font(DipperFont.body(13)).foregroundStyle(Theme.muted)
-            }
-            Spacer()
-            Text(Format.euros(item.amountCents)).font(DipperFont.title(17)).foregroundStyle(Theme.ink)
+            Circle().fill(Theme.ink).frame(width: 34, height: 34).overlay(IconView(.check, size: 16).foregroundStyle(.white))
+            Text("\(item.merchant) → \(r.category?.name ?? "tu categoría")\(r.remember && r.byUser ? " · recordado" : "")")
+                .font(DipperFont.label(16)).foregroundStyle(Theme.ink).lineLimit(2)
+            Spacer(minLength: 8)
             if r.byUser { LinkU("Deshacer", size: 14) { Task { await undo(item, r) } } }
         }
         .padding(14)
-        .background(Theme.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+        .background(Color(hexString: r.category?.color ?? "#CDF56B"), in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+        .stickIn()
     }
 
     private func undo(_ item: PendingItem, _ r: Resolved) async {
@@ -192,22 +195,8 @@ private struct PendingCardView: View {
     }
 
     private var nameEditor: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            LabeledField(label: "Nombre del comercio", text: $name, placeholder: "Comercio")
-            let mine = response.merchants.prefix(12)
-            if !mine.isEmpty {
-                SectionLabel("Tus comercios")
-                FlowLayout(spacing: 8) {
-                    ForEach(Array(mine), id: \.name) { m in
-                        Button { name = m.name; if let k = m.categoryId, categoryId == nil { categoryId = k } } label: {
-                            Text(m.name).font(DipperFont.label(14)).foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(height: 38)
-                                .background(name == m.name ? Theme.lima : Theme.surface, in: Capsule()).overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
-                        }.buttonStyle(PressStyle())
-                    }
-                }
-            }
-            Button("Listo") { editing = false }.buttonStyle(WideButtonStyle(.white))
-        }
+        MerchantEditor(name: $name, original: item.merchant, raw: nil, merchants: response.merchants,
+                       onPick: { m in if let k = m.categoryId, categoryId == nil { categoryId = k } }, onDone: { editing = false })
     }
 
     private func confirm() async {
