@@ -136,6 +136,15 @@ simulador y comprobar contra el servidor de pruebas. Documentos de referencia en
 - TestFlight → App Store (**bloqueado hasta tener la cuenta de pago**; mientras, instalación directa desde Xcode en el iPhone propio). Decisión D6 sobre abrir el registro.
 - Retirar la PWA o dejarla como alternativa (decisión posterior).
 
+### Instalar en tu iPhone (cuenta gratuita de Apple)
+
+1. Abre `ios/Dipper.xcodeproj` en Xcode. En Xcode › Settings › Accounts añade tu Apple ID.
+2. Target *Dipper* › Signing & Capabilities: «Automatically manage signing» y tu cuenta como Team. Si el *Bundle Identifier* (`com.santifuenma.dipper`) da error de no disponible, cámbialo por uno único (por ejemplo `com.santifuenma.dipper.app`).
+3. iPhone: conéctalo con el cable, desbloquéalo y pulsa «Confiar». Activa Ajustes › Privacidad y seguridad › **Modo desarrollador** (pide reiniciar).
+4. En Xcode elige tu iPhone en la barra superior y pulsa Run (⌘R). Si el iPhone dice «Desarrollador no confiable»: Ajustes › General › VPN y gestión de dispositivos › tu Apple ID › Confiar.
+5. La app apunta al servidor real (`Config.production`, `https://dipper.dipper-app.workers.dev`); entra con tu cuenta de siempre (en el real no se pueden crear cuentas). En el simulador sigue usando `localhost`.
+6. Con cuenta gratuita la app **caduca a los 7 días**: volver a pulsar Run desde Xcode la reinstala (los datos están en el servidor).
+
 ### Animaciones (10-11-2026)
 
 `DipperKit/Motion.swift`: entrada escalonada (`staggerIn`), número que cuenta (`CountUp`), rebote al elegir (`bounceOnChange`) y confeti (`ConfettiBurst`). Se aplican en el Inicio (total y categorías que cuentan, barra que se llena, tarjetas y recuadros que entran uno a uno), listas, Entrar, Por revisar, Presupuesto y el teclado (cifras con `numericText`). Transiciones de zoom del recuadro/tarjeta a su pantalla (iOS 18+; en iOS 17 es el empuje normal). Respuesta háptica al pulsar, elegir, guardar y armar la papelera. Con "Reducir movimiento" todo aparece al instante.
