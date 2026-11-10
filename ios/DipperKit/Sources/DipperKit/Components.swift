@@ -51,8 +51,8 @@ public struct WideButtonStyle: ButtonStyle {
             .foregroundStyle(text)
             .frame(maxWidth: .infinity)
             .frame(height: Theme.Size.wideButton)
-            .background(fill, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+            .background(fill, in: RoundedRectangle(cornerRadius: 28))
+            .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
             .opacity(busy ? 0.6 : 1)
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.spring(response: 0.4, dampingFraction: 0.55), value: configuration.isPressed)
@@ -150,9 +150,9 @@ public struct DipperField: View {
         }
         .padding(.horizontal, 16)
         .frame(height: 54)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous).strokeBorder(Theme.ink, lineWidth: 2).opacity(focused ? 1 : 0))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).strokeBorder(Theme.ink, lineWidth: 2).opacity(focused ? 1 : 0))
     }
 
     private var prompt: Text { Text(placeholder).foregroundColor(Theme.faint) }
@@ -213,7 +213,7 @@ public struct PasswordStrengthView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
                 ForEach(0..<4, id: \.self) { i in
-                    RoundedRectangle(cornerRadius: 4, style: .continuous).fill(i < sc ? PasswordStrength.colors[max(0, sc - 1)] : Theme.ink.opacity(0.14)).frame(height: 8)
+                    RoundedRectangle(cornerRadius: 4).fill(i < sc ? PasswordStrength.colors[max(0, sc - 1)] : Theme.ink.opacity(0.14)).frame(height: 8)
                 }
             }
             Text(password.isEmpty ? "" : PasswordStrength.labels[sc])
@@ -314,8 +314,8 @@ public struct CardChoice: View {
                 Text(detail).font(.dipper(12, .semibold)).tracking(1.2).lineLimit(1)
             }
             .foregroundStyle(fg).padding(.horizontal, 14).frame(width: 128, height: 56, alignment: .leading)
-            .background(Color(hexString: bg), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(selected ? Theme.ink : (color.map { CardStyle.border($0) } ?? Theme.line), lineWidth: selected ? 2.5 : Theme.lineWidth))
+            .background(Color(hexString: bg), in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(selected ? Theme.ink : (color.map { CardStyle.border($0) } ?? Theme.line), lineWidth: selected ? 2.5 : Theme.lineWidth))
         }
         .buttonStyle(PressStyle())
     }

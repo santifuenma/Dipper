@@ -43,7 +43,7 @@ public struct PaymentCard: View {
         let radius: CGFloat = large ? 28 : 20
         let circle: CGFloat = large ? 24 : 18
         ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Color(hexString: card.color))
+            RoundedRectangle(cornerRadius: radius).fill(Color(hexString: card.color))
                 .overlay(alignment: .topLeading) {
                     if large {
                         // Dos círculos decorativos: luz arriba a la derecha y sombra abajo a la izquierda (no cambian el tamaño).
@@ -65,7 +65,7 @@ public struct PaymentCard: View {
                 Spacer(minLength: 4)
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: large ? 9 : 9) {
-                        RoundedRectangle(cornerRadius: large ? 7 : 5, style: .continuous).strokeBorder(fg, lineWidth: 1.5).frame(width: large ? 36 : 26, height: large ? 26 : 19)
+                        RoundedRectangle(cornerRadius: large ? 7 : 5).strokeBorder(fg, lineWidth: 1.5).frame(width: large ? 36 : 26, height: large ? 26 : 19)
                         Text(digitsOverride ?? "···· \(card.last4 ?? "")").font(.dipper(large ? 24 : 14, large ? .bold : .semibold)).tracking(large ? 3 : 0).foregroundStyle(fg)
                     }
                     Spacer()
@@ -82,8 +82,8 @@ public struct PaymentCard: View {
         }
         .frame(width: large ? nil : 204, height: height)
         .frame(maxWidth: large ? .infinity : nil)
-        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(CardStyle.border(card.color), lineWidth: Theme.lineWidth))
+        .clipShape(RoundedRectangle(cornerRadius: radius))
+        .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(CardStyle.border(card.color), lineWidth: Theme.lineWidth))
     }
 }
 
@@ -133,8 +133,8 @@ public struct LiquidBox<Content: View>: View {
             }
             content
         }
-        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(borderColor, lineWidth: Theme.lineWidth))
+        .clipShape(RoundedRectangle(cornerRadius: radius))
+        .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(borderColor, lineWidth: Theme.lineWidth))
         .onAppear { shown = true }
     }
 }
@@ -147,7 +147,7 @@ public struct SegmentBar: View {
         let lit = Int((max(0, min(1, fraction)) * 20).rounded())
         HStack(spacing: 3) {
             ForEach(0..<20, id: \.self) { i in
-                RoundedRectangle(cornerRadius: 3, style: .continuous).fill(i < lit ? (fraction >= 1 ? Theme.danger : Theme.ink) : Theme.ink.opacity(0.12))
+                RoundedRectangle(cornerRadius: 3).fill(i < lit ? (fraction >= 1 ? Theme.danger : Theme.ink) : Theme.ink.opacity(0.12))
                     .frame(height: 14)
             }
         }
@@ -248,8 +248,8 @@ public struct ChargeList<Row: View>: View {
                             if i < g.charges.count - 1 { Divider().overlay(Theme.ink.opacity(0.08)).padding(.leading, 14) }
                         }
                     }
-                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
+                    .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                 }
             }
         }

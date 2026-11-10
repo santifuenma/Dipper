@@ -83,8 +83,8 @@ private struct PresupuestoForm: View {
                 .frame(maxWidth: .infinity).padding(.top, 10)
         }
         .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 14)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
     }
 
     private func row(_ c: DipperKit.Category) -> some View {
@@ -104,8 +104,8 @@ private struct PresupuestoForm: View {
             counterButton(.plus, size: 38) { perCategory[c.id] = Swift.min(max, value + 1000) }
         }
         .padding(.leading, 12).padding(.trailing, 10).padding(.vertical, 8)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
     }
 
     /// Contador − / + (no es una acción: fondo --bg).

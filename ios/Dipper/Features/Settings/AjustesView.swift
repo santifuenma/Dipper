@@ -28,8 +28,8 @@ struct AjustesView: View {
                             Spacer()
                         }
                         .padding(.horizontal, 20).frame(height: 79)
-                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.header, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.header, style: .continuous).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.header))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.header).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                         .padding(.bottom, 2)
 
                         link(.card, 0xA9D8FF, "Tarjetas", "Añadir, editar y borrar") { path.append(.tarjetas) }
@@ -76,8 +76,8 @@ struct AjustesView: View {
                 trailing()
             }
             .padding(.horizontal, 14).frame(height: 63)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
         }
         .buttonStyle(PressStyle())
     }

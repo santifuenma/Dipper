@@ -53,8 +53,8 @@ struct CardListRow: View {
                 .font(.dipper(14, .semibold)).tracking(1.5).foregroundStyle(fg).lineLimit(1)
         }
         .padding(16).frame(maxWidth: .infinity, minHeight: 96, maxHeight: 96, alignment: .leading)
-        .background(Color(hexString: card.color), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(CardStyle.border(card.color), lineWidth: Theme.lineWidth))
+        .background(Color(hexString: card.color), in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(CardStyle.border(card.color), lineWidth: Theme.lineWidth))
     }
 }
 
@@ -62,7 +62,7 @@ func addRow(_ title: String, action: @escaping () -> Void) -> some View {
     Button(action: action) {
         HStack(spacing: 8) { IconView(.plus, size: 18); Text(title).font(DipperFont.title(16)) }
             .foregroundStyle(Theme.ink).frame(maxWidth: .infinity).frame(height: 64)
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
+            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
     }
     .buttonStyle(PressStyle())
 }
@@ -159,8 +159,8 @@ struct CategoriasView: View {
                             IconView(.chevron).foregroundStyle(Theme.muted)
                         }
                         .padding(.horizontal, 14).frame(height: 63)
-                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                         .contentShape(Rectangle()).onTapGesture { path.append(.categoriaForm(c.id)) }
                         .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(EdgeInsets(top: 5, leading: 0, bottom: 5, trailing: 0))
                         .swipeActions(edge: .trailing) {

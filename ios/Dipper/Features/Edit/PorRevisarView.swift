@@ -73,8 +73,8 @@ struct PorRevisarView: View {
             if r.byUser { LinkU("Deshacer", size: 14) { Task { await undo(item, r) } } }
         }
         .padding(14)
-        .background(Theme.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+        .background(Theme.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
     }
 
     private func undo(_ item: PendingItem, _ r: Resolved) async {
@@ -145,7 +145,7 @@ private struct PendingCardView: View {
                             Spacer()
                         }
                         .foregroundStyle(Theme.ink).padding(.horizontal, 15).frame(height: 44)
-                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
                     }.buttonStyle(PressStyle())
                 }
                 if item.cardCheck {
@@ -168,8 +168,8 @@ private struct PendingCardView: View {
         }
         .padding(.bottom, 2)
         .background(Theme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
     }
 
     private var categoryPicker: some View {
