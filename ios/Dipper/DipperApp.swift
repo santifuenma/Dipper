@@ -8,7 +8,7 @@ struct DipperApp: App {
     @Environment(\.scenePhase) private var phase
 
     init() {
-        let api = APIClient(baseURL: Config.baseURL, tokens: KeychainTokenStore())
+        let api = AppEnvironment.api
         _session = State(initialValue: SessionStore(api: api))
         _data = State(initialValue: DataStore(api: api))
     }
@@ -19,7 +19,10 @@ struct DipperApp: App {
                 .environment(session)
                 .environment(data)
                 .task { await session.start() }
-                .onChange(of: phase) { _, new in if new == .background { session.lockIfNeeded() } }
+                .onChange(of: phase) { _, new in
+                    if new == .background { session.lockIfNeeded() }
+                    if new == .active { Task { await AppEnvironment.queue.flush(using: AppEnvironment.api) } }   // pagos que quedaron sin enviar
+                }
         }
     }
 }

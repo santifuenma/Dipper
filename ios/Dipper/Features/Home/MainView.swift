@@ -5,7 +5,7 @@ import DipperKit
 enum Route: Hashable {
     case tarjeta(Int), categoria(Int), movimientos(card: Int?, category: Int?)
     case pago(Int), historial, ajustes, porRevisar, presupuesto
-    case tarjetas, categorias, tarjetaForm(Int?), categoriaForm(Int?), tarjetaNueva(wallet: String)
+    case tarjetas, categorias, tarjetaForm(Int?), categoriaForm(Int?), tarjetaNueva(wallet: String), conectarApplePay
 }
 
 /// El mes que se está viendo se conserva al ir a Ver tarjeta, Ver categoría, Movimientos y Presupuesto.
@@ -36,6 +36,7 @@ struct MainView: View {
                         case .categorias: CategoriasView(path: $path)
                         case .tarjetaForm(let id): TarjetaFormView(id: id)
                         case .tarjetaNueva(let w): TarjetaFormView(id: nil, wallet: w)
+                        case .conectarApplePay: ConectarApplePayView()
                         case .categoriaForm(let id): CategoriaFormView(id: id)
                         }
                     }

@@ -118,6 +118,8 @@ simulador y comprobar contra el servidor de pruebas. Documentos de referencia en
 - Comprobar si iOS pasa los datos de la transacción a la acción sola o hay que asignarlos con un toque cada uno (pendiente en [`flujos.md`](flujos.md)).
 - Pantalla Conectar Apple Pay como guía de ~6 toques con botón que abre Atajos (se corrige además el texto desfasado de la auditoría §6).
 - **Servidor:** tabla de dispositivos APNs, `POST /api/push/apns` y envío al llegar un pago por revisar (mismo momento y mismo contenido que el Web Push de hoy). Requiere D2.
+- **Avance (10-11-2026), sin probar en iPhone:** `PaymentQueue` (DipperKit, 32 pruebas): guarda cada pago con su fecha fija y los textos originales (el servidor calcula la huella con ellos, así que reenviar nunca duplica), envía a `POST /api/pagos`, conserva los pagos sin conexión o con sesión caducada y descarta los que el servidor rechaza por inválidos. `RegistrarPagoIntent` (acción de Atajos con Importe, Comercio, Tarjeta y Fecha) la usa; la app vacía la cola al volver a primer plano. Pantalla Conectar Apple Pay (guía de 6 pasos, botón Abrir Atajos) desde Ajustes.
+- **Falta de la Fase 5:** comprobar en un iPhone real si la automatización *Transacción* rellena importe, comercio y tarjeta sola o hay que asignarlos a mano (la guía asume asignarlos); APNs en el servidor (tabla de dispositivos, `POST /api/push/apns`, envío al llegar un pago por revisar), registro del dispositivo y número en el icono; necesitan D2 (cuenta de pago de Apple Developer). El intent solo se puede probar en un iPhone real (los Atajos de *Transacción* no existen en el simulador).
 - **Hecho cuando:** un pago real con Apple Pay llega, y el aviso abre Por revisar.
 
 ### Fase 6: Ajustes y cuenta

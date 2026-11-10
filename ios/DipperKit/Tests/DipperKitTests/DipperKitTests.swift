@@ -384,3 +384,61 @@ final class PendingTests: XCTestCase {
         XCTAssertEqual(sent["forgetRule"] as? Bool, true)
     }
 }
+
+final class PaymentQueueTests: XCTestCase {
+    func queue() -> PaymentQueue { PaymentQueue(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!) }
+
+    func test_guardaConFechaFijaYNoDuplica() async {
+        let q = queue()
+        let t = Date(timeIntervalSince1970: 1_792_000_000)
+        let a = await q.enqueue(importe: " 12,50 € ", comercio: "MERCADONA", tarjeta: "Visa", now: t)
+        XCTAssertEqual(a.importe, "12,50 €")
+        XCTAssertTrue(a.fecha.hasPrefix("2026-10-14T"))
+        let b = await q.enqueue(importe: "3", comercio: "X", tarjeta: "", fecha: "2026-10-14T10:00:00Z")
+        XCTAssertEqual(b.fecha, "2026-10-14T10:00:00Z")
+        let n = await q.pending.count
+        XCTAssertEqual(n, 2)
+    }
+
+    func test_enviaYVaciaLaCola() async throws {
+        let q = queue()
+        await q.enqueue(importe: "12,50", comercio: "MERCADONA", tarjeta: "Visa")
+        let (api, _) = makeClient(token: "t")
+        let box = BodyBox()
+        StubProtocol.handler = { req in
+            XCTAssertEqual(req.url?.path, "/api/pagos")
+            box.set(bodyData(of: req))
+            return (201, #"{"recibidos":1,"nuevos":1}"#)
+        }
+        let out = await q.flush(using: api)
+        XCTAssertEqual(out, .sent(1))
+        let sent = try JSONSerialization.jsonObject(with: box.get()) as? [[String: String]] ?? []
+        XCTAssertEqual(sent.first?["comercio"], "MERCADONA")
+        XCTAssertNotNil(sent.first?["fecha"])
+        let left = await q.pending.count
+        XCTAssertEqual(left, 0)
+    }
+
+    func test_sinConexionOSesionCaducadaSeConserva() async {
+        let q = queue()
+        await q.enqueue(importe: "5", comercio: "X", tarjeta: "")
+        let (api, _) = makeClient(token: "t")
+        StubProtocol.handler = { _ in (401, #"{"error":"Tienes que entrar primero."}"#) }
+        let out = await q.flush(using: api)
+        XCTAssertEqual(out, .kept(1))
+        StubProtocol.handler = { _ in (500, "") }
+        let out2 = await q.flush(using: api)
+        XCTAssertEqual(out2, .kept(1))
+    }
+
+    func test_unRechazoPorInvalidoNoSeReintenta() async {
+        let q = queue()
+        await q.enqueue(importe: "abc", comercio: "X", tarjeta: "")
+        let (api, _) = makeClient(token: "t")
+        StubProtocol.handler = { _ in (400, #"{"error":"Falta el importe."}"#) }
+        let out = await q.flush(using: api)
+        XCTAssertEqual(out, .dropped(1))
+        let left = await q.pending.count
+        XCTAssertEqual(left, 0)
+    }
+}

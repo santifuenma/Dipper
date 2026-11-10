@@ -26,6 +26,7 @@ struct AjustesView: View {
 
                 Button { path.append(.tarjetas) } label: { row(icon: .card, title: "Tarjetas", subtitle: "Las que usas con Apple Pay") { IconView(.chevron).foregroundStyle(Theme.muted) } }.buttonStyle(PressStyle())
                 Button { path.append(.categorias) } label: { row(icon: .categories, title: "Categorías", subtitle: "Nombre, icono y color") { IconView(.chevron).foregroundStyle(Theme.muted) } }.buttonStyle(PressStyle())
+                Button { path.append(.conectarApplePay) } label: { row(icon: .applePay, title: "Conectar Apple Pay", subtitle: "Cada pago llega solo") { IconView(.chevron).foregroundStyle(Theme.muted) } }.buttonStyle(PressStyle())
                 if session.canUseFaceId {
                     row(icon: .faceId, title: "Face ID", subtitle: session.faceIdEnabled ? "Activado" : "Desactivado") {
                         Toggle("", isOn: Binding(get: { session.faceIdEnabled }, set: { on in
