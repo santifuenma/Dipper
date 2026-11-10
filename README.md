@@ -182,7 +182,7 @@ exigen sesión.
 | Método | Ruta | Descripción |
 |---|---|---|
 | `POST` | `/api/ingest/:token` | Recibe pagos del atajo (objeto, lista, varios seguidos o `{cola}`) |
-| `POST` | `/api/auth/register` · `/login` · `/logout` | Crear la cuenta (solo la primera), entrar y salir |
+| `POST` | `/api/auth/register` · `/login` · `/logout` | Crear la cuenta (abierto a cualquiera en el entorno real; configurable), entrar y salir |
 | `POST` | `/api/auth/passkey/login/options` · `/verify` | Entrar con Face ID |
 | `POST` | `/api/auth/passkey/register/options` · `/verify` | Activar Face ID |
 | `GET` | `/api/auth/me` | Usuario actual y cómo entró |
@@ -245,7 +245,7 @@ La configuración está en [`wrangler.toml`](wrangler.toml), sin secretos:
 
 | Variable | Real | Pruebas | Qué hace |
 |---|---|---|---|
-| `REGISTRO_ABIERTO` | `no` | `si` | `si` deja crear cuentas a cualquiera; `no`, solo la primera (app personal) |
+| `REGISTRO_ABIERTO` | `si` | `si` | `si` deja crear cuentas a cualquiera; `no`, solo la primera (app personal) |
 
 ## Entornos y despliegue
 

@@ -94,7 +94,7 @@ Hecho: cada archivo de `public/js/views/` se llama como su pantalla, y la ruta d
 
 | Qué | Estado | Cuándo |
 |---|---|---|
-| Varias cuentas (registro abierto) | ✅ 19-10-2026: con `REGISTRO_ABIERTO = "si"`; abierto en pruebas, cerrado en la app real | **Decidir** cuándo abrirlo en la real |
+| Varias cuentas (registro abierto) | ✅ 19-10-2026: con `REGISTRO_ABIERTO = "si"`; abierto en pruebas y, desde el 10-11-2026, también en la real | ✅ Decidido (abrirlo). Ojo: no hay recuperación de contraseña por correo abrirlo en la real |
 | Borrar la cuenta desde la app | ✅ 19-10-2026: en el servidor y en Ajustes | — |
 | Sesión por token (además de cookie) | ✅ 19-10-2026 | — |
 | Política de privacidad | No existe | Antes de publicar |

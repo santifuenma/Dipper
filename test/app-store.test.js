@@ -70,9 +70,15 @@ describe("registro abierto", () => {
     expect((await abierto("/auth/register", json({ ...nueva, name: "Otra vez" }))).status).toBe(409);
   });
 
-  it("cerrado (la app real hoy), solo admite la primera cuenta", async () => {
+  it("cerrado (REGISTRO_ABIERTO = no), solo admite la primera cuenta", async () => {
     await cuentaApp();
-    expect((await call("/auth/register", json({ name: "Otra", email: "otra@dipper.test", password: "contraseña2" }))).status).toBe(403);
+    const cerrado = (path, init) => worker.fetch(new Request(BASE + "/api" + path, init), { ...env, REGISTRO_ABIERTO: "no" });
+    expect((await cerrado("/auth/register", json({ name: "Otra", email: "otra@dipper.test", password: "contraseña2" }))).status).toBe(403);
+  });
+
+  it("abierto (el real hoy), admite más cuentas", async () => {
+    await cuentaApp();
+    expect((await call("/auth/register", json({ name: "Otra", email: "otra@dipper.test", password: "contraseña2" }))).status).toBe(201);
   });
 });
 

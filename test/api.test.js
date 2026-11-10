@@ -1,6 +1,7 @@
 // La API completa contra una D1 local: acceso, llegada de pagos, Por revisar, tarjetas y categorías.
-import { SELF } from "cloudflare:test";
+import { SELF, env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import worker from "../src/worker.js";
 
 const BASE = "https://dipper.test";
 
@@ -49,12 +50,26 @@ const pago = (comercio, importe, minutos = 0, tarjeta = "Mi Visa") => ({
 });
 
 describe("acceso", () => {
-  it("solo se puede crear la primera cuenta, con sus 6 categorías", async () => {
+  it("la cuenta nueva trae sus 6 categorías de partida", async () => {
     const a = await cuenta();
     const { data } = await a.call("/categories");
     expect(data.categories.map((c) => c.name)).toEqual(["Súper", "Comida fuera", "Transporte", "Ocio", "Ropa", "Suscripciones"]);
+  });
+
+  it("con el registro cerrado (REGISTRO_ABIERTO = no) solo se puede crear la primera cuenta", async () => {
+    await cuenta();
+    const body = JSON.stringify({ name: "Otra", email: "otra@dipper.test", password: "contraseña2" });
+    const cerrado = await worker.fetch(
+      new Request(BASE + "/api/auth/register", { method: "POST", headers: { "content-type": "application/json" }, body }),
+      { ...env, REGISTRO_ABIERTO: "no" }
+    );
+    expect(cerrado.status).toBe(403);
+  });
+
+  it("con el registro abierto (el real hoy) se pueden crear más cuentas", async () => {
+    await cuenta();
     const otra = await cliente().call("/auth/register", { name: "Otra", email: "otra@dipper.test", password: "contraseña2" });
-    expect(otra.status).toBe(403);
+    expect(otra.status).toBe(201);
   });
 
   it("sin sesión la API responde 401", async () => {

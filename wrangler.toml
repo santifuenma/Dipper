@@ -13,7 +13,7 @@ enabled = true
 
 # Registro: "si" deja crear cuentas a cualquiera; "no", solo la primera (app personal).
 [vars]
-REGISTRO_ABIERTO = "no"
+REGISTRO_ABIERTO = "si"
 
 [assets]
 directory = "./public"

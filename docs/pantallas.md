@@ -72,7 +72,7 @@ Movimientos y Presupuesto.
 
 ## Crear cuenta
 
-- **Para qué**: crear la cuenta (hoy solo la primera; ver [`auditoria.md`](auditoria.md)).
+- **Para qué**: crear la cuenta (abierto a cualquiera desde el 10-11-2026; ver [`auditoria.md`](auditoria.md)).
 - **Muestra**: volver, bolitas, "Crea tu cuenta" 40/800, "Un minuto y listo."; campos nombre,
   correo y contraseña con **fuerza de contraseña**; casilla "Acepto los términos y la privacidad"
   (marcada); botón **Crear cuenta**; "¿Ya tienes cuenta? **Entrar**".
