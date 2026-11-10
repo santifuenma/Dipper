@@ -42,7 +42,7 @@ struct RegisterView: View {
                     }
                 }
                 .buttonStyle(PressStyle()).padding(.top, 16)
-                Link("Leer la política de privacidad", destination: Config.baseURL.appendingPathComponent("privacidad.html"))
+                Link("Leer la política de privacidad", destination: Config.baseURL.appendingPathComponent("privacidad"))
                     .font(DipperFont.label(13)).underline().foregroundStyle(Theme.muted).padding(.top, 6)
 
                 if !error.isEmpty { ErrorText(error).padding(.top, 12) }
