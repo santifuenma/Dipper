@@ -22,7 +22,7 @@ struct AjustesView: View {
                         HStack(spacing: 16) {
                             Dots(size: 26)
                             VStack(alignment: .leading, spacing: 0) {
-                                Text(user.name).font(.system(size: 22, weight: .heavy)).tracking(-0.4).foregroundStyle(Theme.ink).lineLimit(1)
+                                Text(user.name).font(.dipper(22, .heavy)).tracking(-0.4).foregroundStyle(Theme.ink).lineLimit(1)
                                 Text(user.email).font(DipperFont.text(14)).foregroundStyle(Theme.muted).lineLimit(1)
                             }
                             Spacer()

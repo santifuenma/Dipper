@@ -138,7 +138,8 @@ simulador y comprobar contra el servidor de pruebas. Documentos de referencia en
 ### Revisión visual contra la PWA (10-11-2026)
 
 Se midió cada pantalla de la PWA a 402×874 con el navegador (posición, tamaño, fuente, radio y color de cada elemento) y se ajustó la app a esas medidas: Inicio (abanico sin tope de paso, recuadros que reparten el alto libre, importe y "de 380" en la misma línea), tarjeta de pago (chip sobre los dígitos, círculos decorativos), Ver tarjeta/categoría (títulos de sección 17/800, pastilla oscura, aviso punteado), Pago (orden, fichas en rejilla, tarjetas de color, fecha a la derecha), Por revisar (interruptor lima a la izquierda), Nuevo gasto (✕ a la izquierda, cursor, teclado que reparte el alto), Presupuesto, Ajustes (63 de alto, colores por fila), Tarjetas/Categorías y formularios, y Entrar con las cuatro bandas onduladas animadas. **Bordes:** todos pasan a `strokeBorder` (dentro de la forma); con `stroke` la mitad exterior se recortaba en los scrolls y los lados se veían más finos.
-**Pendiente:** la fuente Bricolage Grotesque (la app usa la del sistema), y comparar a pie Movimientos, Historial, Crear cuenta, Cambiar contraseña y Conectar Apple Pay. Para abrir una pantalla sin tocar: `-devRoute pago:4` (solo Debug).
+**Fuente:** Bricolage Grotesque (la misma fuente variable de la PWA, licencia SIL OFL) va dentro de la app en `ios/Dipper/Fonts` con su licencia; se registra al arrancar (`DipperFont.register()`) y todo el texto usa `.dipper(tamaño, peso)`.
+**Pendiente:** comparar a pie Movimientos, Historial, Crear cuenta, Cambiar contraseña y Conectar Apple Pay. Para abrir una pantalla sin tocar: `-devRoute pago:4` (solo Debug).
 
 ## 6. Cambios de servidor previstos
 

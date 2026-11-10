@@ -8,6 +8,7 @@ struct DipperApp: App {
     @Environment(\.scenePhase) private var phase
 
     init() {
+        DipperFont.register()
         let api = AppEnvironment.api
         _session = State(initialValue: SessionStore(api: api))
         _data = State(initialValue: DataStore(api: api))

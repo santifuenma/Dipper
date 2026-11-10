@@ -17,8 +17,8 @@ struct AmountKeypad: View {
                             Button { input.press(key) } label: {
                                 Group {
                                     switch key {
-                                    case .digit(let d): Text("\(d)").font(.system(size: 22, weight: .bold))
-                                    case .comma: Text(",").font(.system(size: 22, weight: .bold))
+                                    case .digit(let d): Text("\(d)").font(.dipper(22, .bold))
+                                    case .comma: Text(",").font(.dipper(22, .bold))
                                     case .delete: IconView(.keyDelete, size: 24)
                                     }
                                 }
@@ -112,7 +112,7 @@ struct LabeledField: View {
         VStack(alignment: .leading, spacing: 6) {
             SectionLabel(label)
             TextField("", text: $text, prompt: Text(placeholder).foregroundColor(Theme.faint))
-                .font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
+                .font(.dipper(17, .semibold)).foregroundStyle(Theme.ink)
                 .padding(.horizontal, 16).frame(height: 48)
                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small))
                 .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
@@ -166,7 +166,7 @@ struct AmountSheet: View {
                 Text(title).font(DipperFont.title(20)).foregroundStyle(Theme.ink)
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(input.text.isEmpty ? "0" : input.display).font(.system(size: 56, weight: .heavy)).tracking(-2)
+                Text(input.text.isEmpty ? "0" : input.display).font(.dipper(56, .heavy)).tracking(-2)
                     .foregroundStyle(input.text.isEmpty ? Theme.faint : Theme.ink).minimumScaleFactor(0.5).lineLimit(1)
                 Text("€ \(suffix)").font(DipperFont.title(18)).foregroundStyle(Theme.muted)
             }

@@ -17,7 +17,7 @@ struct LoginView: View {
             WavesBackground()
             FormScreen(opaque: false) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Dipper").font(.system(size: 84, weight: .heavy)).tracking(-3.5).foregroundStyle(Theme.ink)
+                    Text("Dipper").font(.dipper(84, .heavy)).tracking(-3.5).foregroundStyle(Theme.ink)
                         .minimumScaleFactor(0.6).lineLimit(1).padding(.top, 34).padding(.leading, 4)
                     Text("Tus gastos del mes, a la vista.").font(DipperFont.body(18)).foregroundStyle(Theme.ink)
                         .frame(width: 240, alignment: .leading).fixedSize(horizontal: false, vertical: true).padding(.top, 8).padding(.leading, 4)

@@ -21,8 +21,8 @@ struct VerTarjetaView: View {
                                 PaymentCard(card, large: true, badge: hasWallet ? "Apple Pay activo" : nil).padding(.top, 8)
                                 Text("con esta tarjeta en \(Format.monthLabel(m.month))").font(DipperFont.body(15)).foregroundStyle(Theme.muted).padding(.top, 14)
                                 HStack(alignment: .lastTextBaseline, spacing: 0) {
-                                    Text(Format.eurosInt(card.spentCents ?? 0)).font(.system(size: 64, weight: .heavy)).tracking(-2.5)
-                                    Text("€").font(.system(size: 28, weight: .bold)).padding(.leading, 2)
+                                    Text(Format.eurosInt(card.spentCents ?? 0)).font(.dipper(64, .heavy)).tracking(-2.5)
+                                    Text("€").font(.dipper(28, .bold)).padding(.leading, 2)
                                     Text("\(card.percentOfTotal ?? 0) % de lo gastado").font(DipperFont.label(15)).padding(.leading, 13)
                                 }
                                 .foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.6)
@@ -96,8 +96,8 @@ struct VerCategoriaView: View {
                                         }
                                         Spacer(minLength: 0)
                                         HStack(alignment: .lastTextBaseline, spacing: 7) {
-                                            Text(Format.eurosInt(spent)).font(.system(size: 64, weight: .heavy)).tracking(-2.5)
-                                            Text("€").font(.system(size: 30, weight: .bold))
+                                            Text(Format.eurosInt(spent)).font(.dipper(64, .heavy)).tracking(-2.5)
+                                            Text("€").font(.dipper(30, .bold))
                                         }
                                         Text("de \(Format.eurosInt(cat.budgetCents)) € este mes").font(DipperFont.label(16)).padding(.top, 2)
                                     }

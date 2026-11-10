@@ -55,7 +55,7 @@ public struct PaymentCard: View {
                 }
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
-                    Text(card.name).font(.system(size: large ? (height < 150 ? 24 : 26) : 17, weight: .heavy)).tracking(large ? -0.5 : -0.2).foregroundStyle(fg).lineLimit(1)
+                    Text(card.name).font(.dipper(large ? (height < 150 ? 24 : 26) : 17, .heavy)).tracking(large ? -0.5 : -0.2).foregroundStyle(fg).lineLimit(1)
                     Spacer()
                     HStack(spacing: large ? -10 : -8) {
                         Circle().strokeBorder(fg, lineWidth: 1.8).frame(width: circle, height: circle)
@@ -66,7 +66,7 @@ public struct PaymentCard: View {
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: large ? 9 : 9) {
                         RoundedRectangle(cornerRadius: large ? 7 : 5).strokeBorder(fg, lineWidth: 1.5).frame(width: large ? 36 : 26, height: large ? 26 : 19)
-                        Text(digitsOverride ?? "···· \(card.last4 ?? "")").font(.system(size: large ? 24 : 14, weight: large ? .bold : .semibold)).tracking(large ? 3 : 0).foregroundStyle(fg)
+                        Text(digitsOverride ?? "···· \(card.last4 ?? "")").font(.dipper(large ? 24 : 14, large ? .bold : .semibold)).tracking(large ? 3 : 0).foregroundStyle(fg)
                     }
                     Spacer()
                     if large, let badge {

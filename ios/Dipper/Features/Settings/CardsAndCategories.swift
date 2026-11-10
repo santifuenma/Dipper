@@ -47,10 +47,10 @@ struct CardListRow: View {
     var body: some View {
         let fg = CardStyle.fg(card.color)
         VStack(alignment: .leading) {
-            Text(card.name).font(.system(size: 17, weight: .heavy)).tracking(-0.2).foregroundStyle(fg)
+            Text(card.name).font(.dipper(17, .heavy)).tracking(-0.2).foregroundStyle(fg)
             Spacer()
             Text("···· \(card.last4 ?? "")" + ((card.walletName ?? "").isEmpty ? "" : "  ·  \(card.walletName!)"))
-                .font(.system(size: 14, weight: .semibold)).tracking(1.5).foregroundStyle(fg).lineLimit(1)
+                .font(.dipper(14, .semibold)).tracking(1.5).foregroundStyle(fg).lineLimit(1)
         }
         .padding(16).frame(maxWidth: .infinity, minHeight: 96, maxHeight: 96, alignment: .leading)
         .background(Color(hexString: card.color), in: RoundedRectangle(cornerRadius: 20))

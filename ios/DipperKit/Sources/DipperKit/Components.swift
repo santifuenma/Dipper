@@ -1,13 +1,27 @@
 import SwiftUI
+import CoreText
 
 // Piezas reutilizables de docs/componentes.md. Una sola vez aquí, nunca copiadas en pantallas.
 // Fuente: por ahora la del sistema (la PWA usa Bricolage Grotesque; falta incluirla en la app).
 
+public extension Font {
+    /// Bricolage Grotesque (fuente variable de la PWA). Si no está registrada, SwiftUI cae a la del sistema.
+    static func dipper(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .custom("Bricolage Grotesque", size: size).weight(weight)
+    }
+}
+
 public enum DipperFont {
-    public static func title(_ size: CGFloat = 20) -> Font { .system(size: size, weight: .heavy) }   // 800
-    public static func label(_ size: CGFloat = 13) -> Font { .system(size: size, weight: .bold) }     // 700
-    public static func body(_ size: CGFloat = 16) -> Font { .system(size: size, weight: .semibold) }  // 600
-    public static func text(_ size: CGFloat = 16) -> Font { .system(size: size, weight: .medium) }    // 500
+    public static func title(_ size: CGFloat = 20) -> Font { .dipper(size, .heavy) }   // 800
+    public static func label(_ size: CGFloat = 13) -> Font { .dipper(size, .bold) }     // 700
+    public static func body(_ size: CGFloat = 16) -> Font { .dipper(size, .semibold) }  // 600
+    public static func text(_ size: CGFloat = 16) -> Font { .dipper(size, .medium) }    // 500
+
+    /// Registra la fuente incluida en la app (llamar una vez al arrancar).
+    public static func register(bundle: Bundle = .main) {
+        guard let url = bundle.url(forResource: "BricolageGrotesque", withExtension: "ttf") else { return }
+        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+    }
 }
 
 /// Todo lo tocable se encoge a 0,96 al pulsar y rebota al soltar.
@@ -127,7 +141,7 @@ public struct DipperField: View {
                 else { TextField("", text: $text, prompt: prompt) }
             }
             .focused($focused)
-            .font(.system(size: 17, weight: .semibold))
+            .font(.dipper(17, .semibold))
             .foregroundStyle(Theme.ink)
             if secure {
                 Button(revealed ? "Ocultar" : "Mostrar") { revealed.toggle() }
@@ -297,7 +311,7 @@ public struct CardChoice: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(name).font(DipperFont.title(15)).lineLimit(1)
-                Text(detail).font(.system(size: 12, weight: .semibold)).tracking(1.2).lineLimit(1)
+                Text(detail).font(.dipper(12, .semibold)).tracking(1.2).lineLimit(1)
             }
             .foregroundStyle(fg).padding(.horizontal, 14).frame(width: 128, height: 56, alignment: .leading)
             .background(Color(hexString: bg), in: RoundedRectangle(cornerRadius: 16))

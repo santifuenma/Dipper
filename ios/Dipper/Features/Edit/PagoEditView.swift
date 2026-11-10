@@ -73,7 +73,7 @@ private struct PagoForm: View {
                     CardChips(cards: detail.cards, selected: $cardId).padding(.top, 4)
                     SectionLabel("Concepto").padding(.top, 16)
                     TextField("", text: $concept, prompt: Text("Concepto").foregroundColor(Theme.faint))
-                        .font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+                        .font(.dipper(16, .semibold)).foregroundStyle(Theme.ink)
                         .padding(.horizontal, 18).frame(height: 44)
                         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small))
                         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
@@ -102,7 +102,7 @@ private struct PagoForm: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 9) {
-                Text(Format.euros(amount)).font(.system(size: 52, weight: .heavy)).tracking(-2).minimumScaleFactor(0.6).lineLimit(1)
+                Text(Format.euros(amount)).font(.dipper(52, .heavy)).tracking(-2).minimumScaleFactor(0.6).lineLimit(1)
                 RoundButton(.edit, small: true) { editingAmount = true }
             }
             if editingName {
@@ -114,12 +114,12 @@ private struct PagoForm: View {
                 Text("Se cambia en todos los pagos de este comercio.").font(DipperFont.text(13)).foregroundStyle(Theme.muted).padding(.top, 2)
             } else {
                 HStack(spacing: 9) {
-                    Text(merchant).font(.system(size: 22, weight: .heavy)).tracking(-0.4).lineLimit(2)
+                    Text(merchant).font(.dipper(22, .heavy)).tracking(-0.4).lineLimit(2)
                     RoundButton(.edit, small: true) { editingName = true }
                 }
                 .padding(.top, 8)
             }
-            if charge.isApplePay, let raw = charge.merchantRaw { Text("Apple Pay: \(raw)").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.faint).padding(.top, 2) }
+            if charge.isApplePay, let raw = charge.merchantRaw { Text("Apple Pay: \(raw)").font(.dipper(12, .semibold)).foregroundStyle(Theme.faint).padding(.top, 2) }
             Text("\(Format.when(charge.occurredAt))\(card.map { " · \($0.name) ···· \($0.last4 ?? "")" } ?? " · Efectivo")")
                 .font(DipperFont.body(14)).foregroundStyle(Theme.muted).padding(.top, 8)
         }

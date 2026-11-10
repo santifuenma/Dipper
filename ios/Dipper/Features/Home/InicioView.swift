@@ -80,8 +80,8 @@ private struct InicioContent: View {
         return VStack(alignment: .leading, spacing: 0) {
             Text("gastado en \(Format.monthLabel(m.month))").font(DipperFont.body(15)).foregroundStyle(Theme.muted).frame(height: 18).padding(.top, 10)
             HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(Format.eurosInt(m.totalCents)).font(.system(size: size, weight: .heavy)).tracking(-size * 0.03).minimumScaleFactor(0.5).lineLimit(1)
-                Text("€").font(.system(size: size * 0.41, weight: .bold))
+                Text(Format.eurosInt(m.totalCents)).font(.dipper(size, .heavy)).tracking(-size * 0.03).minimumScaleFactor(0.5).lineLimit(1)
+                Text("€").font(.dipper(size * 0.41, .bold))
             }
             .foregroundStyle(Theme.ink)
             .frame(height: size * 0.9, alignment: .bottom)

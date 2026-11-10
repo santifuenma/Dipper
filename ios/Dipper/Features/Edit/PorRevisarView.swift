@@ -124,10 +124,10 @@ private struct PendingCardView: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 8) {
-                            Text(name).font(.system(size: 17, weight: .heavy)).tracking(-0.2).lineLimit(1)
+                            Text(name).font(.dipper(17, .heavy)).tracking(-0.2).lineLimit(1)
                             RoundButton(.edit, small: true) { editing.toggle() }
                         }
-                        Text("Apple Pay: \(item.merchantRaw)").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.faint).lineLimit(1)
+                        Text("Apple Pay: \(item.merchantRaw)").font(.dipper(12, .semibold)).foregroundStyle(Theme.faint).lineLimit(1)
                         HStack(spacing: 6) {
                             if let c = item.card { Circle().fill(Color(hexString: c.color)).frame(width: 10, height: 10).overlay(Circle().strokeBorder(Theme.ink.opacity(0.3), lineWidth: 1)) }
                             Text("\(Format.when(item.occurredAt))\(item.card.map { " · \($0.name)" } ?? (item.walletCard.map { " · \($0)" } ?? ""))")
@@ -135,7 +135,7 @@ private struct PendingCardView: View {
                         }
                     }
                     Spacer()
-                    Text(Format.euros(item.amountCents)).font(.system(size: 26, weight: .heavy)).tracking(-0.6).minimumScaleFactor(0.6).lineLimit(1)
+                    Text(Format.euros(item.amountCents)).font(.dipper(26, .heavy)).tracking(-0.6).minimumScaleFactor(0.6).lineLimit(1)
                 }
                 if item.isNewCard {
                     Button { path.append(.tarjetaNueva(wallet: item.walletCard ?? "")) } label: {

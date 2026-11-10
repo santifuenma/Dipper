@@ -10,7 +10,7 @@ struct LockView: View {
             VStack(spacing: 16) {
                 Spacer()
                 Dots(size: 24)
-                Text("Dipper").font(.system(size: 60, weight: .heavy)).tracking(-2).foregroundStyle(Theme.ink)
+                Text("Dipper").font(.dipper(60, .heavy)).tracking(-2).foregroundStyle(Theme.ink)
                 Text("Desbloquea para ver tus gastos.").font(DipperFont.body(16)).foregroundStyle(Theme.muted)
                 Spacer()
                 Button { Task { await session.unlock() } } label: {

@@ -53,7 +53,7 @@ struct NuevoGastoView: View {
     private func field(_ icon: Icon, _ placeholder: String, _ text: Binding<String>) -> some View {
         HStack(spacing: 12) {
             IconView(icon).foregroundStyle(Theme.muted)
-            TextField("", text: text, prompt: Text(placeholder).foregroundColor(Theme.faint)).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink)
+            TextField("", text: text, prompt: Text(placeholder).foregroundColor(Theme.faint)).font(.dipper(16, .semibold)).foregroundStyle(Theme.ink)
         }
         .padding(.horizontal, 18).frame(height: 42)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small))
@@ -73,10 +73,10 @@ struct NuevoGastoView: View {
                     }
                 Text("importe").font(DipperFont.body(14)).foregroundStyle(Theme.muted)
                 HStack(alignment: .lastTextBaseline, spacing: 2) {
-                    Text(input.text.isEmpty ? "0" : input.display).font(.system(size: 72, weight: .heavy)).tracking(-3)
+                    Text(input.text.isEmpty ? "0" : input.display).font(.dipper(72, .heavy)).tracking(-3)
                         .foregroundStyle(Theme.ink).minimumScaleFactor(0.5).lineLimit(1)
                     BlinkingCaret().padding(.leading, 2)
-                    Text("€").font(.system(size: 34, weight: .bold)).foregroundStyle(Theme.ink).padding(.leading, 4)
+                    Text("€").font(.dipper(34, .bold)).foregroundStyle(Theme.ink).padding(.leading, 4)
                 }
                 .frame(height: 72, alignment: .bottom)
                 VStack(spacing: 8) {

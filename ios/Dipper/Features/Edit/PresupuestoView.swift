@@ -70,7 +70,7 @@ private struct PresupuestoForm: View {
                 counterButton(.minus) { total = Swift.max(0, total - 5000) }
                 Spacer()
                 Button { sheet = .total } label: {
-                    HStack(alignment: .lastTextBaseline, spacing: 4) { Text(Format.eurosInt(total)).font(.system(size: 56, weight: .heavy)).tracking(-2.2); Text("€").font(.system(size: 26, weight: .bold)) }.foregroundStyle(Theme.ink).minimumScaleFactor(0.6).lineLimit(1)
+                    HStack(alignment: .lastTextBaseline, spacing: 4) { Text(Format.eurosInt(total)).font(.dipper(56, .heavy)).tracking(-2.2); Text("€").font(.dipper(26, .bold)) }.foregroundStyle(Theme.ink).minimumScaleFactor(0.6).lineLimit(1)
                 }
                 Spacer()
                 counterButton(.plus) { total = Swift.min(max, total + 5000) }
