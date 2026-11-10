@@ -87,7 +87,7 @@ Hecho: cada archivo de `public/js/views/` se llama como su pantalla, y la ruta d
 | Qué | Dónde | Cuándo |
 |---|---|---|
 | El paso 3 de Conectar Apple Pay explica "Obtener contenido de URL…", pero la configuración real usa la cola en iCloud y el atajo DIPPER SEND | `applepay.js` | **Decidir**: corregirlo ya o esperar a la app nativa, donde la pantalla cambia entera |
-| `npm run icons` genera el icono antiguo con el lila `#F0EAFF` | `scripts/make-icons.mjs` | Cuando se elija el icono nuevo (en pausa) |
+| `npm run icons` generaba el icono antiguo con el lila `#F0EAFF` | `scripts/make-icons.mjs` | ✅ 10-11-2026: ahora genera el icono nuevo (el de la app de iOS) |
 | "Acepto los términos y la privacidad" no enlaza a ningún texto | `registro.js` | Antes de publicar: hace falta la política de privacidad |
 
 ## 7. Lo que exige el App Store
