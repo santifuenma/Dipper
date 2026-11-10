@@ -12,7 +12,7 @@ struct LoginView: View {
     @State private var showForgot = false
 
     var body: some View {
-        Screen {
+        FormScreen {
             VStack(alignment: .leading, spacing: 0) {
                 Spacer(minLength: 40)
                 Dots(size: 24)

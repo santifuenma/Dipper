@@ -13,7 +13,7 @@ struct ChangePasswordView: View {
     @State private var done = false
 
     var body: some View {
-        Screen {
+        FormScreen {
             VStack(alignment: .leading, spacing: 0) {
                 TopBar("Contraseña", onBack: { dismiss() })
                 Text("Cambia tu contraseña").font(DipperFont.title(34)).tracking(-0.8).foregroundStyle(Theme.ink).padding(.top, 8)
