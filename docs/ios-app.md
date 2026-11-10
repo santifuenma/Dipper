@@ -39,7 +39,7 @@ La PWA sigue funcionando mientras tanto y es la referencia de comportamiento, no
 | D2 | **Sin cuenta de pago de Apple Developer por ahora** (decidido 10-11-2026). Con la cuenta gratuita se puede instalar en el propio iPhone desde Xcode (la app caduca a los 7 días y hay que volver a instalarla); no hay APNs, TestFlight ni App Store. Se retoma al pagar la cuenta | Fase 5 (APNs) y Fase 7 |
 | D3 | Bundle ID (por ejemplo `com.santifuenma.dipper`) y nombre en el App Store: **se decide más tarde**; hasta entonces el proyecto usa uno provisional | Fase 0 |
 | D4 | Color de "te pasas": ¿token de aviso `#FF6B4A` o `--danger`? (auditoría §3) | Fase 3 |
-| D5 | Icono definitivo (auditoría §6) | Fase 7 |
+| D5 | ✅ Icono hecho (10-11-2026): bolitas de la marca sobre bandas onduladas, con variante oscura; se regenera con `swift scripts/make-ios-icon.swift`. Falta decidir si la PWA usa el mismo | Fase 7 |
 | D6 | Cuándo abrir el registro en la app real (`REGISTRO_ABIERTO`) | Fase 7 |
 | D7 | URL base de la API para producción y pruebas (dos entornos ya existen) | Fase 0 |
 
