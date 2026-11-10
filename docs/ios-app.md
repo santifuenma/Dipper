@@ -124,6 +124,8 @@ simulador y comprobar contra el servidor de pruebas. Documentos de referencia en
 
 ### Fase 6: Ajustes y cuenta
 - Ajustes: Face ID, cambiar contraseña, avisos, borrar la cuenta (pide contraseña salvo con Face ID), salir.
+- **Avance (10-11-2026), sin probar aún en simulador:** Ajustes tiene cuenta, Tarjetas, Categorías, Conectar Apple Pay, Face ID (activar/desactivar), Contraseña, Salir (texto `--danger`) y Borrar cuenta (hoja que pide la contraseña; con una mala no se borra nada). 34 pruebas. Falta *Avisos de pagos*, que depende de APNs (Fase 5, D2).
+- **Política de privacidad (borrador):** `public/privacidad.html`, enlazada desde Crear cuenta (`/privacidad.html` en la URL base). Falta el correo de contacto y su revisión antes de publicar. El service worker de la PWA la deja pasar (antes devolvía el index a toda navegación).
 - **Hecho cuando:** se cubren los requisitos de cuenta del App Store.
 
 ### Fase 7: Pulido y publicación

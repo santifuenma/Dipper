@@ -37,7 +37,8 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
 
   if (url.origin === self.location.origin) {
-    if (url.pathname.startsWith("/api/") || url.pathname === "/sw.js") return;
+    // /privacidad.html es una página aparte (la enlaza la app nativa): se pide a la red, no se sustituye por el index.
+    if (url.pathname.startsWith("/api/") || url.pathname === "/sw.js" || url.pathname === "/privacidad.html") return;
     // La app es una sola página: cualquier navegación abre el index guardado.
     const key = req.mode === "navigate" ? "/" : req;
     e.respondWith(

@@ -442,3 +442,34 @@ final class PaymentQueueTests: XCTestCase {
         XCTAssertEqual(left, 0)
     }
 }
+
+@MainActor
+final class DeleteAccountTests: XCTestCase {
+    func test_borrarLaCuentaPideLaContrasenaYLimpiaTodo() async throws {
+        let (api, store) = makeClient()
+        let s = SessionStore(api: api, biometrics: FakeBiometrics(), defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
+        StubProtocol.handler = { _ in (201, #"{"user":{"id":1,"name":"Santi","email":"s@d.test"},"token":"t"}"#) }
+        try await s.login(email: "s@d.test", password: "contraseña1")
+        let box = BodyBox()
+        StubProtocol.handler = { req in
+            XCTAssertEqual(req.url?.path, "/api/auth/delete-account")
+            box.set(bodyData(of: req)); return (200, #"{"ok":true}"#)
+        }
+        try await s.deleteAccount(password: "contraseña1")
+        XCTAssertEqual(s.state, .signedOut)
+        XCTAssertNil(store.load())
+        let sent = try JSONSerialization.jsonObject(with: box.get()) as? [String: Any] ?? [:]
+        XCTAssertEqual(sent["password"] as? String, "contraseña1")
+    }
+
+    func test_conUnaContrasenaMalaNoSeBorraNada() async throws {
+        let (api, store) = makeClient()
+        let s = SessionStore(api: api, biometrics: FakeBiometrics(), defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
+        StubProtocol.handler = { _ in (201, #"{"user":{"id":1,"name":"Santi","email":"s@d.test"},"token":"t"}"#) }
+        try await s.login(email: "s@d.test", password: "contraseña1")
+        StubProtocol.handler = { _ in (401, #"{"error":"La contraseña no es correcta."}"#) }
+        do { try await s.deleteAccount(password: "mala"); XCTFail("debía fallar") } catch {}
+        XCTAssertEqual(store.load(), "t")
+        if case .signedIn = s.state {} else { XCTFail("la sesión debía seguir") }
+    }
+}

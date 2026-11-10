@@ -8,6 +8,7 @@ struct AjustesView: View {
     @Environment(SessionStore.self) private var session
     @Environment(\.dismiss) private var dismiss
     @State private var showPassword = false
+    @State private var showDelete = false
 
     var body: some View {
         Screen {
@@ -37,10 +38,12 @@ struct AjustesView: View {
                 Button { showPassword = true } label: { row(icon: .lock, title: "Contraseña", subtitle: "Cambiarla") { IconView(.chevron).foregroundStyle(Theme.muted) } }
                     .buttonStyle(PressStyle())
                 Spacer()
-                Button("Salir") { Task { await session.logout() } }.buttonStyle(WideButtonStyle(.white))
+                Button { Task { await session.logout() } } label: { Text("Salir").foregroundStyle(Theme.danger) }.buttonStyle(WideButtonStyle(.white))
+                LinkU("Borrar cuenta", size: 15) { showDelete = true }.foregroundStyle(Theme.danger).frame(maxWidth: .infinity)
             }
         }
         .fullScreenCover(isPresented: $showPassword) { ChangePasswordView() }
+        .sheet(isPresented: $showDelete) { DeleteAccountSheet().presentationDetents([.height(420)]) }
     }
 
     private func row<T: View>(icon: Icon, title: String, subtitle: String, @ViewBuilder trailing: () -> T) -> some View {
@@ -56,5 +59,35 @@ struct AjustesView: View {
         .padding(.horizontal, 12).padding(.vertical, 10)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).stroke(Theme.line, lineWidth: Theme.lineWidth))
+    }
+}
+
+/// Hoja "¿Borrar tu cuenta?": explica que se borra todo para siempre y pide la contraseña (lo exige el App Store).
+private struct DeleteAccountSheet: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(\.dismiss) private var dismiss
+    @State private var password = ""
+    @State private var error = ""
+    @State private var busy = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("¿Borrar tu cuenta?").font(DipperFont.title(28)).tracking(-0.8).foregroundStyle(Theme.ink)
+            Text("Se borran para siempre tus pagos, tarjetas, categorías y presupuesto. No se puede deshacer.")
+                .font(DipperFont.text(16)).foregroundStyle(Theme.muted)
+            DipperField(icon: .lock, placeholder: "Tu contraseña", text: $password, secure: true)
+            if !error.isEmpty { ErrorText(error) }
+            Spacer()
+            Button { Task { await delete() } } label: { Text("Borrar mi cuenta").foregroundStyle(Theme.danger) }
+                .buttonStyle(WideButtonStyle(.white, busy: busy)).disabled(password.isEmpty)
+            Button("Cancelar") { dismiss() }.buttonStyle(WideButtonStyle(.lima))
+        }
+        .padding(24).background(Theme.bg)
+        .onChange(of: password) { error = "" }
+    }
+
+    private func delete() async {
+        busy = true; defer { busy = false }
+        do { try await session.deleteAccount(password: password) } catch { self.error = error.localizedDescription }
     }
 }
