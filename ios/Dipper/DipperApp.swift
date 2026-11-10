@@ -18,7 +18,17 @@ struct DipperApp: App {
             RootView()
                 .environment(session)
                 .environment(data)
-                .task { await session.start() }
+                .task {
+                    #if DEBUG
+                    // Solo en Debug: `-devEmail x -devPassword y` al lanzar entra solo (para comprobar la app sin tocar la pantalla).
+                    let args = ProcessInfo.processInfo.arguments
+                    if let e = args.firstIndex(of: "-devEmail"), let p = args.firstIndex(of: "-devPassword"), e + 1 < args.count, p + 1 < args.count {
+                        try? await session.login(email: args[e + 1], password: args[p + 1])
+                        return
+                    }
+                    #endif
+                    await session.start()
+                }
                 .onChange(of: phase) { _, new in
                     if new == .background { session.lockIfNeeded() }
                     if new == .active {
