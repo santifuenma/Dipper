@@ -16,6 +16,7 @@
     "db:remote": "wrangler d1 migrations apply dipper --remote",
     "db:pruebas": "wrangler d1 migrations apply dipper-pruebas --remote --env pruebas",
     "icons": "node scripts/make-icons.mjs",
+    "ios:icons": "node scripts/make-ios-icons.mjs",
     "reset-password": "node scripts/reset-password.mjs",
     "vapid": "node scripts/make-vapid.mjs"
   },

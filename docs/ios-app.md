@@ -1,0 +1,143 @@
+# Dipper para iOS: plan de desarrollo
+
+Plan para **construir** la app nativa de Dipper (no para migrar la PWA). Se parte de lo ya hecho:
+el servidor (Cloudflare Worker + D1) y las reglas de negocio se quedan tal cual; la app nativa es
+un cliente nuevo de esa API, diseñado con la guía visual y los planos de `docs/`.
+
+La PWA sigue funcionando mientras tanto y es la referencia de comportamiento, no código a portar.
+
+## 1. Punto de partida
+
+| Pieza | Estado | Para la app nativa |
+|---|---|---|
+| API y reglas de negocio (`src/`) | Hecha, con 33 pruebas | Se usa tal cual |
+| Sesión por token (`X-Dipper-Client: app`, `Authorization: Bearer`) | Hecha | Token en el llavero |
+| `POST /api/pagos` con sesión | Hecha | Destino del App Intent |
+| Registro abierto, borrar cuenta | Hechos (`REGISTRO_ABIERTO`) | Requisitos del App Store cubiertos en servidor |
+| Diseño (`DISENO.md`) | Hecho | Pasa a `Theme.swift` |
+| Planos de pantallas, componentes y flujos (`docs/`) | Hechos | Especificación de cada fase |
+| Avisos push | Web Push (VAPID) | **Falta**: APNs en el servidor |
+| Política de privacidad, icono definitivo | No existen | Antes de publicar |
+| Xcode | **No instalado** (solo Command Line Tools) | **Bloqueante**: instalar Xcode completo |
+
+## 2. Decisiones ya tomadas
+
+- **SwiftUI**, sin UIKit salvo que algo concreto lo exija.
+- **iOS 17+** como mínimo (permite `@Observable`, `NavigationStack` y SwiftData/`Observation`; revisar si
+  conviene bajar a 16 para el iPhone propio y su versión de iOS).
+- **Sin dependencias de terceros** al principio: `URLSession`, `Keychain`, `LocalAuthentication`, `AppIntents`.
+- **Una sola fuente de verdad: el servidor.** La app muestra y envía; no recalcula (`GET /api/month`
+  ya devuelve totales, restante y "toca al día").
+- **Caché local de la última respuesta**: mostrar al abrir y actualizar por detrás (como `swr()` en la PWA).
+- **Textos en español**, preparados para localizar (`String(localized:)`).
+
+## 3. Decisiones pendientes (hacen falta del usuario)
+
+| # | Decisión | Cuándo hace falta |
+|---|---|---|
+| D1 | ✅ iOS 17 como mínimo (decidido) | Fase 0 |
+| D2 | Cuenta de Apple Developer de pago (99 €/año): necesaria para APNs, TestFlight y App Store; para probar en el propio iPhone basta una cuenta gratuita | Fase 5 |
+| D3 | Bundle ID (por ejemplo `com.santifuenma.dipper`) y nombre en el App Store: **se decide más tarde**; hasta entonces el proyecto usa uno provisional | Fase 0 |
+| D4 | Color de "te pasas": ¿token de aviso `#FF6B4A` o `--danger`? (auditoría §3) | Fase 3 |
+| D5 | Icono definitivo (auditoría §6) | Fase 7 |
+| D6 | Cuándo abrir el registro en la app real (`REGISTRO_ABIERTO`) | Fase 7 |
+| D7 | URL base de la API para producción y pruebas (dos entornos ya existen) | Fase 0 |
+
+## 4. Estructura propuesta del proyecto
+
+Dentro de este mismo repositorio, en `ios/`, para que servidor, docs y app evolucionen juntos:
+
+```
+ios/
+  Dipper.xcodeproj
+  Dipper/
+    App/            DipperApp.swift, RootView (sesión → Entrar o Inicio)
+    Theme/          Theme.swift (colores, líneas, esquinas), Icon.swift
+    Components/     WideButtonStyle, RoundButton, Chip, Pill, InputField, Dots, SwipeRow…
+    API/            APIClient.swift, Endpoints, modelos Codable
+    Store/          SessionStore (Keychain), caché de respuestas, cola de pagos sin conexión
+    Features/       Auth, Inicio, Tarjetas, Categorias, Pagos, PorRevisar, NuevoGasto,
+                    Presupuesto, Ajustes, ConectarApplePay
+    Intents/        RegistrarPagoIntent.swift
+  DipperTests/
+```
+
+Un target por ahora (app); el App Intent vive en el mismo target salvo que haga falta una extensión.
+
+## 5. Fases
+
+Cada fase es una **sesión de trabajo propia** y termina con algo que se puede ejecutar en el
+simulador y comprobar contra el servidor de pruebas. Documentos de referencia entre corchetes.
+
+### Fase 0: Cimientos
+- Instalar Xcode, crear el proyecto en `ios/`, fijar D1, D3 y D7 (configuraciones Debug → pruebas, Release → real).
+- `Theme.swift` con todos los tokens de [`DISENO.md`](../DISENO.md) y `Icon` con los 24 iconos (SF Symbols donde encajen, `Shape` donde no).
+- Cliente de API: `URLSession`, cabecera `X-Dipper-Client: app`, `Authorization: Bearer`, manejo de 401, importes en céntimos, fechas en ms.
+- **Hecho cuando:** `GET /api/auth/me` funciona desde la app con un token metido a mano.
+- **Avance:** Xcode 27.2 instalado. El paquete [`ios/DipperKit`](../ios/DipperKit) compila y sus 3 pruebas (XCTest) pasan con `swift test` (✅ 10-11-2026): `Theme.swift` (tokens, líneas, esquinas, tamaños) y `APIClient.swift` (Bearer, `X-Dipper-Client`, errores del servidor, `login` y `me`).
+- **Iconos (✅ 10-11-2026):** `scripts/make-ios-icons.mjs` (`npm run ios:icons`) genera `IconData.generated.swift` desde `public/js/dom.js` y `icons.js`; `Icon.swift` dibuja los 25 iconos y los 6 de categoría (`IconView`) con un intérprete de rutas SVG propio. 6 pruebas pasan.
+- **Proyecto (✅ 10-11-2026):** `ios/Dipper.xcodeproj` (iOS 17, solo vertical, bundle ID provisional `com.santifuenma.dipper`) importa DipperKit como paquete local; compila para iOS con `xcodebuild -project ios/Dipper.xcodeproj -scheme Dipper -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO build`. La pantalla provisional enseña los iconos y el servidor configurado (`Config.swift`, Debug = localhost:8787).
+- **Falta:** probarlo en el simulador (descarga en marcha) y fijar D3 (bundle ID definitivo) y D7 (URLs de pruebas y producción).
+
+### Fase 1: Acceso
+- Pantallas Entrar, Crear cuenta y Cambiar contraseña [`pantallas.md`](pantallas.md).
+- Token en Keychain; arranque que abre directo si hay sesión y solo un 401 lleva a Entrar.
+- Face ID con `LocalAuthentication` sobre el token guardado (sustituye a las passkeys web).
+- Política de bloqueo de la API: 5 fallos / 15 minutos ya los aplica el servidor; mostrar el mensaje.
+- **Hecho cuando:** crear cuenta, salir, entrar y desbloquear con Face ID en el simulador.
+- **Avance (10-11-2026), sin probar aún en simulador:** `SessionStore` (arranque, 401, sin red, bloqueo con Face ID), `KeychainTokenStore`, cuenta (`register`, `logout`, `changePassword`, `deleteAccount`) y componentes compartidos (`WideButtonStyle`, `RoundButton`, `TopBar`, `DipperField`, `LinkU`, `Dots`, fuerza de contraseña) en DipperKit con 14 pruebas; pantallas Entrar, Crear cuenta, Cambiar contraseña, desbloqueo y un Inicio provisional en `ios/Dipper/Features/Auth`. Compila para iOS.
+- **Cambios respecto al plan:** Face ID es un bloqueo local sobre el token (no hay passkeys), así que el botón "Entrar con Face ID" vive en la pantalla de desbloqueo y no en Entrar; tras *Salir* hay que escribir la contraseña. La hoja "Olvidé mi contraseña" lo explica. Pendiente: fuente Bricolage Grotesque, olas de fondo de Entrar y la guía de Conectar Apple Pay tras crear cuenta (Fase 5).
+
+### Fase 2: Inicio y lectura del mes
+- Inicio: total del mes, aire del presupuesto en 20 segmentos, abanico de tarjetas, recuadros de categoría, navegación entre meses (`GET /api/month`).
+- Ver tarjeta, Ver categoría, Movimientos, Historial, Pago (solo lectura).
+- Caché local y "mostrar al abrir, actualizar por detrás".
+- **Hecho cuando:** los números coinciden con los de la PWA para el mismo mes y usuario.
+
+### Fase 3: Escritura
+- Editar Pago (categoría, tarjeta, importe, concepto, fecha, nombre del comercio) y borrar.
+- Nuevo gasto (teclado de importe, categoría, tarjeta, fecha).
+- Tarjetas y Categorías: crear, editar, borrar, reordenar categorías.
+- Presupuesto (pasos de 50 € y 10 €). Decisión D4.
+- Tras cada cambio: invalidar caché y volver a pedir el Inicio.
+- **Hecho cuando:** todo lo que hace la PWA con pagos, tarjetas y categorías se puede hacer en la app.
+
+### Fase 4: Por revisar
+- Lista de pendientes con sugerencias y "Tus comercios", confirmar con "Recordar", elegir tarjeta cuando hay tarjetas iguales, ofrecer tarjeta nueva, deshacer.
+- Contador en la barra y en el Inicio; número en el icono de la app.
+- **Hecho cuando:** un pago de prueba por `/api/pagos` aparece, se confirma y el siguiente del mismo comercio entra colocado.
+
+### Fase 5: Apple Pay y avisos (la parte que justifica la app nativa)
+- **App Intent "Registrar pago en Dipper"** con importe, comercio, tarjeta y fecha → `POST /api/pagos`.
+- Cola local si no hay conexión; reenvío después (el servidor ya ignora repetidos por huella).
+- Comprobar si iOS pasa los datos de la transacción a la acción sola o hay que asignarlos con un toque cada uno (pendiente en [`flujos.md`](flujos.md)).
+- Pantalla Conectar Apple Pay como guía de ~6 toques con botón que abre Atajos (se corrige además el texto desfasado de la auditoría §6).
+- **Servidor:** tabla de dispositivos APNs, `POST /api/push/apns` y envío al llegar un pago por revisar (mismo momento y mismo contenido que el Web Push de hoy). Requiere D2.
+- **Hecho cuando:** un pago real con Apple Pay llega, y el aviso abre Por revisar.
+
+### Fase 6: Ajustes y cuenta
+- Ajustes: Face ID, cambiar contraseña, avisos, borrar la cuenta (pide contraseña salvo con Face ID), salir.
+- **Hecho cuando:** se cubren los requisitos de cuenta del App Store.
+
+### Fase 7: Pulido y publicación
+- Icono (D5), política de privacidad enlazada desde "Acepto los términos" (hoy no enlaza a nada), capturas, ficha del App Store.
+- Accesibilidad (Dynamic Type, VoiceOver), modo oscuro si se decide, animaciones del Inicio (olas, abanico).
+- TestFlight → App Store. Decisión D6 sobre abrir el registro.
+- Retirar la PWA o dejarla como alternativa (decisión posterior).
+
+## 6. Cambios de servidor previstos
+
+| Cambio | Fase | Nota |
+|---|---|---|
+| APNs: tabla de dispositivos, alta/baja y envío | 5 | Reutilizar el punto donde hoy se dispara el Web Push (`src/push.js`) |
+| Documento de privacidad servido por el Worker o enlazado | 7 | Obligatorio para publicar |
+| Ajustes menores si el App Intent necesita otro formato de fecha o tarjeta | 5 | `POST /api/pagos` ya acepta los formatos de ingest |
+
+Todo cambio de API lleva su prueba en `test/` (hoy `npm test`: 33 pruebas, 12 de ellas para la app nativa).
+
+## 7. Cómo trabajar
+
+- Una fase = una sesión; al cerrar cada fase se actualiza esta página (marcar ✅ con fecha) y `docs/pantallas.md` / `componentes.md` si algo cambia.
+- El servidor de **pruebas** es el destino de desarrollo; los pagos reales no se tocan hasta la Fase 5 con TestFlight.
+- Una pantalla o pieza nueva de la app se añade a `pantallas.md` / `componentes.md` en el mismo cambio, igual que hasta ahora.
+- La rama remota `claude/native-app-without-mac-be1954` no tiene nada que no esté ya en `main` (sus cambios son de la PWA: fecha editable, historial, concepto); no contiene código Swift.
