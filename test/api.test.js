@@ -2,6 +2,8 @@
 import { SELF, env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import worker from "../src/worker.js";
+import { ICONS } from "../src/categories.js";
+import { CATEGORY_ICONS } from "../public/js/icons.js";
 
 const BASE = "https://dipper.test";
 
@@ -324,6 +326,24 @@ describe("categorías, pagos a mano y presupuesto", () => {
     expect((await a.call("/categories/order", { ids: nuevo.slice(1) })).status).toBe(400);
     expect((await a.call("/categories/order", { ids: [nuevo[0], ...nuevo.slice(0, 5)] })).status).toBe(400);
     expect((await a.call("/categories/order", { ids: [9999, ...nuevo.slice(1)] })).status).toBe(400);
+  });
+
+  it("una categoría admite los iconos nuevos y cualquier color #RRGGBB (en mayúsculas), y rechaza lo demás", async () => {
+    const a = await cuenta();
+    const nueva = await a.call("/categories", { name: "Mascotas", icon: "mas", color: "#aabbcc" });
+    expect(nueva.status).toBe(201);
+    expect(nueva.data.category).toMatchObject({ icon: "mas", color: "#AABBCC" });
+    const id = nueva.data.category.id;
+    expect((await a.call(`/categories/${id}`, { name: "Gimnasio", icon: "gim", color: "#FFE08A" })).status).toBe(200);
+    expect((await a.call("/categories")).data.categories.find((c) => c.id === id)).toMatchObject({ name: "Gimnasio", icon: "gim", color: "#FFE08A" });
+    expect((await a.call("/categories", { name: "X", icon: "no-existe", color: "#CDF56B" })).status).toBe(400);
+    for (const color of ["rojo", "#FFF", "#GGGGGG", "CDF56B", "#CDF56B00", "", null, 5]) {
+      expect((await a.call("/categories", { name: "X", icon: "sup", color })).status, String(color)).toBe(400);
+    }
+  });
+
+  it("el servidor y la PWA ofrecen los mismos iconos de categoría", () => {
+    expect([...ICONS].sort()).toEqual([...CATEGORY_ICONS].sort());
   });
 
   it("el presupuesto no admite importes negativos", async () => {

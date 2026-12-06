@@ -2,7 +2,7 @@
 import { api } from "../api.js";
 import { back } from "../nav.js";
 import { busy, html, ICON } from "../dom.js";
-import { CATEGORY_COLORS, CATEGORY_ICONS, categoryIcon } from "../icons.js";
+import { CATEGORY_COLORS, CATEGORY_ICONS, categoryIcon, pastelize } from "../icons.js";
 
 export function renderCategoriaForm(params) {
   const id = Number(params.get("id")) || null;
@@ -16,8 +16,8 @@ export function renderCategoriaForm(params) {
         ${id ? `<button type="button" data-delete class="round-btn dash" aria-label="Borrar categoría">${ICON.trash}</button>` : `<span style="width:44px"></span>`}
       </div>
 
-      <div style="flex:1;min-height:0;padding:8px 0 4px">
-        <div style="position:relative;overflow:hidden;width:100%;height:min(164px,16dvh);box-sizing:border-box;border:1.5px solid rgba(27,27,31,.22);border-radius:28px;background:#fff">
+      <div style="flex:1;min-height:0;padding:8px 0 4px;display:flex;flex-direction:column">
+        <div style="flex:none;position:relative;overflow:hidden;width:100%;height:min(164px,16dvh);box-sizing:border-box;border:1.5px solid rgba(27,27,31,.22);border-radius:28px;background:#fff">
           <div data-fill class="fill" style="height:62%"></div>
           <div style="position:relative;z-index:2;height:100%;box-sizing:border-box;padding:14px 18px;display:flex;flex-direction:column;justify-content:space-between">
             <span data-picon></span>
@@ -25,6 +25,8 @@ export function renderCategoriaForm(params) {
           </div>
         </div>
 
+        <!-- Con tantos iconos y colores el formulario no cabe: la vista previa queda fija y esto se desplaza (el margen deja ver los anillos) -->
+        <div data-scroll style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;margin:0 -8px;padding:0 8px 8px">
         <div data-delete-hint class="hint-danger" style="margin-top:10px"></div>
         <form novalidate style="margin-top:12px;display:flex;flex-direction:column;gap:12px">
           <label style="display:block">
@@ -33,14 +35,15 @@ export function renderCategoriaForm(params) {
           </label>
           <div>
             <div class="label" style="margin-bottom:8px">Icono</div>
-            <div data-icons style="display:flex;gap:10px;flex-wrap:wrap"></div>
+            <div data-icons style="display:flex;gap:10px;flex-wrap:wrap;padding:4px"></div>
           </div>
           <div>
             <div class="label" style="margin-bottom:8px">Color</div>
-            <div data-swatches style="display:flex;gap:10px;flex-wrap:wrap"></div>
+            <div data-swatches style="display:flex;gap:10px;flex-wrap:wrap;padding:4px"></div>
           </div>
           <div class="error" role="alert"></div>
         </form>
+        </div>
       </div>
 
       <button type="button" data-save class="btn btn-lima" style="flex:none;margin-top:10px" disabled>Guardar categoría</button>
@@ -59,6 +62,20 @@ export function renderCategoriaForm(params) {
   const error = el.querySelector(".error");
 
   const ring = (on) => (on ? "0 0 0 3px #F1EDF9,0 0 0 5px #1B1B1F" : "none");
+
+  const RAINBOW = "conic-gradient(#FF8A8A,#FFE08A,#B7E4A0,#8FD9E8,#B7B3FF,#E7B8FF,#FF8A8A)";
+  const custom = document.createElement("label");
+  custom.setAttribute("aria-label", "Color personalizado");
+  custom.title = "Otro color";
+  const picker = document.createElement("input");
+  picker.type = "color";
+  picker.style.cssText = "position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0";
+  custom.append(picker);
+  // El color elegido se aclara si es muy oscuro para que el icono y el texto (tinta) se lean, como los demás pasteles.
+  picker.addEventListener("input", () => {
+    st.color = pastelize(picker.value);
+    draw();
+  });
 
   function draw() {
     fill.style.color = st.color;
@@ -98,6 +115,12 @@ export function renderCategoriaForm(params) {
         return b;
       })
     );
+
+    const isCustom = !CATEGORY_COLORS.includes(st.color);
+    custom.style.cssText = `position:relative;overflow:hidden;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(27,27,31,.22);cursor:pointer;box-sizing:border-box;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;background:${isCustom ? st.color : RAINBOW};transform:${isCustom ? "scale(1.1)" : "none"};box-shadow:${ring(isCustom)}`;
+    custom.setAttribute("aria-pressed", isCustom ? "true" : "false");
+    if (isCustom) picker.value = st.color.toLowerCase();
+    swatches.append(custom);
 
     save.disabled = !st.name.trim();
     if (del) {

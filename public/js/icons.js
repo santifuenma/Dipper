@@ -6,10 +6,53 @@ const PATHS = {
   oci: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
   rop: '<path d="M8 4 3.5 7l2 3.5L8 9.5V20h8V9.5l2.5 1L20.5 7 16 4a4 4 0 0 1-8 0z"/>',
   sus: '<path d="M4 12a8 8 0 0 1 13.5-5.8L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.5 5.8L4 15.5"/><path d="M4 20v-4.5h4.5"/>',
+  cas: '<path d="M4 11l8-7 8 7"/><path d="M6 10v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9"/><path d="M10 20v-5h4v5"/>',
+  sal: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  gim: '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
+  via: '<path d="M21 3L3 10.5l7 3 3 7z"/><path d="M10 13.5L21 3"/>',
+  reg: '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M4 13h16M12 9v11"/><path d="M12 9C10 5 6.5 5.5 7.5 8c.3.8 2.5 1 4.5 1zM12 9c2-4 5.5-3.5 4.5-1-.3.8-2.5 1-4.5 1z"/>',
+  mas: '<circle cx="7" cy="10" r="1.6"/><circle cx="10.5" cy="6.5" r="1.6"/><circle cx="14" cy="6.5" r="1.6"/><circle cx="17.5" cy="10" r="1.6"/><path d="M12 12c-2.6 0-5 3-5 5.3 0 1.8 1.6 2.2 3 1.8.8-.2 1.3-.4 2-.4s1.2.2 2 .4c1.4.4 3 0 3-1.8 0-2.3-2.4-5.3-5-5.3z"/>',
+  edu: '<path d="M12 6C10 4.5 7 4 4 4.5V18c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5C17 4 14 4.5 12 6z"/><path d="M12 6v13.5"/>',
+  caf: '<path d="M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3v3M12 3v3"/>',
+  gas: '<path d="M5 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14"/><path d="M3 20h14"/><path d="M5 10h10"/><path d="M15 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V9l-2.5-2.5"/>',
+  mov: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
+  fac: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  aho: '<circle cx="12" cy="12" r="8.5"/><path d="M15 9a4 4 0 1 0 0 6M8 11h5M8 13h5"/>',
+  mus: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2.5"/><circle cx="17" cy="16" r="2.5"/>',
+  cin: '<rect x="4" y="7" width="16" height="13" rx="2"/><path d="M4 11h16M8 7l2-4M13 7l2-4"/>',
+  jue: '<path d="M7 8h10a4 4 0 0 1 4 4.5l-.7 3.5a2.2 2.2 0 0 1-4 .6L15 15H9l-1.3 1.6a2.2 2.2 0 0 1-4-.6L3 12.5A4 4 0 0 1 7 8z"/><path d="M8.5 10.5v3M7 12h3M16 11.5h.01M18 13h.01"/>',
+  bel: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7L19 21l-.7-1.6-2-.7 2-.7z"/>',
+  trb: '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M4 13h16"/>',
+  fie: '<path d="M5 4h14l-7 8z"/><path d="M12 12v8M8 20h8"/>',
+  tec: '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/>',
+  coc: '<path d="M5 17v-5l2-5h10l2 5v5"/><path d="M3 12h18"/><path d="M5 17v2M19 17v2"/><circle cx="8" cy="14.5" r="1"/><circle cx="16" cy="14.5" r="1"/>',
 };
 
 export const CATEGORY_ICONS = Object.keys(PATHS);
-export const CATEGORY_COLORS = ["#CDF56B", "#FFC2A1", "#A9D8FF", "#FFA8D2", "#CDB6FF", "#98EBC6"];
+// Paleta del selector de color: los 6 de partida y 6 pasteles más. Además se puede elegir cualquier otro con el selector libre.
+export const CATEGORY_COLORS = [
+  "#CDF56B", "#FFC2A1", "#A9D8FF", "#FFA8D2", "#CDB6FF", "#98EBC6",
+  "#FFE08A", "#FFB3B3", "#8FD9E8", "#D9C2A3", "#B7E4A0", "#E7B8FF",
+];
+
+const luminance = (r, g, b) => {
+  const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+};
+
+// Un color elegido a mano puede ser oscuro y el icono y el texto de la categoría son tinta: se aclara hacia blanco lo justo
+// (luminancia mínima 0,45) para que se lea, igual que el resto de pasteles de la app.
+export function pastelize(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const [r0, g0, b0] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  let t = 0;
+  let [r, g, b] = [r0, g0, b0];
+  while (luminance(r, g, b) < 0.45 && t < 1) {
+    t = Math.min(1, t + 0.05);
+    [r, g, b] = [r0, g0, b0].map((v) => Math.round(v + (255 - v) * t));
+  }
+  return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
 
 // El color lo pone el contenedor (currentColor), como los iconos de ICON.
 export function categoryIcon(icon, size = 20, stroke = 2.2) {

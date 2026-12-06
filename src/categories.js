@@ -10,8 +10,13 @@ export const DEFAULT_CATEGORIES = [
   { icon: "sus", name: "Suscripciones", color: "#98EBC6", budget_cents: 20000 },
 ];
 
-const ICONS = DEFAULT_CATEGORIES.map((c) => c.icon);
-const COLORS = DEFAULT_CATEGORIES.map((c) => c.color);
+// Iconos que se pueden elegir (los 6 de partida y los demás). Los dibujos están en public/js/icons.js: deben coincidir.
+export const ICONS = [
+  ...DEFAULT_CATEGORIES.map((c) => c.icon),
+  "cas", "sal", "gim", "via", "reg", "mas", "edu", "caf", "gas", "mov", "fac", "aho", "mus", "cin", "jue", "bel", "trb", "fie", "tec", "coc",
+];
+// El color es cualquier #RRGGBB (la paleta de la app propone pasteles, pero se puede elegir otro).
+const COLOR = /^#[0-9a-f]{6}$/i;
 
 export function seedCategories(env, userId) {
   const now = Date.now();
@@ -38,8 +43,8 @@ function validate(body) {
   const name = String(body.name || "").trim().slice(0, 24);
   if (!name) return { error: "Ponle un nombre a la categoría." };
   if (!ICONS.includes(body.icon)) return { error: "Elige un icono." };
-  if (!COLORS.includes(body.color)) return { error: "Elige un color." };
-  return { name, icon: body.icon, color: body.color };
+  if (typeof body.color !== "string" || !COLOR.test(body.color)) return { error: "Elige un color." };
+  return { name, icon: body.icon, color: body.color.toUpperCase() };
 }
 
 async function create(request, env, user) {
