@@ -591,7 +591,7 @@ export function makeReorderable(grid, { columns = 2, hold = 350, onOrder }) {
 
   grid.addEventListener("pointerdown", (e) => {
     const el = e.target.closest("[data-id]");
-    if (!el || drag || !grid.contains(el)) return;
+    if (!el || drag || !grid.contains(el) || grid.dataset.locked) return;
     press = { el, id: e.pointerId, x: e.clientX, y: e.clientY, timer: setTimeout(start, hold) };
   });
   grid.addEventListener("pointermove", (e) => {

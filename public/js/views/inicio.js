@@ -112,6 +112,7 @@ export function renderInicio() {
   function setExpanded(v) {
     if (expanded === v) return;
     expanded = v;
+    if (v) setTilesOpen(false);
     if (!v) q("[data-cards]").scrollTo({ left: 0, behavior: "smooth" });
     layoutCards(true);
   }
@@ -174,7 +175,64 @@ export function renderInicio() {
   // Tocar fuera de las tarjetas (o en el hueco entre ellas) las vuelve a plegar.
   el.addEventListener("click", (e) => {
     if (expanded && !e.target.closest("[data-card]")) setExpanded(false);
+    if (tilesOpen && !e.target.closest("[data-tiles] a")) setTilesOpen(false);
   });
+
+  // Con más de 6 categorías los recuadros no se encogen: mantienen el alto que tienen con 6, se solapan (cada fila asoma por debajo
+  // de la anterior, dejando ver el nombre y el importe) y, como las tarjetas, al tocarlos se abren en una rejilla con scroll.
+  let tilesOpen = false;
+  const TILE_GAP = 8;
+  const TILE_VISIBLE = 66; // lo que asoma de cada fila solapada: el nombre y el importe
+
+  function setTilesOpen(v) {
+    if (tilesOpen === v) return;
+    tilesOpen = v;
+    if (v) setExpanded(false);
+    layoutTiles(true);
+  }
+
+  function layoutTiles(animate, done, tries = 0) {
+    const tiles = q("[data-tiles]");
+    const n = data.categories.length;
+    const stack = n > 6;
+    tiles.dataset.locked = stack && !tilesOpen ? "1" : ""; // apiladas y cerradas, mantener pulsado no reordena
+    if (!stack) {
+      tilesOpen = false;
+      tiles.style.overflowY = "";
+      tiles.style.alignContent = "";
+      tiles.style.gridTemplateRows = `repeat(${Math.max(3, Math.ceil(n / 2))},minmax(84px,1fr))`;
+      if (done) done();
+      return;
+    }
+    const H = tiles.clientHeight;
+    if (!H) {
+      // Hace falta el tamaño real del hueco, así que espera a que esté en pantalla.
+      if (tries < 40) setTimeout(() => layoutTiles(animate, done, tries + 1), 25);
+      return;
+    }
+    const rows = Math.ceil(n / 2);
+    const T = Math.max(84, Math.floor((H - 2 * TILE_GAP) / 3)); // el alto de cada recuadro con 6 categorías
+    const step = Math.max(TILE_VISIBLE, rows > 1 ? (H - T) / (rows - 1) : T + TILE_GAP); // distancia entre filas al estar solapadas
+    const overlap = T + TILE_GAP - step;
+    tiles.style.gridTemplateRows = `repeat(${rows},${T}px)`;
+    tiles.style.alignContent = "start";
+    tiles.classList.add("noscroll");
+    tiles.style.overscrollBehavior = "contain";
+    tiles.style.overflowY = tilesOpen ? "auto" : "hidden";
+    if (!tilesOpen && animate) tiles.scrollTo({ top: 0, behavior: "smooth" });
+    for (const a of tiles.children) {
+      const r = a.style.gridRow ? Number(a.style.gridRow) - 1 : 0;
+      a.style.height = T + "px";
+      a.style.alignSelf = "start";
+      a.style.zIndex = String(1000 - r); // la fila de arriba queda por encima de la siguiente
+      a.style.transition = animate
+        ? `margin-top .6s cubic-bezier(.3,1.25,.5,1) ${(tilesOpen ? r : rows - 1 - r) * 35}ms, box-shadow .3s`
+        : "none";
+      a.style.marginTop = tilesOpen ? "0px" : -r * overlap + "px";
+      a.style.boxShadow = tilesOpen || r === rows - 1 ? "none" : "0 8px 14px rgba(27,27,31,.12)";
+    }
+    if (done) done();
+  }
 
   function drawTiles() {
     const tiles = q("[data-tiles]");
@@ -204,6 +262,13 @@ export function renderInicio() {
         a.href = `#/ver-categoria?id=${t.id}`;
         a.addEventListener("pointerdown", () => prefetch(`/month?month=${view.month || ""}&categoria=${t.id}`), { passive: true });
         a.dataset.id = t.id;
+        a.addEventListener("click", (e) => {
+          // Apiladas, el primer toque solo las abre.
+          if (data.categories.length > 6 && !tilesOpen) {
+            e.preventDefault();
+            setTilesOpen(true);
+          }
+        });
         if (over) a.classList.add("wob");
         const fill = a.querySelector("[data-fill]");
         fill.style.color = t.color;
@@ -225,7 +290,7 @@ export function renderInicio() {
       })
     );
     tiles.resetOrder();
-    placeEmptyWave(tiles);
+    layoutTiles(false, () => placeEmptyWave(tiles));
   }
 
   // El líquido marca exactamente lo gastado. Sin gasto, la ola queda en la franja de debajo del
