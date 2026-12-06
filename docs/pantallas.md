@@ -239,8 +239,8 @@ Movimientos y Presupuesto.
 
 - **Barra**: volver, "Nueva categoría" o "Editar categoría", papelera con confirmación al editar
   ("…Sus 3 pagos volverán a Por revisar.").
-- **Muestra**: vista previa con líquido; campo **Nombre** (máx. 24); selector de **Icono** (26) y de
-  **Color** (paleta de 12 y selector libre); la vista previa queda fija y el formulario se desplaza; **Guardar categoría**.
+- **Muestra**: vista previa con líquido; campo **Nombre** (máx. 24); selector de **Icono** (6 y «Más iconos» hasta 26) y de
+  **Color** (6 y «Más colores»: otros 6 y el selector libre); la vista previa queda fija y el formulario se desplaza; **Guardar categoría**.
 - **API**: `GET /api/categories`, `POST /api/categories` o `/api/categories/:id`, `POST /api/categories/:id/delete`.
 
 ## Cambiar contraseña

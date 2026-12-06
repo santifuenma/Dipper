@@ -6,7 +6,7 @@ import { CATEGORY_COLORS, CATEGORY_ICONS, categoryIcon, pastelize } from "../ico
 
 export function renderCategoriaForm(params) {
   const id = Number(params.get("id")) || null;
-  const st = { name: "", icon: CATEGORY_ICONS[0], color: CATEGORY_COLORS[0], charges: 0, confirmDelete: false };
+  const st = { name: "", icon: CATEGORY_ICONS[0], color: CATEGORY_COLORS[0], charges: 0, confirmDelete: false, moreIcons: false, moreColors: false, anim: null };
 
   const el = html(`
     <div class="screen">
@@ -63,10 +63,32 @@ export function renderCategoriaForm(params) {
 
   const ring = (on) => (on ? "0 0 0 3px #F1EDF9,0 0 0 5px #1B1B1F" : "none");
 
+  // De serie se ven los 6 iconos y los 6 colores de siempre; el resto está tras un botón. Si el elegido es de los extras, se ve igualmente.
+  const BASE_ICONS = CATEGORY_ICONS.slice(0, 6);
+  const BASE_COLORS = CATEGORY_COLORS.slice(0, 6);
+  const visibleIcons = () => (st.moreIcons ? CATEGORY_ICONS : [...BASE_ICONS, ...(BASE_ICONS.includes(st.icon) ? [] : [st.icon])]);
+  const visibleColors = () => (st.moreColors ? CATEGORY_COLORS : [...BASE_COLORS, ...(BASE_COLORS.includes(st.color) ? [] : [st.color])]);
+  function moreToggle(kind) {
+    const open = kind === "icons" ? st.moreIcons : st.moreColors;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-expanded", open ? "true" : "false");
+    b.textContent = open ? "Menos" : kind === "icons" ? "Más iconos" : "Más colores";
+    b.style.cssText = "height:44px;padding:0 16px;border-radius:99px;border:1.5px dashed rgba(27,27,31,.4);background:transparent;color:#1B1B1F;font:700 14px/1 inherit;font-family:inherit;cursor:pointer";
+    b.addEventListener("click", () => {
+      if (kind === "icons") st.moreIcons = !st.moreIcons;
+      else st.moreColors = !st.moreColors;
+      st.anim = open ? null : kind;
+      draw();
+    });
+    return b;
+  }
+
   const RAINBOW = "conic-gradient(#FF8A8A,#FFE08A,#B7E4A0,#8FD9E8,#B7B3FF,#E7B8FF,#FF8A8A)";
   const custom = document.createElement("label");
   custom.setAttribute("aria-label", "Color personalizado");
   custom.title = "Otro color";
+  custom.classList.add("pop"); // entra con rebote cada vez que se abre "Más colores"
   const picker = document.createElement("input");
   picker.type = "color";
   picker.style.cssText = "position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0";
@@ -84,7 +106,7 @@ export function renderCategoriaForm(params) {
     pname.style.opacity = st.name.trim() ? "1" : ".45";
 
     icons.replaceChildren(
-      ...CATEGORY_ICONS.map((ic) => {
+      ...visibleIcons().map((ic, i) => {
         const b = document.createElement("button");
         b.type = "button";
         const on = ic === st.icon;
@@ -92,21 +114,30 @@ export function renderCategoriaForm(params) {
         b.setAttribute("aria-label", "Icono " + ic);
         b.style.cssText = `width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(27,27,31,.22);color:#1B1B1F;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;background:${on ? st.color : "#fff"};transform:${on ? "scale(1.1)" : "none"};box-shadow:${ring(on)}`;
         b.innerHTML = categoryIcon(ic, 20);
+        if (st.anim === "icons" && !BASE_ICONS.includes(ic)) {
+          b.classList.add("pop");
+          b.style.animationDelay = (i - BASE_ICONS.length) * 25 + "ms";
+        }
         b.addEventListener("click", () => {
           st.icon = ic;
           draw();
         });
         return b;
-      })
+      }),
+      moreToggle("icons")
     );
 
     swatches.replaceChildren(
-      ...CATEGORY_COLORS.map((c) => {
+      ...visibleColors().map((c, i) => {
         const b = document.createElement("button");
         b.type = "button";
         const on = c === st.color;
         b.setAttribute("aria-pressed", on ? "true" : "false");
         b.setAttribute("aria-label", "Color " + c);
+        if (st.anim === "colors" && !BASE_COLORS.includes(c)) {
+          b.classList.add("pop");
+          b.style.animationDelay = (i - BASE_COLORS.length) * 25 + "ms";
+        }
         b.style.cssText = `width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(27,27,31,.22);cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;background:${c};transform:${on ? "scale(1.1)" : "none"};box-shadow:${ring(on)}`;
         b.addEventListener("click", () => {
           st.color = c;
@@ -120,7 +151,9 @@ export function renderCategoriaForm(params) {
     custom.style.cssText = `position:relative;overflow:hidden;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(27,27,31,.22);cursor:pointer;box-sizing:border-box;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;background:${isCustom ? st.color : RAINBOW};transform:${isCustom ? "scale(1.1)" : "none"};box-shadow:${ring(isCustom)}`;
     custom.setAttribute("aria-pressed", isCustom ? "true" : "false");
     if (isCustom) picker.value = st.color.toLowerCase();
-    swatches.append(custom);
+    if (st.moreColors) swatches.append(custom);
+    swatches.append(moreToggle("colors"));
+    st.anim = null;
 
     save.disabled = !st.name.trim();
     if (del) {
@@ -178,6 +211,8 @@ export function renderCategoriaForm(params) {
           return;
         }
         Object.assign(st, { name: c.name, icon: c.icon, color: c.color, charges: c.charges });
+        st.moreIcons = !BASE_ICONS.includes(c.icon);
+        st.moreColors = !BASE_COLORS.includes(c.color);
         form.name.value = c.name;
         draw();
       })
