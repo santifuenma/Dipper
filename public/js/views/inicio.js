@@ -246,7 +246,7 @@ export function renderInicio() {
             <div data-fill class="fill"></div>
             <div style="position:relative;z-index:2;height:100%;box-sizing:border-box;padding:8px 10px;display:flex;flex-direction:column;justify-content:space-between">
               <div data-top style="display:flex;justify-content:space-between;align-items:flex-start">
-                <span data-ic class="ic-circle" style="width:32px;height:32px"></span>
+                <span data-ic class="ic-circle tile-ic" style="width:32px;height:32px"></span>
                 <span data-over hidden style="flex:none;font-size:12px;font-weight:800;padding:3px 8px;border-radius:99px;background:#1B1B1F;color:#FFC2A1"></span>
               </div>
               <div data-bottom>
