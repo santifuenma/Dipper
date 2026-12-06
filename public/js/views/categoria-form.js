@@ -2,7 +2,7 @@
 import { api } from "../api.js";
 import { back } from "../nav.js";
 import { busy, html, ICON } from "../dom.js";
-import { CATEGORY_COLORS, CATEGORY_ICONS, categoryIcon, pastelize } from "../icons.js";
+import { CATEGORY_COLORS, CATEGORY_ICONS, PASTEL_COLORS, PASTEL_COLUMNS, categoryIcon } from "../icons.js";
 
 export function renderCategoriaForm(params) {
   const id = Number(params.get("id")) || null;
@@ -67,7 +67,9 @@ export function renderCategoriaForm(params) {
   const BASE_ICONS = CATEGORY_ICONS.slice(0, 6);
   const BASE_COLORS = CATEGORY_COLORS.slice(0, 6);
   const visibleIcons = () => (st.moreIcons ? CATEGORY_ICONS : [...BASE_ICONS, ...(BASE_ICONS.includes(st.icon) ? [] : [st.icon])]);
-  const visibleColors = () => (st.moreColors ? CATEGORY_COLORS : [...BASE_COLORS, ...(BASE_COLORS.includes(st.color) ? [] : [st.color])]);
+  const knownColor = (c) => BASE_COLORS.includes(c) || PASTEL_COLORS.includes(c);
+  // Un color que ya tenga la categoría y no esté en la gama (de versiones anteriores) se sigue viendo.
+  const visibleColors = () => [...BASE_COLORS, ...(st.moreColors ? (knownColor(st.color) ? [] : [st.color]) : BASE_COLORS.includes(st.color) ? [] : [st.color])];
   function moreToggle(kind) {
     const open = kind === "icons" ? st.moreIcons : st.moreColors;
     const b = document.createElement("button");
@@ -84,20 +86,31 @@ export function renderCategoriaForm(params) {
     return b;
   }
 
-  const RAINBOW = "conic-gradient(#FF8A8A,#FFE08A,#B7E4A0,#8FD9E8,#B7B3FF,#E7B8FF,#FF8A8A)";
-  const custom = document.createElement("label");
-  custom.setAttribute("aria-label", "Color personalizado");
-  custom.title = "Otro color";
-  custom.classList.add("pop"); // entra con rebote cada vez que se abre "Más colores"
-  const picker = document.createElement("input");
-  picker.type = "color";
-  picker.style.cssText = "position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0";
-  custom.append(picker);
-  // El color elegido se aclara si es muy oscuro para que el icono y el texto (tinta) se lean, como los demás pasteles.
-  picker.addEventListener("input", () => {
-    st.color = pastelize(picker.value);
-    draw();
-  });
+  // La gama grande: 9 matices (columnas) × 5 niveles (filas), todos pasteles que cuadran con los de partida.
+  function paletteGrid() {
+    const g = document.createElement("div");
+    g.setAttribute("role", "group");
+    g.setAttribute("aria-label", "Más colores");
+    g.style.cssText = `flex:0 0 100%;display:grid;grid-template-columns:repeat(${PASTEL_COLUMNS},minmax(0,1fr));gap:6px;margin-top:2px`;
+    PASTEL_COLORS.forEach((c, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      const on = c === st.color;
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.setAttribute("aria-label", "Color " + c);
+      b.style.cssText = `aspect-ratio:1;padding:0;border-radius:50%;border:1.5px solid rgba(27,27,31,.22);cursor:pointer;background:${c};transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;transform:${on ? "scale(1.15)" : "none"};box-shadow:${on ? "0 0 0 2px #F1EDF9,0 0 0 4px #1B1B1F" : "none"}`;
+      if (st.anim === "colors") {
+        b.classList.add("pop");
+        b.style.animationDelay = i * 12 + "ms";
+      }
+      b.addEventListener("click", () => {
+        st.color = c;
+        draw();
+      });
+      g.append(b);
+    });
+    return g;
+  }
 
   function draw() {
     fill.style.color = st.color;
@@ -128,31 +141,22 @@ export function renderCategoriaForm(params) {
     );
 
     swatches.replaceChildren(
-      ...visibleColors().map((c, i) => {
+      ...visibleColors().map((c) => {
         const b = document.createElement("button");
         b.type = "button";
         const on = c === st.color;
         b.setAttribute("aria-pressed", on ? "true" : "false");
         b.setAttribute("aria-label", "Color " + c);
-        if (st.anim === "colors" && !BASE_COLORS.includes(c)) {
-          b.classList.add("pop");
-          b.style.animationDelay = (i - BASE_COLORS.length) * 25 + "ms";
-        }
         b.style.cssText = `width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(27,27,31,.22);cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;background:${c};transform:${on ? "scale(1.1)" : "none"};box-shadow:${ring(on)}`;
         b.addEventListener("click", () => {
           st.color = c;
           draw();
         });
         return b;
-      })
+      }),
+      moreToggle("colors"),
+      ...(st.moreColors ? [paletteGrid()] : [])
     );
-
-    const isCustom = !CATEGORY_COLORS.includes(st.color);
-    custom.style.cssText = `position:relative;overflow:hidden;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(27,27,31,.22);cursor:pointer;box-sizing:border-box;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;background:${isCustom ? st.color : RAINBOW};transform:${isCustom ? "scale(1.1)" : "none"};box-shadow:${ring(isCustom)}`;
-    custom.setAttribute("aria-pressed", isCustom ? "true" : "false");
-    if (isCustom) picker.value = st.color.toLowerCase();
-    if (st.moreColors) swatches.append(custom);
-    swatches.append(moreToggle("colors"));
     st.anim = null;
 
     save.disabled = !st.name.trim();

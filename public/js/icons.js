@@ -29,30 +29,19 @@ const PATHS = {
 };
 
 export const CATEGORY_ICONS = Object.keys(PATHS);
-// Paleta del selector de color: los 6 de partida y 6 pasteles más. Además se puede elegir cualquier otro con el selector libre.
-export const CATEGORY_COLORS = [
-  "#CDF56B", "#FFC2A1", "#A9D8FF", "#FFA8D2", "#CDB6FF", "#98EBC6",
-  "#FFE08A", "#FFB3B3", "#8FD9E8", "#D9C2A3", "#B7E4A0", "#E7B8FF",
+// Colores de categoría. Los 6 de partida se ven siempre; el resto va tras «Más colores». La gama grande son pasteles de 9 matices
+// (rojo, naranja, amarillo, lima, menta, turquesa, celeste, lila y rosa) en 5 niveles, de más a menos claro y el último apagado, con la misma
+// saturación y luminosidad que los de partida: así cuadran con ellos y la tinta (icono y texto) se lee en todos (contraste mínimo 5:1).
+export const CATEGORY_COLORS = ["#CDF56B", "#FFC2A1", "#A9D8FF", "#FFA8D2", "#CDB6FF", "#98EBC6"];
+// Filas = niveles, columnas = matices.
+export const PASTEL_COLORS = [
+  "#FFB8B8", "#FFD4B8", "#FFF1B8", "#EAFFB8", "#B8FFDB", "#B8F3FF", "#B8D9FF", "#CDB8FF", "#FFB8DB",
+  "#FF9999", "#FFC299", "#FFEB99", "#E0FF99", "#99FFCC", "#99EEFF", "#99C9FF", "#B899FF", "#FF99CC",
+  "#FC8383", "#FCB383", "#FCE483", "#D7FC83", "#83FCBF", "#83E8FC", "#83BBFC", "#A783FC", "#FC83BF",
+  "#EF7171", "#EFA371", "#EFD671", "#C9EF71", "#71EFB0", "#71DAEF", "#71ACEF", "#9771EF", "#EF71B0",
+  "#DDA6A6", "#DDBCA6", "#DDD2A6", "#CDDDA6", "#A6DDC2", "#A6D4DD", "#A6C0DD", "#B7A6DD", "#DDA6C2",
 ];
-
-const luminance = (r, g, b) => {
-  const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
-};
-
-// Un color elegido a mano puede ser oscuro y el icono y el texto de la categoría son tinta: se aclara hacia blanco lo justo
-// (luminancia mínima 0,45) para que se lea, igual que el resto de pasteles de la app.
-export function pastelize(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  const [r0, g0, b0] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  let t = 0;
-  let [r, g, b] = [r0, g0, b0];
-  while (luminance(r, g, b) < 0.45 && t < 1) {
-    t = Math.min(1, t + 0.05);
-    [r, g, b] = [r0, g0, b0].map((v) => Math.round(v + (255 - v) * t));
-  }
-  return "#" + [r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
-}
+export const PASTEL_COLUMNS = 9;
 
 // El color lo pone el contenedor (currentColor), como los iconos de ICON.
 export function categoryIcon(icon, size = 20, stroke = 2.2) {

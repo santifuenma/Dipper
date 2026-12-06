@@ -15,7 +15,7 @@ export const ICONS = [
   ...DEFAULT_CATEGORIES.map((c) => c.icon),
   "cas", "sal", "gim", "via", "reg", "mas", "edu", "caf", "gas", "mov", "fac", "aho", "mus", "cin", "jue", "bel", "trb", "fie", "tec", "coc",
 ];
-// El color es cualquier #RRGGBB (la paleta de la app propone pasteles, pero se puede elegir otro).
+// El color es cualquier #RRGGBB: la PWA ofrece una gama de pasteles (public/js/icons.js) pero el servidor no la impone, para no romper colores ya guardados.
 const COLOR = /^#[0-9a-f]{6}$/i;
 
 export function seedCategories(env, userId) {
