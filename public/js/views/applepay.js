@@ -8,7 +8,7 @@ const KEY = "dipper_ap_steps";
 const STEPS = [
   { id: 1, title: "Copia tu enlace personal", body: "Une tus pagos con tu cuenta. No lo compartas.", btn: "Copiar enlace", btnDone: "Copiado", color: "#FFC93C", token: true },
   { id: 2, title: "Crea la automatización", body: "En Atajos: Automatización, Transacción, sin preguntar.", btn: "Abrir Atajos", btnDone: "Hecho", color: "#FFA8D2" },
-  { id: 3, title: "Añade la acción", body: "Guarda importe, comercio, tarjeta y fecha en un archivo y envíalo con un atajo aparte (Obtener contenido de URL: tu enlace, POST). Dentro de la automatización el envío directo falla.", btn: "Hecho", btnDone: "Hecho", color: "#98EBC6" },
+  { id: 3, title: "Añade la acción", body: "Guarda importe, comercio, tarjeta y fecha en un archivo y envíalo con un atajo aparte: Obtener contenido de URL con tu enlace, Método POST (no GET) y cuerpo JSON. Dentro de la automatización el envío directo falla.", btn: "Hecho", btnDone: "Hecho", color: "#98EBC6" },
 ];
 
 function loadDone() {
