@@ -16,7 +16,12 @@ export default {
     try {
       // El atajo de Apple Pay se identifica con el enlace personal, no con la sesión.
       if (url.pathname.startsWith("/api/ingest/")) {
-        return await ingest(request, env, url.pathname.slice("/api/ingest/".length), ctx);
+        // Enlace pegado con espacios, saltos de línea o barra final: se limpia antes de buscarlo.
+        let token = url.pathname.slice("/api/ingest/".length);
+        try {
+          token = decodeURIComponent(token);
+        } catch {}
+        return await ingest(request, env, token.trim().replace(/\/+$/, ""), ctx);
       }
 
       if (request.method === "POST" && !(request.headers.get("content-type") || "").includes("application/json")) {

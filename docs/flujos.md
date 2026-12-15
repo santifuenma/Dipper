@@ -59,6 +59,7 @@ flowchart LR
 | Fecha | ISO 8601. Sin fecha o con una más de un día en el futuro: ahora. |
 | Repetidos | Con fecha, se calcula una huella `sha256(fecha\|importe\|comercio\|tarjeta)` y el mismo pago no entra dos veces. |
 | Respuesta | `201 {recibidos, nuevos}`; cola vacía: `200` (sirve para un envío nocturno programado); sin importe: `400`. |
+| Registro de intentos | Cada envío (también los rechazados: enlace desconocido, sin importe…) deja un renglón en `ingest_log` con resultado, motivo y nombres de campo, sin importes ni comercios; se borra a los 60 días. Para diagnosticar un atajo que no llega. |
 | Enlace | `dpr_` + 18 bytes aleatorios, creado la primera vez que se pide. Identifica la cuenta sin sesión. |
 
 **En la app nativa (propuesta):** el servidor ya tiene `POST /api/pagos`, que recibe pagos con la

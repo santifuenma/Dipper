@@ -7,7 +7,8 @@ import { json, randomToken, readJson, sha256 } from "./util.js";
 // "12,50 €", "€12.50", "1.234,56", "1,234.56", "-3" -> número
 export function parseAmount(raw) {
   if (typeof raw === "number") return raw;
-  let s = String(raw ?? "").replace(/[^\d.,-]/g, "");
+  // Atajos puede escribir el menos como "−" (U+2212) o con guion largo: se trata como un "-" normal.
+  let s = String(raw ?? "").replace(/[−–—]/g, "-").replace(/[^\d.,-]/g, "");
   if (!s) return NaN;
   const lastComma = s.lastIndexOf(",");
   const lastDot = s.lastIndexOf(".");
@@ -21,10 +22,37 @@ export function parseAmount(raw) {
   return parseFloat(s);
 }
 
+// Un salto de línea o tabulador sin escapar dentro de un texto (p. ej. un comercio con dos líneas)
+// rompe el JSON entero y el pago se perdía en silencio: se escapan antes de leer.
+export function escapeControls(t) {
+  let out = "";
+  let inStr = false;
+  let esc = false;
+  for (const ch of t) {
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      else if (ch === "\n") {
+        out += "\\n";
+        continue;
+      } else if (ch === "\r") {
+        out += "\\r";
+        continue;
+      } else if (ch === "\t") {
+        out += "\\t";
+        continue;
+      }
+    } else if (ch === '"') inStr = true;
+    out += ch;
+  }
+  return out;
+}
+
 // Saca todos los objetos JSON de un texto: uno solo, una lista, o varios seguidos
 // (así llegan los pagos que el atajo tenía guardados en el iPhone sin conexión).
 export function parseObjects(text) {
-  const t = String(text || "").trim();
+  const t = escapeControls(String(text || "").trim());
   if (!t) return [];
   try {
     const v = JSON.parse(t);
@@ -106,12 +134,52 @@ async function guessCard(env, userId, merchantKey, candidates) {
   return row ? row.card_id : null;
 }
 
+// Deja constancia de cada intento (sin importes ni comercios) para poder diagnosticar un atajo que no llega.
+// Nunca puede romper la ingesta: si falla, solo se avisa en los registros.
+async function logIngest(env, request, row) {
+  try {
+    const now = Date.now();
+    await env.DB.prepare(
+      `INSERT INTO ingest_log (at, user_id, via, status, reason, objects, received, added, fields, content_type, user_agent, token_hint)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+      .bind(
+        now,
+        row.userId ?? null,
+        row.via,
+        row.status,
+        row.reason ?? null,
+        row.objects ?? 0,
+        row.received ?? 0,
+        row.added ?? 0,
+        row.fields ?? null,
+        (request.headers.get("content-type") || "").slice(0, 80),
+        (request.headers.get("user-agent") || "").slice(0, 120),
+        row.tokenHint ?? null
+      )
+      .run();
+    await env.DB.prepare("DELETE FROM ingest_log WHERE at < ?").bind(now - 60 * 86400000).run();
+  } catch (err) {
+    console.log("ingest_log", String(err));
+  }
+}
+
 // Entrada de pagos con el enlace personal (atajo de la PWA, sin sesión).
 export async function ingest(request, env, token, ctx) {
-  if (request.method !== "POST") return json({ error: "Usa POST." }, 405);
-  if (!token || !token.startsWith("dpr_")) return json({ error: "Enlace no válido." }, 401);
+  const hint = String(token || "").slice(0, 8);
+  if (request.method !== "POST") {
+    await logIngest(env, request, { via: "enlace", status: 405, reason: "método " + request.method, tokenHint: hint });
+    return json({ error: "Usa POST." }, 405);
+  }
+  if (!token || !token.startsWith("dpr_")) {
+    await logIngest(env, request, { via: "enlace", status: 401, reason: "enlace sin dpr_", tokenHint: hint });
+    return json({ error: "Enlace no válido." }, 401);
+  }
   const user = await env.DB.prepare("SELECT id FROM users WHERE ingest_token = ?").bind(token).first();
-  if (!user) return json({ error: "Enlace no válido." }, 401);
+  if (!user) {
+    await logIngest(env, request, { via: "enlace", status: 401, reason: "enlace desconocido", tokenHint: hint });
+    return json({ error: "Enlace no válido." }, 401);
+  }
   return ingestFor(request, env, user, "enlace", ctx, new URL(request.url).origin);
 }
 
@@ -121,23 +189,47 @@ async function ingestWithSession(request, env, user, ctx) {
 }
 
 async function ingestFor(request, env, user, via, ctx, origin) {
-  const all = await readPayments(request);
+  let all;
+  try {
+    all = await readPayments(request);
+  } catch (err) {
+    await logIngest(env, request, { userId: user.id, via, status: 400, reason: "cuerpo ilegible: " + String(err).slice(0, 80) });
+    throw err;
+  }
   const payments = all.slice(0, 200);
   console.log("ingest", { via, contentType: request.headers.get("content-type"), objetos: payments.length });
   const { results: cards } = await env.DB.prepare("SELECT id, wallet_name, last4 FROM cards WHERE user_id = ?").bind(user.id).all();
   let received = 0;
   let added = 0;
   let newPending = 0;
+  let failed = 0;
+  const fieldNames = new Set();
+  const note = (status, reason) =>
+    logIngest(env, request, {
+      userId: user.id,
+      via,
+      status,
+      reason,
+      objects: payments.length,
+      received,
+      added,
+      fields: [...fieldNames].slice(0, 20).join(","),
+    });
 
   for (const body of payments) {
-    const amountRaw = pick(body, "importe", "amount", "cantidad");
+    for (const k of Object.keys(body)) fieldNames.add(k.slice(0, 30));
+    const amountRaw = pick(body, "importe", "amount", "cantidad", "monto", "total", "precio", "price");
     const amount = parseAmount(amountRaw);
-    if (!Number.isFinite(amount) || amount === 0) continue;
+    if (!Number.isFinite(amount) || amount === 0) {
+      // Queda en los registros qué llegó y por qué no valió (solo nombres de campo, sin datos del pago).
+      console.log("ingest descartado", { via, campos: Object.keys(body), importe: typeof amountRaw === "string" ? amountRaw.slice(0, 30) : amountRaw });
+      continue;
+    }
     received++;
 
-    const raw = String(pick(body, "comercio", "merchant") ?? "").trim().slice(0, 120) || "Desconocido";
-    const walletCard = String(pick(body, "tarjeta", "card") ?? "").trim().slice(0, 80);
-    const fecha = pick(body, "fecha", "date");
+    const raw = String(pick(body, "comercio", "merchant", "tienda", "establecimiento", "store") ?? "").trim().slice(0, 120) || "Desconocido";
+    const walletCard = String(pick(body, "tarjeta", "card", "card or pass", "tarjeta o pase") ?? "").trim().slice(0, 80);
+    const fecha = pick(body, "fecha", "date", "current date", "fecha actual");
     let date = new Date(fecha || Date.now());
     if (Number.isNaN(date.getTime()) || date.getTime() > Date.now() + 86400000) date = new Date();
     // Con fecha, el mismo pago reenviado (p. ej. desde la cola sin conexión) no se duplica.
@@ -156,27 +248,36 @@ async function ingestFor(request, env, user, via, ctx, origin) {
     // Con dos tarjetas que se llaman igual, el pago no se coloca solo aunque el comercio esté recordado.
     const autoCat = rule && !cardCheck ? rule.category_id : null;
 
-    const res = await env.DB.prepare(
-      `INSERT OR IGNORE INTO charges (user_id, amount_cents, merchant_raw, merchant_key, merchant_name, card_id, wallet_card,
-         category_id, status, source, occurred_at, created_at, ingest_key, card_check)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'applepay', ?, ?, ?, ?)`
-    )
-      .bind(
-        user.id,
-        Math.round(amount * 100),
-        raw,
-        m.key,
-        own ? own.name : m.name,
-        cardId,
-        walletCard || null,
-        autoCat,
-        autoCat ? "done" : "pending",
-        date.getTime(),
-        Date.now(),
-        key,
-        cardCheck ? 1 : 0
+    let res;
+    try {
+      // Solo el repetido se ignora; antes "OR IGNORE" tragaba cualquier otro error y el pago se perdía sin avisar.
+      res = await env.DB.prepare(
+        `INSERT INTO charges (user_id, amount_cents, merchant_raw, merchant_key, merchant_name, card_id, wallet_card,
+           category_id, status, source, occurred_at, created_at, ingest_key, card_check)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'applepay', ?, ?, ?, ?)
+         ON CONFLICT(user_id, ingest_key) DO NOTHING`
       )
-      .run();
+        .bind(
+          user.id,
+          Math.round(amount * 100),
+          raw,
+          m.key,
+          own ? own.name : m.name,
+          cardId,
+          walletCard || null,
+          autoCat,
+          autoCat ? "done" : "pending",
+          date.getTime(),
+          Date.now(),
+          key,
+          cardCheck ? 1 : 0
+        )
+        .run();
+    } catch (err) {
+      failed++;
+      console.error("ingest fallo al guardar", String(err));
+      continue;
+    }
     added += res.meta.changes;
     if (res.meta.changes && !autoCat) newPending++;
   }
@@ -187,9 +288,22 @@ async function ingestFor(request, env, user, via, ctx, origin) {
     if (ctx) ctx.waitUntil(job);
   }
 
+  // Si no se pudo guardar nada, error visible en el atajo (no un "bien" falso).
+  if (failed && !added) {
+    await note(500, "no se pudo guardar");
+    return json({ error: "No se pudo guardar el pago." }, 500);
+  }
   // Una cola vacía (envío nocturno sin pagos pendientes) no es un error.
-  if (!received && all.fromQueue) return json({ ok: true, recibidos: 0, nuevos: 0 });
-  if (!received) return json({ error: "Falta el importe." }, 400);
+  if (!received && all.fromQueue) {
+    await note(200, "cola vacía");
+    return json({ ok: true, recibidos: 0, nuevos: 0 });
+  }
+  if (!received) {
+    console.log("ingest sin importe", { via, objetos: payments.length });
+    await note(400, payments.length ? "sin importe válido" : "sin objetos legibles");
+    return json({ error: "Falta el importe." }, 400);
+  }
+  await note(201, added ? "ok" : "repetido");
   return json({ ok: true, recibidos: received, nuevos: added }, 201);
 }
 

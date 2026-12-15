@@ -135,3 +135,14 @@ describe("avisos push (VAPID)", () => {
     expect(ok).toBe(true);
   });
 });
+
+describe("ingesta: formatos que antes perdían el pago", () => {
+  it("un comercio con salto de línea sin escapar no rompe el envío", () => {
+    const objs = parseObjects('{"importe":"3,5","comercio":"CAFE\nBAR","tarjeta":"Visa"}');
+    expect(objs).toHaveLength(1);
+    expect(objs[0].comercio).toBe("CAFE\nBAR");
+  });
+  it("el menos tipográfico es una devolución", () => {
+    expect(parseAmount("−3,20 €")).toBe(-3.2);
+  });
+});

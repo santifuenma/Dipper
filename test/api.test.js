@@ -1,5 +1,5 @@
 // La API completa contra una D1 local: acceso, llegada de pagos, Por revisar, tarjetas y categorías.
-import { SELF } from "cloudflare:test";
+import { SELF, env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 
 const BASE = "https://dipper.test";
@@ -103,6 +103,16 @@ describe("llegada de pagos", () => {
     await cuenta();
     const r = await SELF.fetch(BASE + "/api/ingest/dpr_falso", { method: "POST", body: "{}" });
     expect(r.status).toBe(401);
+  });
+
+  it("deja constancia de cada intento de ingesta, buenos y malos", async () => {
+    const a = await cuenta();
+    await a.ingest({ importe: "3", comercio: "BAR" });
+    await a.ingest({ comercio: "X" });
+    await SELF.fetch(BASE + "/api/ingest/dpr_falso", { method: "POST", body: "{}" });
+    const { results } = await env.DB.prepare("SELECT status, reason FROM ingest_log ORDER BY id").all();
+    expect(results.map((r) => r.status)).toEqual([201, 400, 401]);
+    expect(results[2].reason).toBe("enlace desconocido");
   });
 
   it("sugiere la categoría de las cadenas conocidas", async () => {
