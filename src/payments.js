@@ -204,6 +204,7 @@ async function ingestFor(request, env, user, via, ctx, origin) {
   let newPending = 0;
   let failed = 0;
   const fieldNames = new Set();
+  const badAmounts = [];
   const note = (status, reason) =>
     logIngest(env, request, {
       userId: user.id,
@@ -223,6 +224,8 @@ async function ingestFor(request, env, user, via, ctx, origin) {
     if (!Number.isFinite(amount) || amount === 0) {
       // Queda en los registros qué llegó y por qué no valió (solo nombres de campo, sin datos del pago).
       console.log("ingest descartado", { via, campos: Object.keys(body), importe: typeof amountRaw === "string" ? amountRaw.slice(0, 30) : amountRaw });
+      // Para el registro: cómo venía el importe que no se pudo leer (vacío, sin cifras…).
+      if (badAmounts.length < 3) badAmounts.push(amountRaw === undefined ? "sin campo" : JSON.stringify(amountRaw).slice(0, 24));
       continue;
     }
     received++;
@@ -293,14 +296,15 @@ async function ingestFor(request, env, user, via, ctx, origin) {
     await note(500, "no se pudo guardar");
     return json({ error: "No se pudo guardar el pago." }, 500);
   }
-  // Una cola vacía (envío nocturno sin pagos pendientes) no es un error.
-  if (!received && all.fromQueue) {
+  // Una cola vacía (envío nocturno sin pagos pendientes) no es un error. Pero una cola con pagos
+  // cuyo importe no se pudo leer sí: antes respondía "ok" y el pago se perdía sin aviso.
+  if (!received && all.fromQueue && !payments.length) {
     await note(200, "cola vacía");
     return json({ ok: true, recibidos: 0, nuevos: 0 });
   }
   if (!received) {
     console.log("ingest sin importe", { via, objetos: payments.length });
-    await note(400, payments.length ? "sin importe válido" : "sin objetos legibles");
+    await note(400, payments.length ? "importe ilegible: " + badAmounts.join(" | ") : "sin objetos legibles");
     return json({ error: "Falta el importe." }, 400);
   }
   await note(201, added ? "ok" : "repetido");

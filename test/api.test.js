@@ -96,6 +96,8 @@ describe("llegada de pagos", () => {
   it("una cola vacía es 200 y un pago sin importe es 400", async () => {
     const a = await cuenta();
     expect((await a.ingest({ cola: " " })).status).toBe(200);
+    // Una cola con un pago cuyo importe no se lee no es una cola vacía: error visible.
+    expect((await a.ingest({ cola: '{"importe":"","comercio":"X"}' })).status).toBe(400);
     expect((await a.ingest({ comercio: "X" })).status).toBe(400);
   });
 
