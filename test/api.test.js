@@ -308,6 +308,15 @@ describe("categorías, pagos a mano y presupuesto", () => {
     expect((await env.DB.prepare("SELECT COUNT(*) AS c FROM push_subscriptions").first()).c).toBe(0);
   });
 
+  it("el aviso puede pedir el último pago que ha entrado", async () => {
+    const a = await cuenta();
+    expect((await a.call("/push/ultimo")).data).toEqual({ item: null });
+    await a.ingest({ cola: JSON.stringify(pago("BAR PACO", "3,20", 1)) });
+    const { item } = (await a.call("/push/ultimo")).data;
+    expect(item).toMatchObject({ merchant: expect.any(String), amountCents: 320 });
+    expect(typeof item.pending).toBe("boolean");
+  });
+
   it("el mes trae los totales calculados y se puede filtrar por tarjeta o categoría", async () => {
     const a = await cuenta();
     const { card } = (await a.call("/cards", { name: "Visa", last4: "1111", walletName: "Mi Visa", color: "#1B1B1F" })).data;

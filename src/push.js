@@ -62,6 +62,19 @@ export async function handlePush(request, env, url, user) {
       ? json({ key: env.VAPID_PUBLIC, test: env.AVISO_PRUEBA === "si" })
       : json({ error: "Los avisos no están configurados en este servidor." }, 503);
   }
+  if (m === "GET" && p === "/api/push/ultimo") {
+    // Para el aviso: el último pago que ha entrado (de los últimos 15 minutos), con su categoría si ya la tiene.
+    const r = await env.DB.prepare(
+      `SELECT ch.merchant_name, ch.amount_cents, ch.status, c.name AS category, c.icon
+       FROM charges ch LEFT JOIN categories c ON c.id = ch.category_id
+       WHERE ch.user_id = ? AND ch.created_at > ? ORDER BY ch.created_at DESC, ch.id DESC LIMIT 1`
+    )
+      .bind(user.id, Date.now() - 15 * 60 * 1000)
+      .first();
+    return json({
+      item: r ? { merchant: r.merchant_name, amountCents: r.amount_cents, pending: r.status === "pending", category: r.category, icon: r.icon } : null,
+    });
+  }
   if (m !== "POST") return null;
 
   if (p === "/api/push/subscribe") {

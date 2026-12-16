@@ -74,12 +74,27 @@ async function pendientes() {
   return null; // sin conexión o sin sesión
 }
 
+async function ultimo() {
+  try {
+    const res = await fetch("/api/push/ultimo", { credentials: "same-origin" });
+    if (res.ok) return (await res.json()).item || null;
+  } catch {}
+  return null;
+}
+
 async function mostrar() {
-  const items = await pendientes();
+  const [items, last] = await Promise.all([pendientes(), ultimo()]);
   const n = items ? items.length : 0;
   let title = "Dipper";
   let body = "Tienes pagos por revisar.";
-  if (items && n === 0) body = "No tienes pagos por revisar.";
+  let path = "/por-revisar";
+  if (last && !last.pending) {
+    // Pago registrado y categorizado solo: se dice dónde ha ido, y si queda algo por revisar.
+    title = `${last.merchant} · ${euros(last.amountCents)}`;
+    body = `Registrado en ${last.icon ? last.icon + " " : ""}${last.category || "su categoría"}.`;
+    if (n > 0) body += ` Tienes ${n} ${n === 1 ? "pago" : "pagos"} por revisar.`;
+    else path = "/";
+  } else if (items && n === 0) body = "No tienes pagos por revisar.";
   else if (n === 1) {
     title = `${items[0].merchant} · ${euros(items[0].amountCents)}`;
     body = "¿En qué categoría lo ponemos?";
@@ -97,7 +112,7 @@ async function mostrar() {
     tag: "pendientes",
     renotify: true,
     icon: "/icon-192.png",
-    data: { path: "/por-revisar" },
+    data: { path },
   });
 }
 

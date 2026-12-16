@@ -41,6 +41,21 @@ export async function enablePush() {
   await api("/push/subscribe", sub.toJSON());
 }
 
+// Al abrir la app con sesión: si este dispositivo tiene los avisos permitidos, vuelve a mandar su suscripción
+// al servidor. Si Apple la renovó o el servidor la borró por caducada, así se recupera sin tocar Ajustes.
+export async function syncPush() {
+  if (!pushSupported() || Notification.permission !== "granted") return;
+  try {
+    const { reg, sub: old } = await current();
+    let sub = old;
+    if (!sub) {
+      const { key } = await api("/push/key");
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(key) });
+    }
+    await api("/push/subscribe", sub.toJSON());
+  } catch {}
+}
+
 export async function disablePush() {
   const { sub } = await current();
   if (!sub) return;

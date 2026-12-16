@@ -201,7 +201,6 @@ async function ingestFor(request, env, user, via, ctx, origin) {
   const { results: cards } = await env.DB.prepare("SELECT id, wallet_name, last4 FROM cards WHERE user_id = ?").bind(user.id).all();
   let received = 0;
   let added = 0;
-  let newPending = 0;
   let failed = 0;
   const fieldNames = new Set();
   const badAmounts = [];
@@ -282,11 +281,11 @@ async function ingestFor(request, env, user, via, ctx, origin) {
       continue;
     }
     added += res.meta.changes;
-    if (res.meta.changes && !autoCat) newPending++;
   }
 
-  // Un pago nuevo por revisar avisa a los dispositivos con los avisos activados (sin retrasar la respuesta).
-  if (newPending) {
+  // Cada pago nuevo (categorizado solo o por revisar) avisa a los dispositivos con los avisos activados
+  // (sin retrasar la respuesta).
+  if (added) {
     const job = notifyUser(env, user.id, origin).catch((err) => console.log("push", String(err)));
     if (ctx) ctx.waitUntil(job);
   }

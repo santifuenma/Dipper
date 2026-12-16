@@ -2,7 +2,7 @@
 import { api, forgetData } from "./api.js";
 import { go } from "./nav.js";
 import { startNav } from "./nav.js";
-import { startServiceWorker } from "./push.js";
+import { startServiceWorker, syncPush } from "./push.js";
 import { renderLogin } from "./views/login.js";
 import { renderRegistro } from "./views/registro.js";
 import { renderAjustes } from "./views/ajustes.js";
@@ -110,6 +110,8 @@ async function boot() {
     startNav(document.getElementById("app"), ROUTES, () => !!user);
   }
   startServiceWorker(go);
+  // Con sesión, este dispositivo vuelve a dar de alta sus avisos en el servidor (por si se perdieron).
+  check.then((me) => me && me.user && syncPush()).catch(() => {});
 }
 
 boot();
