@@ -113,6 +113,8 @@ describe("llegada de pagos", () => {
   it("una cola vacía es 200 y un pago sin importe es 400", async () => {
     const a = await cuenta();
     expect((await a.ingest({ cola: " " })).status).toBe(200);
+    // Una cola con un pago cuyo importe no se lee no es una cola vacía: error visible.
+    expect((await a.ingest({ cola: '{"importe":"","comercio":"X"}' })).status).toBe(400);
     expect((await a.ingest({ comercio: "X" })).status).toBe(400);
   });
 
@@ -120,6 +122,16 @@ describe("llegada de pagos", () => {
     await cuenta();
     const r = await SELF.fetch(BASE + "/api/ingest/dpr_falso", { method: "POST", body: "{}" });
     expect(r.status).toBe(401);
+  });
+
+  it("deja constancia de cada intento de ingesta, buenos y malos", async () => {
+    const a = await cuenta();
+    await a.ingest({ importe: "3", comercio: "BAR" });
+    await a.ingest({ comercio: "X" });
+    await SELF.fetch(BASE + "/api/ingest/dpr_falso", { method: "POST", body: "{}" });
+    const { results } = await env.DB.prepare("SELECT status, reason FROM ingest_log ORDER BY id").all();
+    expect(results.map((r) => r.status)).toEqual([201, 400, 401]);
+    expect(results[2].reason).toBe("enlace desconocido");
   });
 
   it("sugiere la categoría de las cadenas conocidas", async () => {
