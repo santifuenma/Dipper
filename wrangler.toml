@@ -14,6 +14,7 @@ enabled = true
 # Registro: "si" deja crear cuentas a cualquiera; "no", solo la primera (app personal).
 [vars]
 REGISTRO_ABIERTO = "si"
+AVISO_PRUEBA = "si" # TEMPORAL: botón de aviso de prueba en real; quitar tras probar
 
 [assets]
 directory = "./public"
