@@ -103,10 +103,11 @@ async function readPayments(request) {
   return out;
 }
 
-// Busca un campo sin importar mayúsculas: Atajos puede mandar "Importe" o "importe".
+// Busca un campo sin importar mayúsculas ni espacios alrededor: Atajos puede mandar "Importe" o
+// "cola " (el teclado del iPhone añade un espacio al aceptar una sugerencia).
 function pick(body, ...names) {
   for (const key of Object.keys(body)) {
-    if (names.includes(key.toLowerCase())) return body[key];
+    if (names.includes(key.trim().toLowerCase())) return body[key];
   }
   return undefined;
 }
@@ -306,7 +307,9 @@ async function ingestFor(request, env, user, via, ctx, origin) {
     await note(400, payments.length ? "importe ilegible: " + badAmounts.join(" | ") : "sin objetos legibles");
     return json({ error: "Falta el importe." }, 400);
   }
-  await note(201, added ? "ok" : "repetido");
+  // Si parte de la cola no se pudo leer, queda constancia aunque el resto haya entrado.
+  const lost = payments.length - received;
+  await note(201, (added ? "ok" : "repetido") + (lost ? `; ${lost} con importe ilegible: ${badAmounts.join(" | ")}` : ""));
   return json({ ok: true, recibidos: received, nuevos: added }, 201);
 }
 

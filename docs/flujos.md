@@ -54,7 +54,7 @@ flowchart LR
 
 | Regla | Detalle |
 |---|---|
-| Formato | Acepta un objeto, una lista, varios objetos seguidos o `{"cola": "…"}`. Campos sin distinguir mayúsculas: `importe`/`amount`/`cantidad`, `comercio`/`merchant`, `tarjeta`/`card`, `fecha`/`date`. Máximo 200 pagos por envío. |
+| Formato | Acepta un objeto, una lista, varios objetos seguidos o `{"cola": "…"}`. Campos sin distinguir mayúsculas ni espacios alrededor: `importe`/`amount`/`cantidad`, `comercio`/`merchant`, `tarjeta`/`card`, `fecha`/`date`. Máximo 200 pagos por envío. |
 | Importe | Admite "12,50 €", "€12.50", "1.234,56" o "1,234.56". Positivo = gasto, negativo = devolución; 0 o vacío se descarta. Se guarda en céntimos. |
 | Fecha | ISO 8601. Sin fecha o con una más de un día en el futuro: ahora. |
 | Repetidos | Con fecha, se calcula una huella `sha256(fecha\|importe\|comercio\|tarjeta)` y el mismo pago no entra dos veces. |
