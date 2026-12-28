@@ -31,8 +31,8 @@ export function renderVerCategoria(params) {
       el.querySelector("[data-title]").textContent = cat.name;
       const mine = data.charges; // ya vienen solo los de esta categoría
       const spent = cat.spentCents;
-      const budget = cat.budgetCents;
-      const left = budget > 0 ? leftShown(budget, spent) : cat.leftCents;
+      const budget = cat.limitCents; // el del mes, ya con el recorte si otra se ha pasado
+      const left = cat.budgetCents > 0 ? leftShown(budget, spent) : cat.leftCents;
       const isCurrent = data.month === data.current;
 
       const top = html(`
@@ -78,13 +78,15 @@ export function renderVerCategoria(params) {
       }
 
       // "Te quedan 18 días. Para llegar a fin de mes, tocan unos 3,80 € al día."
-      if (isCurrent && budget > 0) {
+      if (isCurrent && cat.budgetCents > 0) {
         const hint = top.querySelector("[data-hint]");
         const txt = top.querySelector("[data-hint-txt]");
         const days = data.daysLeft;
         hint.hidden = false;
-        if (left <= 0) {
+        if (left < 0) {
           txt.textContent = `Te has pasado ${eurosInt(-left)} € este mes.`;
+        } else if (!left) {
+          txt.textContent = "No queda nada para este mes.";
         } else if (cat.perDayCents === null) {
           txt.textContent = `Último día del mes. Te quedan ${eurosInt(left)} €.`;
         } else {
@@ -94,6 +96,7 @@ export function renderVerCategoria(params) {
           b.textContent = euros(cat.perDayCents) + " al día";
           txt.append(b, ".");
         }
+        if (cat.cutCents) txt.append(` Eran ${eurosInt(cat.budgetCents)} €: ${eurosInt(cat.cutCents)} € cubren lo que te has pasado en otras.`);
       }
 
       const byCard = new Map(cat.byCard.map((x) => [x.cardId, x.spentCents]));

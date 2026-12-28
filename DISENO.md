@@ -30,7 +30,8 @@ se elige en Ajustes › Aspecto (Claro de partida, Oscuro o Automático); `js/as
   (`.btn-lima`, las fichas y los `.ic-circle` con color ya se comportan así solos).
 
 Los pasteles (`#FFC93C`, `#FFA8D2`, `#98EBC6`, `#CDB6FF`, `#A9D8FF`, `#FFC2A1`) son solo para
-categorías, tarjetas y decoración. Los colores de tarjeta son los seis de `CARD_COLORS`.
+categorías, tarjetas y decoración. Las categorías tienen además otros 35 (`PASTEL_COLORS`): tonos distintos entre sí, nunca
+escalas de uno mismo, y con la tinta a 6:1 o más. Los colores de tarjeta son los seis de `CARD_COLORS`.
 
 ## Líneas
 

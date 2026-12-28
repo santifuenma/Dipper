@@ -23,6 +23,7 @@ flowchart LR
     I --> PR[Por revisar] --> TF
     I --> NG[Nuevo gasto]
     I --> PS[Presupuesto]
+    I --> CO[Comparar]
     I --> AJ[Ajustes]
     AJ --> TS[Tarjetas] --> TF[Nueva / Editar tarjeta]
     AJ --> CS[Categorías] --> CF[Nueva / Editar categoría]
@@ -48,6 +49,7 @@ flowchart LR
 | [Por revisar](#por-revisar) | `#/por-revisar` | Sí | Normal, con scroll |
 | [Nuevo gasto](#nuevo-gasto) | `#/nuevo-gasto?fijo=&repetir=` | Sí | Sube desde abajo |
 | [Presupuesto](#presupuesto) | `#/presupuesto` | Sí | Normal |
+| [Comparar](#comparar) | `#/comparar` | Sí | Normal, con scroll |
 | [Ajustes](#ajustes) | `#/ajustes` | Sí | Normal |
 | [Tarjetas](#tarjetas) | `#/tarjetas` | Sí | Normal |
 | [Categorías](#categorías) | `#/categorias` | Sí | Normal |
@@ -90,18 +92,20 @@ Movimientos y Presupuesto.
 
 - **Para qué**: ver el mes de un vistazo.
 - **Barra**: ‹ mes › (el siguiente se desactiva al llegar al actual; "octubre" o "octubre 2025" si
-  es de otro año) y a la derecha Historial (reloj), Presupuesto (`ICON` de reguladores) y Ajustes (engranaje, punteado).
+  es de otro año) y a la derecha Comparar (barras), Presupuesto (`ICON` de reguladores) y Ajustes (engranaje, punteado).
 - **Muestra, de arriba abajo**:
   1. "gastado en octubre ›" 15/600 `--muted` y a la derecha la comparación ("306 € más que en nov"); tocar aquí o el total abre Movimientos; total `min(92, 10,8 %)`/800 + "€", y
      "quedan 1.353 € de aire" o "te pasaste 120 €" (17/700).
-  2. Barra de 20 segmentos (gastado ÷ presupuesto del mes).
+  2. Barra de 20 segmentos (gastado ÷ presupuesto del mes). Si hay que recortar, encima y a la derecha, etiqueta
+     melocotón "recorta 70 €" (o "sin margen"): abre la hoja **Toca recortar** (`planSheet`), que además sale sola la
+     primera vez que una categoría se pasa en el mes. Las recortadas llevan "−17 €" punteado y su tope ya rebajado.
   3. Abanico de tarjetas (ver *Tarjeta de pago*); si hay pagos sin tarjeta, una última blanca "Sin tarjeta".
   4. Rejilla de categorías con líquido (pastilla "+160 €" si se pasa, "quedan 20 €" si está al 85 % o más), que ocupa el alto que queda (con más de 6 se apilan y se abren al tocar; ver *Categorías apiladas* en [`componentes.md`](componentes.md)).
   5. Abajo: recuadro punteado **"3 por revisar · 72 € sin categoría"** (o "Nada por
      revisar") con bolitas, y el botón + lima.
 - **Acciones**: cambiar de mes; tocar tarjeta (despliega / abre Ver tarjeta); tocar categoría →
   Ver categoría; **mantener pulsada una categoría y arrastrarla** la cambia de sitio (cuadrícula
-  ordenable) y ese orden se usa en toda la app; Por revisar; + → Nuevo gasto; Historial; Presupuesto; Ajustes. Recuadro "Falta …" bajo las tarjetas y guía de globos (cuentas nuevas, ver [Bienvenida](#bienvenida)). El mes se puede avanzar hasta el último que tenga pagos (`latest`, puede ser futuro).
+  ordenable) y ese orden se usa en toda la app; Por revisar; + → Nuevo gasto; Comparar; Presupuesto; Ajustes. Recuadro "Falta …" bajo las tarjetas y guía de globos (cuentas nuevas, ver [Bienvenida](#bienvenida)). El mes se puede avanzar hasta el último que tenga pagos (`latest`, puede ser futuro).
 - **Una sola vez tras entrar con contraseña**: hoja "¿Entrar con Face ID la próxima vez?" con
   **Activar** y **Ahora no** (no se vuelve a preguntar).
 - **API**: `GET /api/month?month=AAAA-MM`.
@@ -228,17 +232,28 @@ Movimientos y Presupuesto.
 
 ## Presupuesto
 
-- **Barra**: volver, "Presupuesto", pastilla del mes.
+- **Barra**: volver, "Presupuesto".
+- **Mes**: flechas ‹ › dentro de la caja del total, hasta un año por delante. Cada mes tiene su presupuesto; uno sin
+  tocar parte del último anterior. Lo tocado en varios meses se guarda todo junto.
 - **Muestra**: caja "Total del mes" con contador de 50 en 50 €, barra de 20 segmentos (asignado ÷
   total; en tomate si se pasa) y pastilla "350 € sin asignar" / "Todo asignado" / "Te pasas 40 € del
   total"; "Por categoría · de 10 en 10 €" con una fila por categoría (con scroll propio); nota "Los
-  meses siguientes copian este reparto. Los anteriores no cambian."; botón **Guardar presupuesto**.
+  meses siguientes copian este reparto. Los anteriores no cambian."; interruptor **Usarlo también en los meses siguientes** (apagado: solo cambia ese mes); botón **Guardar presupuesto**.
 - **Escribir un importe**: tocar el total o el importe de una categoría abre una hoja con el título
   (y el icono de la categoría), el importe grande "al mes" vacío, el teclado de Nuevo gasto sin
   decimales (máximo 6 cifras) y **Listo**. Lo escrito sustituye al importe; tocar fuera o Listo sin
   escribir no cambia nada. Se guarda, como siempre, con **Guardar presupuesto**.
 - **Reglas**: vale desde el mes que se está viendo; nada baja de 0.
 - **API**: `GET /api/month`, `POST /api/budget`.
+
+## Comparar
+
+- **Barra**: volver, "Comparar".
+- **Caja**: mes elegido, su total y la diferencia con el anterior (el mes en marcha, hasta el mismo día). Una barra
+  redonda por mes (de 6 a 12, se desliza), llena hasta lo gastado, con la cifra encima y una raya en su presupuesto.
+  La elegida es lima; las demás, lila. Debajo, "Presupuesto: 1.500 € · sobraron 850 €".
+- **Por categoría**: gasto del mes (barra de su color) y del anterior (gris) y la diferencia; tocar una abre sus movimientos de ese mes.
+- **Datos**: `GET /api/compare`. El Historial se abre ahora desde Movimientos (reloj junto al buscador).
 
 ## Ajustes
 
@@ -304,7 +319,7 @@ Movimientos y Presupuesto.
 - **Barra**: volver, "Nueva categoría" o "Editar categoría", papelera con confirmación al editar
   ("…Sus 3 pagos volverán a Por revisar.").
 - **Muestra**: vista previa con líquido; campo **Nombre** (máx. 24); selector de **Icono** (6 y la flecha, hasta 26) y de
-  **Color** (6 y la flecha: gama de 45 pasteles); la vista previa queda fija y el formulario se desplaza; **Guardar categoría**.
+  **Color** (6 y la flecha: otros 35 pasteles distintos); la vista previa queda fija y el formulario se desplaza; **Guardar categoría**.
 - **API**: `GET /api/categories`, `POST /api/categories` o `/api/categories/:id`, `POST /api/categories/:id/delete`.
 
 ## Cambiar contraseña

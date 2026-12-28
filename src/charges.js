@@ -1,6 +1,6 @@
 // Movimientos: datos de un mes (Inicio, tarjeta, categoría, lista) y cambiar o borrar un pago.
 import { eurosInt, leftShown } from "../public/js/format.js";
-import { applyBudgets, budgetsStmt } from "./budget.js";
+import { applyBudgets, budgetsStmt, cutPlan } from "./budget.js";
 import { categoriesStmt } from "./categories.js";
 import { applyFixed, createFixed, dueStmt } from "./fixed.js";
 import { merchantInfo, normalize } from "./merchants.js";
@@ -27,6 +27,8 @@ export function monthSummary({ month, current, charges, cards, categories, month
   const byCat = sumBy(charges, "categoryId");
   const isCurrent = month === current;
   const daysLeft = isCurrent ? daysLeftInMonth(now) : 0;
+  const plan = isCurrent ? cutPlan(categories.map((t) => ({ ...t, spentCents: byCat.get(t.id) || 0 })), monthlyBudgetCents) : null;
+  const cuts = new Map(plan ? plan.cuts.map((c) => [c.categoryId, c.cents]) : []);
   return {
     totalCents: total,
     // Positivo: lo que queda del presupuesto ("quedan X € de aire"); negativo: lo que se ha pasado.
@@ -36,6 +38,8 @@ export function monthSummary({ month, current, charges, cards, categories, month
     noCardCents: charges.filter((c) => !c.cardId).reduce((a, c) => a + c.amountCents, 0),
     pendingCents: charges.filter((c) => !c.categoryId).reduce((a, c) => a + c.amountCents, 0),
     previous,
+    // Recorte del mes: cuánto se ha pasado y de qué categorías se descuenta (ver cutPlan).
+    plan,
     cards: cards.map((k) => {
       const mine = charges.filter((c) => c.cardId === k.id);
       return {
@@ -48,14 +52,18 @@ export function monthSummary({ month, current, charges, cards, categories, month
     categories: categories.map((t) => {
       const spent = byCat.get(t.id) || 0;
       const left = t.budgetCents - spent;
+      const cut = cuts.get(t.id) || 0;
+      const limit = t.budgetCents - cut; // lo que se puede gastar de verdad este mes
       const mine = charges.filter((c) => c.categoryId === t.id);
       return {
         ...t,
         spentCents: spent,
         leftCents: left,
-        state: budgetState(t.budgetCents, spent),
+        cutCents: cut,
+        limitCents: limit,
+        state: cut && !limit ? "near" : budgetState(limit, spent),
         // "Para llegar a fin de mes, tocan unos X € al día": solo en el mes actual, con presupuesto y aire.
-        perDayCents: isCurrent && t.budgetCents > 0 && left > 0 && daysLeft > 0 ? Math.floor(left / daysLeft) : null,
+        perDayCents: isCurrent && limit > spent && t.budgetCents > 0 && daysLeft > 0 ? Math.floor((limit - spent) / daysLeft) : null,
         byCard: [...sumBy(mine, "cardId")].map(([cardId, spentCents]) => ({ cardId, spentCents })),
       };
     }),
@@ -149,6 +157,56 @@ async function month(env, url, user) {
     monthlyBudgetCents: monthly,
     pendingCount,
     ...summary,
+  });
+}
+
+// Comparar meses: hasta 12, del más antiguo al actual, con su presupuesto y su reparto por categoría. Cada mes se
+// compara con el anterior; el que está en marcha, solo hasta el mismo día, para comparar lo mismo con lo mismo.
+async function compare(env, user) {
+  const now = Date.now();
+  const current = monthKey(now);
+  const today = Number(dateKey(now).slice(8, 10));
+  const start = shiftMonth(current, -12);
+  const [y, mo] = start.split("-").map(Number);
+  const [rowsRes, catsRes, budgetsRes, userRes] = await env.DB.batch([
+    env.DB.prepare("SELECT occurred_at AS at, amount_cents AS cents, category_id AS cat FROM charges WHERE user_id = ? AND occurred_at >= ?").bind(user.id, Date.UTC(y, mo - 1, 1) - 86400000),
+    categoriesStmt(env, user.id),
+    env.DB.prepare("SELECT category_id AS id, cents, from_month AS month FROM budgets WHERE user_id = ? AND from_month <= ? ORDER BY from_month").bind(user.id, current),
+    env.DB.prepare("SELECT monthly_budget_cents AS b FROM users WHERE id = ?").bind(user.id),
+  ]);
+  const empty = () => ({ any: false, total: 0, cats: new Map() });
+  const months = new Map(Array.from({ length: 13 }, (_, i) => [shiftMonth(start, i), { all: empty(), part: empty() }]));
+  const add = (t, r) => {
+    t.any = true;
+    t.total += r.cents;
+    t.cats.set(r.cat || 0, (t.cats.get(r.cat || 0) || 0) + r.cents);
+  };
+  for (const r of rowsRes.results) {
+    const day = dateKey(r.at);
+    const m = months.get(day.slice(0, 7));
+    if (!m) continue;
+    add(m.all, r);
+    if (Number(day.slice(8, 10)) <= today) add(m.part, r); // hasta el día de hoy de aquel mes
+  }
+  const keys = [...months.keys()];
+  const first = keys.findIndex((k) => months.get(k).all.any);
+  const from = Math.max(1, Math.min(first < 0 ? 12 : first, 7)); // al menos seis meses, aunque los primeros estén vacíos
+  return json({
+    current,
+    categories: catsRes.results.map(({ id, name, icon, color }) => ({ id, name, icon, color })),
+    months: keys.slice(from).map((k) => {
+      const mine = months.get(k).all;
+      const sameDay = k === current;
+      const before = months.get(shiftMonth(k, -1))[sameDay ? "part" : "all"];
+      const ids = [...new Set([...mine.cats.keys(), ...before.cats.keys()])];
+      return {
+        month: k,
+        totalCents: mine.total,
+        budgetCents: applyBudgets(budgetsRes.results.filter((b) => b.month <= k), [], userRes.results[0].b).monthly,
+        previous: before.any ? { month: shiftMonth(k, -1), totalCents: before.total, sameDay } : null,
+        categories: ids.map((id) => ({ id, cents: mine.cats.get(id) || 0, beforeCents: before.cats.get(id) || 0 })).sort((a, b) => b.cents - a.cents || b.beforeCents - a.beforeCents),
+      };
+    }),
   });
 }
 
@@ -322,22 +380,24 @@ export function budgetState(budgetCents, spentCents) {
 export async function budgetNote(env, userId, categoryId, at) {
   const m = monthKey(at);
   const [y, mo] = m.split("-").map(Number);
-  const [catsRes, budgetsRes, sumRes] = await env.DB.batch([
+  const [catsRes, budgetsRes, sumRes, userRes] = await env.DB.batch([
     categoriesStmt(env, userId),
     budgetsStmt(env, userId, m),
-    env.DB.prepare("SELECT occurred_at AS at, amount_cents AS cents FROM charges WHERE user_id = ? AND category_id = ? AND occurred_at >= ? AND occurred_at < ?").bind(
+    env.DB.prepare("SELECT occurred_at AS at, amount_cents AS amountCents, category_id AS categoryId FROM charges WHERE user_id = ? AND occurred_at >= ? AND occurred_at < ?").bind(
       userId,
-      categoryId,
       Date.UTC(y, mo - 1, 1) - 86400000,
       Date.UTC(y, mo, 1) + 86400000
     ),
+    env.DB.prepare("SELECT monthly_budget_cents AS b FROM users WHERE id = ?").bind(userId),
   ]);
-  const cat = applyBudgets(budgetsRes.results, catsRes.results, 0).categories.find((c) => c.id === categoryId);
+  const { categories, monthly } = applyBudgets(budgetsRes.results, catsRes.results, userRes.results[0].b);
+  const charges = sumRes.results.filter((r) => monthKey(r.at) === m);
+  const { categories: cats, plan } = monthSummary({ month: m, current: monthKey(Date.now()), charges, cards: [], categories, monthlyBudgetCents: monthly });
+  const cat = cats.find((c) => c.id === categoryId);
   if (!cat) return null;
-  const spent = sumRes.results.filter((r) => monthKey(r.at) === m).reduce((a, r) => a + r.cents, 0);
-  const state = budgetState(cat.budgetCents, spent);
-  const left = eurosInt(Math.abs(leftShown(cat.budgetCents, spent)));
-  if (state === "over") return `Te has pasado ${left} € en ${cat.name}.`;
+  const { state } = cat;
+  const left = eurosInt(Math.abs(leftShown(cat.limitCents, cat.spentCents)));
+  if (state === "over") return `Te has pasado ${left} € en ${cat.name}.` + (plan && plan.cutCents ? ` Toca recortar ${eurosInt(plan.cutCents)} € del resto.` : "");
   return state === "near" ? `Quedan ${left} € en ${cat.name}.` : null;
 }
 
@@ -423,6 +483,7 @@ export async function handleCharges(request, env, url, user) {
   const p = url.pathname;
   const m = request.method;
   if (p === "/api/month" && m === "GET") return month(env, url, user);
+  if (p === "/api/compare" && m === "GET") return compare(env, user);
   if (p === "/api/history" && m === "GET") return history(env, url, user);
   if (p === "/api/search" && m === "GET") return search(env, url, user);
   if (p === "/api/export" && m === "GET") return exportCsv(env, user);

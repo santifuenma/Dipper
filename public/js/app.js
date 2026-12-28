@@ -16,6 +16,7 @@ import { renderInicio } from "./views/inicio.js";
 import { renderVerTarjeta } from "./views/ver-tarjeta.js";
 import { renderVerCategoria } from "./views/ver-categoria.js";
 import { renderMovimientos } from "./views/movimientos.js";
+import { renderComparar } from "./views/comparar.js";
 import { renderPago } from "./views/pago.js";
 import { renderHistorial } from "./views/historial.js";
 import { renderOnboarding } from "./views/onboarding.js";
@@ -58,6 +59,7 @@ const ROUTES = {
   "/ver-tarjeta": { view: renderVerTarjeta, auth: true },
   "/ver-categoria": { view: renderVerCategoria, auth: true },
   "/movimientos": { view: renderMovimientos, auth: true },
+  "/comparar": { view: renderComparar, auth: true },
   "/pago": { view: renderPago, auth: true },
   "/historial": { view: renderHistorial, auth: true },
   "/conectar-apple-pay": { view: renderApplePay, auth: true },

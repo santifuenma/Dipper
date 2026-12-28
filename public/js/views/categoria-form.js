@@ -2,7 +2,7 @@
 import { api } from "../api.js";
 import { back } from "../nav.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
-import { CATEGORY_COLORS, CATEGORY_ICONS, PASTEL_COLORS, PASTEL_COLUMNS, categoryIcon } from "../icons.js";
+import { CATEGORY_COLORS, CATEGORY_ICONS, PASTEL_COLORS, categoryIcon } from "../icons.js";
 
 export function renderCategoriaForm(params) {
   const id = Number(params.get("id")) || null;
@@ -65,7 +65,7 @@ export function renderCategoriaForm(params) {
   const BASE_ICONS = CATEGORY_ICONS.slice(0, 6);
   const BASE_COLORS = CATEGORY_COLORS.slice(0, 6);
   const visibleIcons = () => (st.moreIcons ? CATEGORY_ICONS : BASE_ICONS.includes(st.icon) ? BASE_ICONS : [...BASE_ICONS.slice(0, 5), st.icon]);
-  const knownColor = (c) => BASE_COLORS.includes(c) || PASTEL_COLORS.includes(c);
+  const knownColor = (c) => BASE_COLORS.includes(c) || PASTEL_COLORS.some(([p]) => p === c);
   // Un color que ya tenga la categoría y no esté en la gama (de versiones anteriores) se sigue viendo.
   const visibleColors = () => (BASE_COLORS.includes(st.color) || (st.moreColors && knownColor(st.color)) ? BASE_COLORS : [...BASE_COLORS.slice(0, 5), st.color]);
   function moreToggle(kind) {
@@ -86,30 +86,29 @@ export function renderCategoriaForm(params) {
     return b;
   }
 
-  // La gama grande: 9 matices (columnas) × 5 niveles (filas), todos pasteles que cuadran con los de partida.
-  function paletteGrid() {
-    const g = document.createElement("div");
-    g.setAttribute("role", "group");
-    g.setAttribute("aria-label", "Más colores");
-    g.style.cssText = `grid-column:1/-1;display:grid;grid-template-columns:repeat(${PASTEL_COLUMNS},minmax(0,1fr));gap:6px;margin-top:2px`;
-    PASTEL_COLORS.forEach((c, i) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      const on = c === st.color;
-      b.setAttribute("aria-pressed", on ? "true" : "false");
-      b.setAttribute("aria-label", "Color " + c);
-      b.style.cssText = `aspect-ratio:1;padding:0;border-radius:50%;border:1.5px solid var(--line);cursor:pointer;background:${c};transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;transform:${on ? "scale(1.15)" : "none"};box-shadow:${on ? "0 0 0 2px var(--bg),0 0 0 4px var(--ink)" : "none"}`;
+  // Los otros 35 pasteles, en la misma rejilla de siete.
+  const moreColors = () =>
+    PASTEL_COLORS.map(([c, name], i) => {
+      const b = colorButton(c, name);
       if (st.anim === "colors") {
         b.classList.add("pop");
         b.style.animationDelay = i * 12 + "ms";
       }
-      b.addEventListener("click", () => {
-        st.color = c;
-        draw();
-      });
-      g.append(b);
+      return b;
     });
-    return g;
+
+  function colorButton(c, name) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-pressed", c === st.color ? "true" : "false");
+    b.setAttribute("aria-label", "Color " + name);
+    b.className = "pick";
+    b.style.background = c;
+    b.addEventListener("click", () => {
+      st.color = c;
+      draw();
+    });
+    return b;
   }
 
   function draw() {
@@ -142,22 +141,9 @@ export function renderCategoriaForm(params) {
     );
 
     swatches.replaceChildren(
-      ...visibleColors().map((c) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        const on = c === st.color;
-        b.setAttribute("aria-pressed", on ? "true" : "false");
-        b.setAttribute("aria-label", "Color " + c);
-        b.className = "pick";
-        b.style.background = c;
-        b.addEventListener("click", () => {
-          st.color = c;
-          draw();
-        });
-        return b;
-      }),
+      ...visibleColors().map((c) => colorButton(c, c)),
       moreToggle("colors"),
-      ...(st.moreColors ? [paletteGrid()] : [])
+      ...(st.moreColors ? moreColors() : [])
     );
     st.anim = null;
 

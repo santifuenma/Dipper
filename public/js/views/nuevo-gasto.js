@@ -280,9 +280,9 @@ export function renderNuevoGasto(params) {
       .then((data) => {
         const c = data.categories.find((x) => x.id === st.cat);
         if (!c || !(c.budgetCents > 0)) return;
-        const left = leftShown(c.budgetCents, c.spentCents);
+        const left = leftShown(c.limitCents, c.spentCents);
         const pill = done.querySelector("[data-left]");
-        pill.textContent = left >= 0 ? `quedan ${eurosInt(left)} €` : `te pasas ${eurosInt(-left)} €`;
+        pill.textContent = left >= 0 ? `quedan ${eurosInt(left)} €` : `te pasas ${eurosInt(-left)} €` + (data.plan && data.plan.cutCents ? ` · recorta ${eurosInt(data.plan.cutCents)} € del resto` : "");
         pill.style.background = c.state === "over" ? "#FFC2A1" : c.state === "near" ? "#FFC93C" : "#CDF56B";
         pill.style.visibility = "visible";
       })

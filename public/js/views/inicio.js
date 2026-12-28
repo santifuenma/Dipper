@@ -1,5 +1,5 @@
 // Pantalla "Inicio" (Inicio.dc.html).
-import { closeSheet, dots, guidedTour, makeReorderable } from "../components.js";
+import { closeSheet, dots, guidedTour, makeReorderable, planSheet } from "../components.js";
 import { api, keepWarm, onReturn, prefetch, swr } from "../api.js";
 import { inOnboarding, session } from "../app.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
@@ -12,6 +12,7 @@ import { enableFaceId, faceIdEnabledHere, faceIdError, passkeySupported } from "
 export const view = { month: null, current: null };
 
 const ASK_KEY = "dipper_faceid_ask";
+const PLAN_KEY = "dipper_recorte"; // recorte ya explicado: mes y categorías pasadas
 
 export function renderInicio() {
   const el = html(`
@@ -23,13 +24,14 @@ export function renderInicio() {
           <button type="button" data-next class="icon-btn" style="margin-left:0" aria-label="Mes siguiente">${ICON.forward}</button>
         </div>
         <div style="display:flex;gap:8px">
-          <a href="#/historial" data-press aria-label="Historial" class="round-btn">${ICON.clock}</a>
+          <a href="#/comparar" data-press aria-label="Comparar meses" class="round-btn">${ICON.bars}</a>
           <a href="#/presupuesto" data-press aria-label="Presupuesto" class="round-btn">${ICON.sliders}</a>
           <a href="#/ajustes" data-press aria-label="Ajustes" class="round-btn dash">${ICON.gear}</a>
         </div>
       </div>
 
-      <a href="#/movimientos" data-press aria-label="Ver todos los movimientos del mes" style="flex:none;margin-top:10px;display:flex;flex-direction:column">
+      <div style="position:relative;flex:none">
+      <a href="#/movimientos" data-press aria-label="Ver todos los movimientos del mes" style="margin-top:10px;display:flex;flex-direction:column">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px;font-size:15px;font-weight:600;color:var(--muted)">
           <span style="display:flex;align-items:center;gap:2px"><span data-spent-label></span>${iconSize(ICON.chevron, 16)}</span>
           <span data-compare style="font-size:13px;white-space:nowrap"></span>
@@ -41,6 +43,10 @@ export function renderInicio() {
         <div data-sub style="font-size:17px;font-weight:700;margin-top:4px;min-height:22px"></div>
         <div data-segs style="flex:none;display:flex;gap:3px;height:14px;margin-top:10px"></div>
       </a>
+      <button type="button" data-plan data-press hidden class="papel" style="position:absolute;right:0;bottom:24px;height:44px;border:0;padding:0;background:transparent;color:var(--ink);display:flex;align-items:center;cursor:pointer">
+        <span class="pill" style="display:flex;align-items:center;gap:6px;background:#FFC2A1;padding:6px 8px 6px 10px">${iconSize(ICON.alert, 16)}<span data-plan-text></span>${iconSize(ICON.chevron, 14)}</span>
+      </button>
+      </div>
 
       <div data-cards class="noscroll" style="flex:none;margin:8px -20px 0;padding:10px 20px 6px;overflow-x:hidden;overscroll-behavior-x:contain;scroll-padding-left:20px">
         <div data-track style="position:relative;height:min(120px,14dvh)"></div>
@@ -265,6 +271,7 @@ export function renderInicio() {
     tiles.replaceChildren(
       ...data.categories.map((t) => {
         const spent = t.spentCents;
+        const limit = t.limitCents ?? t.budgetCents; // lo guardado por una versión anterior no lo trae
         const over = t.budgetCents > 0 && spent > t.budgetCents;
         const a = html(`
           <a data-press class="papel" style="display:block;position:relative;overflow:hidden;min-height:0;box-sizing:border-box;border:1.5px solid var(--line-soft);border-radius:20px;background:var(--tile)">
@@ -297,7 +304,7 @@ export function renderInicio() {
         if (over) a.classList.add("wob");
         const fill = a.querySelector("[data-fill]");
         fill.style.color = t.color;
-        a.dataset.pct = String(t.budgetCents > 0 ? Math.min(100, (spent / t.budgetCents) * 100) : 0);
+        a.dataset.pct = String(limit > 0 ? Math.min(100, (spent / limit) * 100) : t.cutCents ? 100 : 0);
         fill.style.height = a.dataset.pct + "%";
         // El icono va en un círculo de su color: así la categoría tiene color aunque esté vacía.
         const ic = a.querySelector("[data-ic]");
@@ -305,11 +312,18 @@ export function renderInicio() {
         ic.innerHTML = categoryIcon(t.icon, 17);
         a.querySelector("[data-name]").textContent = t.name;
         a.querySelector("[data-amount]").textContent = eurosInt(spent) + " €";
-        a.querySelector("[data-of]").textContent = t.budgetCents > 0 ? "de " + eurosInt(t.budgetCents) : "";
+        a.querySelector("[data-of]").textContent = t.budgetCents > 0 ? "de " + eurosInt(limit) : "";
         if (over) {
           const pill = a.querySelector("[data-over]");
           pill.hidden = false;
           pill.textContent = "+" + eurosInt(-leftShown(t.budgetCents, spent)) + " €";
+        } else if (t.cutCents) {
+          // Recortada para cubrir lo que se ha pasado otra.
+          const pill = a.querySelector("[data-over]");
+          pill.hidden = false;
+          pill.style.cssText += ";padding:1.5px 8px;border:1.5px dashed var(--line-dash);background:var(--surface);color:var(--ink)";
+          pill.textContent = eurosInt(-t.cutCents) + " €";
+          pill.setAttribute("aria-label", `Recortada ${eurosInt(t.cutCents)} € este mes`);
         } else if (t.state === "near") {
           const pill = a.querySelector("[data-over]");
           pill.hidden = false;
@@ -370,10 +384,32 @@ export function renderInicio() {
     q("[data-segs]").replaceChildren(...segs(data.totalCents, data.monthlyBudgetCents));
     if (!view.month || view.month === data.current) setBadge(data.pendingCount);
     q("[data-pending]").textContent = data.pendingCount ? `${data.pendingCount} por revisar` : "Nada por revisar";
-    q("[data-pending-sub]").textContent = data.pendingCents ? `${eurosInt(data.pendingCents)} € sin categoría` : "Pagos nuevos sin categoría";
+    q("[data-pending-sub]").textContent = data.pendingCents ? `${eurosInt(data.pendingCents)} € sin categoría` : "Pagos sin categoría";
     q("[data-compare]").textContent = compareText(data, true);
+    const plan = data.plan && (data.plan.cutCents || data.plan.uncoveredCents) ? data.plan : null;
+    q("[data-plan]").hidden = !plan;
+    if (plan) {
+      q("[data-plan-text]").textContent = plan.cutCents ? `recorta ${eurosInt(plan.cutCents)} €` : "sin margen";
+      announcePlan(plan);
+    }
     drawCards();
     drawTiles();
+  }
+  q("[data-plan]").addEventListener("click", () => planSheet(data));
+
+  // La explicación sale sola la primera vez que una categoría se pasa en el mes; después, tocando la etiqueta.
+  function announcePlan(plan) {
+    const key = [data.month, ...plan.over.map((o) => o.categoryId).sort((a, b) => a - b)].join(":");
+    const tour = session.user && session.user.onboarding && session.user.onboarding.tour;
+    if (tour || inOnboarding() || document.querySelector(".sheet-bg")) return;
+    try {
+      const seen = (localStorage.getItem(PLAN_KEY) || "").split(":");
+      if (seen[0] === data.month && plan.over.every((o) => seen.includes(String(o.categoryId)))) return;
+      localStorage.setItem(PLAN_KEY, key);
+    } catch {
+      return;
+    }
+    setTimeout(() => el.isConnected && data.plan && planSheet(data), 700);
   }
 
   // El mes actual siempre se pide como "/month" (así coincide con lo guardado del arranque anterior).

@@ -226,6 +226,35 @@ export function openSheet(title, text = "") {
   return { bg, sheet, close };
 }
 
+// Hoja "Toca recortar": quién se ha pasado y cuánto baja cada una de las demás (data = respuesta de /month).
+export function planSheet(data) {
+  const { plan } = data;
+  const cat = (id) => data.categories.find((c) => c.id === id);
+  const who = plan.over.map((o) => cat(o.categoryId).name);
+  const names = who.length > 1 ? who.slice(0, -1).join(", ") + " y " + who.at(-1) : who[0];
+  const text = `Te has pasado ${eurosInt(plan.overCents)} € en ${names}.` + (plan.spareCents ? ` ${eurosInt(plan.spareCents)} € salen de lo que tenías sin asignar.` : "") + (plan.cutCents ? " Para no pasarte del total, el resto baja así:" : "");
+  const { sheet, close } = openSheet(plan.cutCents ? "Toca recortar" : "Sin margen este mes", text);
+  const box = html(`<div><div data-list class="card-box grupo noscroll" style="margin-top:16px;max-height:38dvh;overflow-y:auto"></div><div data-rest style="margin-top:12px;font-size:14px;font-weight:600;line-height:1.35;color:var(--muted)"></div><button type="button" class="btn btn-lima" style="margin-top:16px">Entendido</button></div>`);
+  box.querySelector("[data-list]").append(
+    ...plan.cuts.map((x) => {
+      const c = cat(x.categoryId);
+      const r = html(`<div><span data-ic class="ic-circle" style="width:36px;height:36px"></span><span style="flex:1;min-width:0"><span data-n style="display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><span data-s style="display:block;font-size:13px;font-weight:500;color:var(--muted)"></span></span><span data-c style="font-size:17px;font-weight:800;white-space:nowrap"></span></div>`);
+      r.querySelector("[data-ic]").style.background = c.color;
+      r.querySelector("[data-ic]").innerHTML = categoryIcon(c.icon, 18);
+      r.querySelector("[data-n]").textContent = c.name;
+      r.querySelector("[data-s]").textContent = `quedan ${eurosInt(leftShown(c.limitCents, c.spentCents))} € de ${eurosInt(c.limitCents)}`;
+      r.querySelector("[data-c]").textContent = eurosInt(-x.cents) + " €";
+      return r;
+    })
+  );
+  box.querySelector("[data-list]").hidden = !plan.cuts.length;
+  box.querySelector("[data-rest]").textContent = plan.uncoveredCents
+    ? `Aun sin gastar nada más, te pasarás ${eurosInt(plan.uncoveredCents)} € este mes.`
+    : "Solo es para este mes. Tu presupuesto no cambia.";
+  box.querySelector("button").addEventListener("click", close);
+  sheet.append(box);
+}
+
 // Hoja "Nueva categoría" para crearla sin salir de la pantalla: nombre, icono y color. onCreated recibe la categoría.
 export function newCategorySheet(onCreated) {
   const { sheet, close } = openSheet("Nueva categoría");
@@ -291,6 +320,31 @@ export function newCategorySheet(onCreated) {
     }
   });
   sheet.append(form);
+}
+
+// Interruptor con su texto. set(v) lo cambia sin avisar; onChange recibe el valor al tocarlo.
+export function switchRow(label, on, onChange) {
+  const b = html(`
+    <button type="button" role="switch" style="width:100%;min-height:44px;display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:6px 0;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;text-align:left">
+      <span aria-hidden="true" data-sw class="papel" style="position:relative;flex:none;width:44px;height:26px;border-radius:99px;box-sizing:border-box;border:1.5px solid var(--line);transition:background .2s">
+        <span data-knob style="position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--ink);transition:translate .25s cubic-bezier(.3,1.6,.5,1)"></span>
+      </span>
+      <span data-t></span>
+    </button>
+  `);
+  b.querySelector("[data-t]").textContent = label;
+  b.set = (v) => {
+    on = v;
+    b.setAttribute("aria-checked", on ? "true" : "false");
+    b.querySelector("[data-sw]").style.background = on ? "#CDF56B" : "var(--surface)";
+    b.querySelector("[data-knob]").style.translate = on ? "18px 0" : "0 0";
+  };
+  b.set(on);
+  b.addEventListener("click", () => {
+    b.set(!on);
+    onChange(on);
+  });
+  return b;
 }
 
 // Ficha de categoría para las rejillas (.chips-fill): icono y nombre, siempre igual en toda la app.

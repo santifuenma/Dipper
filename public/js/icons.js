@@ -29,19 +29,16 @@ const PATHS = {
 };
 
 export const CATEGORY_ICONS = Object.keys(PATHS);
-// Colores de categoría. Los 6 de partida se ven siempre; el resto va tras «Más colores». La gama grande son pasteles de 9 matices
-// (rojo, naranja, amarillo, lima, menta, turquesa, celeste, lila y rosa) en 5 niveles, de más a menos claro y el último apagado, con la misma
-// saturación y luminosidad que los de partida: así cuadran con ellos y la tinta (icono y texto) se lee en todos (contraste mínimo 5:1).
+// Colores de categoría. Los 6 de partida se ven siempre; los otros 35 van tras la flecha. Son pasteles distintos entre sí (no
+// tonos de uno mismo), siete por fila: rosas y rojos, naranjas y amarillos, verdes, azules, y lilas y neutros. La tinta se lee en todos (6:1).
 export const CATEGORY_COLORS = ["#CDF56B", "#FFC2A1", "#A9D8FF", "#FFA8D2", "#CDB6FF", "#98EBC6"];
-// Filas = niveles, columnas = matices.
 export const PASTEL_COLORS = [
-  "#FFB8B8", "#FFD4B8", "#FFF1B8", "#EAFFB8", "#B8FFDB", "#B8F3FF", "#B8D9FF", "#CDB8FF", "#FFB8DB",
-  "#FF9999", "#FFC299", "#FFEB99", "#E0FF99", "#99FFCC", "#99EEFF", "#99C9FF", "#B899FF", "#FF99CC",
-  "#FC8383", "#FCB383", "#FCE483", "#D7FC83", "#83FCBF", "#83E8FC", "#83BBFC", "#A783FC", "#FC83BF",
-  "#EF7171", "#EFA371", "#EFD671", "#C9EF71", "#71EFB0", "#71DAEF", "#71ACEF", "#9771EF", "#EF71B0",
-  "#DDA6A6", "#DDBCA6", "#DDD2A6", "#CDDDA6", "#A6DDC2", "#A6D4DD", "#A6C0DD", "#B7A6DD", "#DDA6C2",
+  ["#FFD1DC", "Rosa bebé"], ["#FF8F7D", "Coral"], ["#E8A08C", "Teja"], ["#FF8CA1", "Fresa"], ["#FF90E8", "Chicle"], ["#E57FC0", "Frambuesa"], ["#DDB4BC", "Rosa palo"],
+  ["#FFD6B8", "Melocotón"], ["#FFB05C", "Mandarina"], ["#FFCB85", "Albaricoque"], ["#FFD84D", "Miel"], ["#FFF27A", "Limón"], ["#FFF3CC", "Vainilla"], ["#E3CFA4", "Arena"],
+  ["#DDF0B4", "Pistacho"], ["#A5E66B", "Manzana"], ["#BFD0A8", "Salvia"], ["#C6F5E0", "Agua"], ["#6ADBA3", "Esmeralda"], ["#C8CA7C", "Oliva"], ["#8CD3BB", "Jade"],
+  ["#5CDFD6", "Aguamarina"], ["#CFEBFF", "Hielo"], ["#85C5FF", "Cielo"], ["#62CFEF", "Turquesa"], ["#A5B8E2", "Vaquero"], ["#C2CEDC", "Bruma"], ["#9CA6FF", "Índigo"],
+  ["#E2D8FF", "Lavanda"], ["#C79AFF", "Lila"], ["#E8A8F7", "Orquídea"], ["#CBAECD", "Malva"], ["#AF8AD0", "Ciruela"], ["#D2B49E", "Moka"], ["#E9E4DA", "Perla"],
 ];
-export const PASTEL_COLUMNS = 9;
 
 // El color lo pone el contenedor (currentColor), como los iconos de ICON.
 export function categoryIcon(icon, size = 20, stroke = 2.2) {

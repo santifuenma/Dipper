@@ -20,11 +20,14 @@ export function renderMovimientos(params) {
         <span class="title">Movimientos</span>
         <span data-month class="pill"></span>
       </div>
-      <label class="field has-btn" style="flex:none;height:48px;margin-top:8px">
+      <div style="flex:none;display:flex;align-items:center;gap:8px;margin-top:8px">
+      <label class="field has-btn" style="flex:1;min-width:0;height:48px">
         ${ICON.search}
-        <input data-search type="search" maxlength="60" autocomplete="off" enterkeyhint="search" aria-label="Buscar en todos los meses" placeholder="Buscar en todos los meses">
+        <input data-search type="search" maxlength="60" autocomplete="off" enterkeyhint="search" aria-label="Buscar en todos los meses" placeholder="Buscar en cualquier mes">
         <button type="button" data-clear class="toggle" hidden>Quitar</button>
       </label>
+      <a href="#/historial" data-press aria-label="Historial: por orden de llegada" class="round-btn" style="flex:none;width:48px;height:48px">${ICON.clock}</a>
+      </div>
       <div data-chips class="noscroll" style="flex:none;display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:12px 20px 2px" hidden></div>
       <div style="padding:12px 0 max(16px, env(safe-area-inset-bottom))">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 4px">

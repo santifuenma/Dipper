@@ -1,6 +1,7 @@
 // Mejoras de diciembre de 2026: conexión con Apple Pay, recuperar la cuenta, buscador, comercios, gastos fijos…
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { cutPlan } from "../src/budget.js";
 import { cliente, cuenta } from "./ayuda.js";
 
 const pago = (comercio, importe, minutos = 0, tarjeta = "Mi Visa") => ({ comercio, importe, tarjeta, fecha: new Date(Date.now() - minutos * 60000).toISOString() });
@@ -235,4 +236,81 @@ describe("nuevo gasto y avisos de presupuesto", () => {
     await a.ingest(pago("CINESA", "40 €", 1));
     expect([await ocio(), await nota()]).toEqual(["over", "Te has pasado 20 € en Ocio."]);
   });
+});
+
+describe("cada mes, su presupuesto", () => {
+  it("con only cambia solo ese mes; los siguientes y los anteriores se quedan igual", async () => {
+    const a = await cuenta();
+    const hoy = (await a.call("/month")).data.month;
+    const mes = (n) => {
+      const [y, m] = hoy.split("-").map(Number);
+      return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
+    };
+    const ver = async (n) => {
+      const { data } = await a.call("/month?month=" + mes(n));
+      return [data.monthlyBudgetCents, data.categories.find((c) => c.name === "Ocio").budgetCents];
+    };
+    const guardar = (n, total, ocio, only = true) => a.call("/budget", { month: mes(n), only, monthlyBudgetCents: total, categories: [{ id: a.cat("Ocio"), budgetCents: ocio }] });
+    await guardar(0, 90000, 1000);
+    expect([await ver(-1), await ver(0), await ver(1), await ver(5)]).toEqual([[150000, 15000], [90000, 1000], [150000, 15000], [150000, 15000]]);
+    await guardar(1, 80000, 2000);
+    await guardar(0, 70000, 3000); // volver a tocar uno no pisa el siguiente
+    await guardar(-2, 60000, 4000);
+    expect([await ver(-2), await ver(-1), await ver(0), await ver(1), await ver(2)]).toEqual([[60000, 4000], [150000, 15000], [70000, 3000], [80000, 2000], [150000, 15000]]);
+    await guardar(1, 50000, 5000, false); // "también los siguientes"
+    expect([await ver(0), await ver(1), await ver(4)]).toEqual([[70000, 3000], [50000, 5000], [50000, 5000]]);
+  });
+});
+
+describe("recorte cuando te pasas", () => {
+  const cat = (id, budget, spent) => ({ id, budgetCents: budget * 100, spentCents: spent * 100 });
+
+  it("primero lo que no estaba asignado y luego las demás, según lo que les queda", () => {
+    expect(cutPlan([cat(1, 100, 90), cat(2, 100, 0)], 20000)).toBeNull();
+    expect(cutPlan([cat(1, 100, 130), cat(2, 100, 0)], 25000)).toMatchObject({ overCents: 3000, spareCents: 3000, cutCents: 0, cuts: [] });
+    expect(cutPlan([cat(1, 100, 150), cat(2, 100, 0), cat(3, 100, 50), cat(4, 50, 50)], 36000)).toMatchObject({
+      overCents: 5000, spareCents: 1000, cutCents: 4000, uncoveredCents: 0,
+      cuts: [{ categoryId: 2, cents: 2700 }, { categoryId: 3, cents: 1300 }],
+    });
+  });
+
+  it("nunca quita más de lo que queda, y dice lo que falta", () => {
+    const p = cutPlan([cat(1, 100, 200), cat(2, 50, 20), cat(3, 40, 30), cat(4, 0, 5)], 19000);
+    expect(p).toMatchObject({ overCents: 10500, cutCents: 4000, uncoveredCents: 6500, cuts: [{ categoryId: 2, cents: 3000 }, { categoryId: 3, cents: 1000 }] });
+  });
+
+  it("sale en el mes en marcha y en el aviso, y una devolución lo deshace", async () => {
+    const a = await cuenta(); // 1.500 € en total, 1.400 € asignados; Ocio: 150 €
+    await a.ingest(pago("CINESA", "100 €", 2));
+    const [p] = (await a.call("/pending")).data.items;
+    await a.call(`/pending/${p.id}/confirm`, { categoryId: a.cat("Ocio"), remember: true });
+    await a.ingest(pago("CINESA", "275 €", 1));
+    const mesDe = async () => (await a.call("/month")).data;
+    let m = await mesDe();
+    expect(m.plan).toMatchObject({ overCents: 22500, spareCents: 10000, cutCents: 12500 });
+    expect(m.categories.reduce((s, c) => s + c.cutCents, 0)).toBe(12500);
+    for (const c of m.categories) expect(c.limitCents).toBe(c.budgetCents - c.cutCents);
+    expect((await a.call("/push/ultimo")).data.item.note).toBe("Te has pasado 225 € en Ocio. Toca recortar 125 € del resto.");
+    await a.call("/charges", { amountCents: -30000, merchant: "Cinesa", categoryId: a.cat("Ocio") });
+    m = await mesDe();
+    expect(m.plan).toBeNull();
+    expect(m.categories.every((c) => c.cutCents === 0)).toBe(true);
+  });
+});
+
+it("comparar meses: seis como mínimo, cada uno con su presupuesto y frente al anterior", async () => {
+  const a = await cuenta();
+  const hoy = (await a.call("/month")).data.month;
+  const [y, m] = hoy.split("-").map(Number);
+  const dia1 = (n) => Date.UTC(y, m - 1 + n, 1, 12);
+  await a.call("/charges", { amountCents: 5000, merchant: "Uno", categoryId: a.cat("Ocio"), date: dia1(-1) });
+  await a.call("/charges", { amountCents: 2000, merchant: "Dos", categoryId: a.cat("Ropa"), date: dia1(-2) });
+  await a.call("/budget", { month: new Date(dia1(-1)).toISOString().slice(0, 7), only: true, monthlyBudgetCents: 90000, categories: [] });
+  const { data } = await a.call("/compare");
+  expect(data.months).toHaveLength(6);
+  const [dos, uno, ahora] = data.months.slice(-3);
+  expect(ahora).toMatchObject({ month: hoy, totalCents: 0, budgetCents: 150000, previous: { totalCents: 5000, sameDay: true } });
+  expect(uno).toMatchObject({ totalCents: 5000, budgetCents: 90000, previous: { totalCents: 2000, sameDay: false } });
+  expect(uno.categories).toEqual([{ id: a.cat("Ocio"), cents: 5000, beforeCents: 0 }, { id: a.cat("Ropa"), cents: 0, beforeCents: 2000 }]);
+  expect(dos.previous).toBeNull();
 });

@@ -3,7 +3,7 @@ import { api, onReturn } from "../api.js";
 import { go } from "../app.js";
 import { html, ICON, iconSize } from "../dom.js";
 import { euros, when } from "../format.js";
-import { cardChips, categoryChip, dots, merchantEditor, newCategoryChip, penButton, rawLine } from "../components.js";
+import { cardChips, categoryChip, dots, merchantEditor, newCategoryChip, penButton, rawLine, switchRow } from "../components.js";
 
 
 export function renderPorRevisar() {
@@ -56,12 +56,7 @@ export function renderPorRevisar() {
           <div data-cats class="chips-fill" style="margin-top:10px"></div>
         </div>
         <div data-foot style="padding:10px 16px 16px;border-top:1.5px solid var(--line-soft)">
-          <button type="button" role="switch" data-rem style="width:100%;min-height:44px;display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:6px 0;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;text-align:left">
-            <span aria-hidden="true" data-sw class="papel" style="position:relative;flex:none;width:44px;height:26px;border-radius:99px;box-sizing:border-box;border:1.5px solid var(--line);transition:background .2s">
-              <span data-knob style="position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--ink);transition:translate .25s cubic-bezier(.3,1.6,.5,1)"></span>
-            </span>
-            Recordar este comercio
-          </button>
+          <div data-rem></div>
           <div data-discard-hint class="hint-danger" style="margin:4px 0"></div>
           <div style="margin-top:6px;display:flex;align-items:center;gap:12px">
             <button type="button" data-discard class="round-btn dash" style="flex:none" aria-label="Descartar este pago">${ICON.trash}</button>
@@ -199,14 +194,7 @@ export function renderPorRevisar() {
     }
     drawCats();
 
-    const rem = card.querySelector("[data-rem]");
-    rem.setAttribute("aria-checked", st.rem ? "true" : "false");
-    card.querySelector("[data-sw]").style.background = st.rem ? "#CDF56B" : "var(--surface)";
-    card.querySelector("[data-knob]").style.translate = st.rem ? "18px 0" : "0 0";
-    rem.addEventListener("click", () => {
-      st.rem = !st.rem;
-      draw();
-    });
+    card.querySelector("[data-rem]").replaceWith(switchRow("Recordar este comercio", st.rem, (v) => (st.rem = v)));
 
     // Descartar: un pago que no es tuyo o que no quieres contar. Dos toques, como toda papelera.
     const discard = card.querySelector("[data-discard]");
