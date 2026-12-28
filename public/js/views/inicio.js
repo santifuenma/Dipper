@@ -244,24 +244,32 @@ export function renderInicio() {
     const rows = Math.ceil(n / 2);
     const T = Math.max(84, Math.floor((H - 2 * TILE_GAP) / 3)); // el alto de cada recuadro con 6 categorías
     const step = Math.max(TILE_VISIBLE, rows > 1 ? (H - T) / (rows - 1) : T + TILE_GAP); // distancia entre filas al estar solapadas
-    const overlap = T + TILE_GAP - step;
-    tiles.style.gridTemplateRows = `repeat(${rows},${T}px)`;
+    // Cada recuadro se coloca de verdad donde se ve (filas más juntas), sin desplazarlo: el iPhone no pinta el texto de lo que
+    // cree fuera del hueco, y la última fila salía vacía. El desplazamiento solo se usa para animar el cambio.
+    const before = animate ? [...tiles.children].map((a) => a.getBoundingClientRect().top) : null;
+    tiles.style.gridTemplateRows = tilesOpen ? `repeat(${rows},${T}px)` : `repeat(${rows - 1},${step - TILE_GAP}px) ${T}px`;
     tiles.style.alignContent = "start";
     tiles.classList.add("noscroll");
     tiles.style.overscrollBehavior = "contain";
     tiles.style.overflowY = tilesOpen ? "auto" : "hidden";
-    if (!tilesOpen && animate) tiles.scrollTo({ top: 0, behavior: "smooth" });
-    for (const a of tiles.children) {
+    if (!tilesOpen) tiles.scrollTop = 0;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    [...tiles.children].forEach((a, i) => {
       const r = a.style.gridRow ? Number(a.style.gridRow) - 1 : 0;
       a.style.height = T + "px";
       a.style.alignSelf = "start";
       a.style.zIndex = String(1000 - r); // la fila de arriba queda por encima de la siguiente
-      a.style.transition = animate
-        ? `translate .6s cubic-bezier(.3,1.25,.5,1) ${(tilesOpen ? r : rows - 1 - r) * 35}ms`
-        : "none";
-      a.style.translate = tilesOpen ? "none" : `0 ${-r * overlap}px`;
       a.style.boxShadow = tilesOpen || r === rows - 1 ? "none" : "0 8px 14px rgba(27,27,31,.12)";
-    }
+      if (a.sliding) a.sliding.cancel();
+      const dy = before ? before[i] - a.getBoundingClientRect().top : 0;
+      if (!dy || still) return;
+      a.sliding = a.animate([{ translate: `0 ${dy}px` }, { translate: "0 0" }], {
+        duration: 600,
+        delay: (tilesOpen ? r : rows - 1 - r) * 35,
+        easing: "cubic-bezier(.3,1.25,.5,1)",
+        fill: "backwards",
+      });
+    });
     if (done) done();
   }
 
