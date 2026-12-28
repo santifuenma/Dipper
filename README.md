@@ -61,7 +61,7 @@ tarjeta y por categoría.
 | **Nuevo gasto** | Gastos y devoluciones a mano (efectivo, Bizum, recibos). Reconoce tus comercios al escribir, propone la categoría y recuerda la última tarjeta. |
 | **Gastos fijos** | Alquiler, recibos o suscripciones: se apuntan solos cada mes en su día. |
 | **Presupuesto** | Total mensual y reparto por categoría, distinto cada mes si se quiere. Si una categoría se pasa, Dipper recorta el resto del mes y lo avisa en el Inicio y en la notificación. |
-| **Comparar** | Barras redondas con lo gastado y el presupuesto de cada mes, y las diferencias por categoría con el anterior. |
+| **Comparar** | Una barra redonda por mes con su media; la elegida se abre por categorías y enseña qué ha subido y qué ha bajado. |
 | **Tarjetas y categorías** | Crear, editar y borrar. En las listas de Ajustes, deslizar una fila a la izquierda muestra Editar y Borrar. Seis categorías de partida, todas editables. |
 | **Comercios recordados** | Ver qué comercios se colocan solos, cambiarles la categoría u olvidarlos. |
 | **Conexión con Apple Pay** | Dice si el atajo funciona, cuándo llegó el último pago y qué paso falla. El enlace personal se puede cambiar. |

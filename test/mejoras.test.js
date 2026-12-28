@@ -308,6 +308,7 @@ it("comparar meses: seis como mínimo, cada uno con su presupuesto y frente al a
   await a.call("/budget", { month: new Date(dia1(-1)).toISOString().slice(0, 7), only: true, monthlyBudgetCents: 90000, categories: [] });
   const { data } = await a.call("/compare");
   expect(data.months).toHaveLength(6);
+  expect(data.averageCents).toBe(3500); // de los dos meses cerrados con pagos
   const [dos, uno, ahora] = data.months.slice(-3);
   expect(ahora).toMatchObject({ month: hoy, totalCents: 0, budgetCents: 150000, previous: { totalCents: 5000, sameDay: true } });
   expect(uno).toMatchObject({ totalCents: 5000, budgetCents: 90000, previous: { totalCents: 2000, sameDay: false } });

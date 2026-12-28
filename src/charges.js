@@ -191,8 +191,11 @@ async function compare(env, user) {
   const keys = [...months.keys()];
   const first = keys.findIndex((k) => months.get(k).all.any);
   const from = Math.max(1, Math.min(first < 0 ? 12 : first, 7)); // al menos seis meses, aunque los primeros estén vacíos
+  // La media, solo de meses ya cerrados y con pagos: el que está en marcha la bajaría.
+  const closed = [...months].slice(0, -1).map(([, t]) => t.all).filter((t) => t.any);
   return json({
     current,
+    averageCents: closed.length ? Math.round(closed.reduce((a, t) => a + t.total, 0) / closed.length) : null,
     categories: catsRes.results.map(({ id, name, icon, color }) => ({ id, name, icon, color })),
     months: keys.slice(from).map((k) => {
       const mine = months.get(k).all;

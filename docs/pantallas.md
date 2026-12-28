@@ -249,10 +249,13 @@ Movimientos y Presupuesto.
 ## Comparar
 
 - **Barra**: volver, "Comparar".
-- **Caja**: mes elegido, su total y la diferencia con el anterior (el mes en marcha, hasta el mismo día). Una barra
-  redonda por mes (de 6 a 12, se desliza), llena hasta lo gastado, con la cifra encima y una raya en su presupuesto.
-  La elegida es lima; las demás, lila. Debajo, "Presupuesto: 1.500 € · sobraron 850 €".
-- **Por categoría**: gasto del mes (barra de su color) y del anterior (gris) y la diferencia; tocar una abre sus movimientos de ese mes.
+- **Cabecera**: mes elegido, su total "de" su presupuesto y una pastilla con la diferencia: lima "↓ 30 € menos que en
+  nov a estas alturas" o melocotón "↑ 290 € más que en sep".
+- **Gráfica**: una barra redonda por mes (6 a la vista, hasta 12 deslizando), con su cifra encima; más alta, más gasto.
+  Lila; melocotón si ese mes se pasó del presupuesto. La elegida se abre en los colores de sus categorías. La raya
+  discontinua es la media de los meses cerrados. Un mes sin pagos es un hueco punteado.
+- **En qué se fue**: cada categoría con lo gastado, lo de antes y una pastilla ↑ melocotón o ↓ lima; tocarla abre sus
+  movimientos de ese mes.
 - **Datos**: `GET /api/compare`. El Historial se abre ahora desde Movimientos (reloj junto al buscador).
 
 ## Ajustes
