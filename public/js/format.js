@@ -12,8 +12,18 @@ export function euros(cents) {
   return (cents < 0 ? "−" : "") + thousands(Math.floor(abs / 100)) + "," + String(abs % 100).padStart(2, "0") + " €";
 }
 
-// 128450 -> "1.285" (euros redondeados, como en el diseño)
-export const eurosInt = (cents) => (cents < 0 ? "−" : "") + thousands(Math.round(Math.abs(cents) / 100));
+// 128450 -> "1.285" (euros redondeados, como en el diseño). Por debajo de 10 €, con sus céntimos: 50 -> "0,50".
+export const eurosInt = (cents) => {
+  const abs = Math.abs(Math.round(cents));
+  const small = abs < 1000 && abs % 100;
+  return (cents < 0 ? "−" : "") + (small ? (abs / 100).toFixed(2).replace(".", ",") : thousands(Math.round(abs / 100)));
+};
+
+// Lo que se va escribiendo en el teclado, con punto de miles: "1234,5" -> "1.234,5"
+export const typedAmount = (text) => {
+  const [int, dec] = text.replace("-", "").split(",");
+  return (text.startsWith("-") ? "−" : "") + thousands(int) + (dec === undefined ? "" : "," + dec);
+};
 
 // Lo que queda, restado de las cifras redondeadas que se ven: así gastado + queda siempre suma el presupuesto.
 export const leftShown = (budgetCents, spentCents) => (Math.round(budgetCents / 100) - Math.round(spentCents / 100)) * 100;

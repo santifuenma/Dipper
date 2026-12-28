@@ -111,7 +111,7 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 .tab-mas { flex: none; width: 52px; height: 52px; margin: 0 4px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--line); background: #CDF56B; display: flex; align-items: center; justify-content: center; }
 @media (max-height: 720px) { .tabs { padding-top: 6px; } .tabs > div { height: 58px; } .tab-mas { width: 46px; height: 46px; } }
 /* Dos opciones en una pastilla (Mes / Todos) */
-.par { flex: none; display: flex; height: 40px; box-sizing: border-box; padding: 3px; border: 1.5px solid var(--line); border-radius: 99px; background: var(--surface); }
+.par { flex: none; display: flex; height: 44px; box-sizing: border-box; padding: 3px; border: 1.5px solid var(--line); border-radius: 99px; background: var(--surface); }
 .par > button { position: relative; border: 0; padding: 0 13px; border-radius: 99px; background: transparent; font-size: 14px; font-weight: 700; color: var(--muted); cursor: pointer; }
 .par > button::after { content: ""; position: absolute; inset: -6px 0; }
 .par > button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
@@ -123,7 +123,7 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 .field input:focus { outline: none; }
 .field:focus-within { outline: 2px solid var(--ink); outline-offset: 1px; }
 .campo-importe { min-height: 40px; }
-.field .toggle { flex: none; height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
+.field .toggle { flex: none; height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
 
 /* Botones */
 /* Todos los botones anchos miden y pesan lo mismo; solo cambia el color */
@@ -174,6 +174,10 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 /* Sombra que oscurece la pantalla de debajo en las transiciones (nav.js) */
 .shade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 
+/* Franja "Pago borrado · Deshacer" (undoBar): fuera de las pantallas, para verse al pasar de una a otra */
+.deshacer { position: fixed; z-index: 30; left: max(20px, calc(50vw - 220px)); right: max(20px, calc(50vw - 220px)); height: 52px; box-sizing: border-box; padding: 0 8px 0 18px; border-radius: 99px; background: var(--ink); color: var(--on-ink); display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; animation: stick .3s ease-out both; }
+.deshacer button { flex: none; height: 44px; padding: 0 12px; border: 0; background: transparent; color: inherit; font-size: 15px; font-weight: 800; text-decoration: underline; cursor: pointer; }
+
 /* Hoja que sube desde abajo (pregunta de Face ID) */
 .sheet-bg { position: absolute; inset: 0; z-index: 20; background: rgba(27, 27, 31, .35); display: flex; align-items: flex-end; animation: fadein .3s ease both; }
 /* Hoja flotante: misma separación a los lados y abajo, esquinas concéntricas con las de la pantalla del iPhone */
@@ -193,6 +197,7 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 /* Nuevo gasto: cursor del importe y "plop" al guardar */
 .caret { display: inline-block; width: 4px; height: min(60px, 7dvh); margin-left: 4px; border-radius: 2px; background: var(--ink); align-self: center; animation: blink 1.1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
+.importe { font-size: min(72px, 8.6dvh); font-weight: 800; line-height: 1; letter-spacing: -3px; }
 .plop { animation: plop .7s cubic-bezier(.3, 1.6, .5, 1) both; }
 @keyframes plop { from { transform: scale(.4); opacity: 0; } }
 
@@ -203,7 +208,7 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 @keyframes stick { from { transform: scale(.9) translateY(-10px); opacity: .3; } }
 
 /* Chips y tarjetas comunes */
-.chip { flex: none; height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 99px; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; background: var(--surface); border: 1.5px solid var(--line); transition: background .2s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+.chip { flex: none; height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 99px; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; background: var(--surface); border: 1.5px solid var(--line); transition: background .2s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
 .chip.sug { border: 1.5px dashed var(--line-dash); }
 .chip.on { border: 1.5px solid var(--ink); }
 /* Fichas de categoría: rejilla de dos columnas iguales, sin huecos sueltos */
@@ -212,7 +217,6 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 .chips-fill > .chip > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 @media (max-width: 390px) { .chips-fill > .chip { gap: 6px; padding: 0 8px; } }
-@media (max-height: 720px) { .chips-fill > .chip { height: 40px; } }
 
 /* Filas agrupadas en una sola caja, con separador (Ajustes, detalles de un pago) */
 .grupo { flex: none; overflow: hidden; }
@@ -236,6 +240,7 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 /* Lo que se ve pequeño se toca grande: 8 px más de zona por cada lado, sin cambiar el dibujo */
 .round-btn.sm, .link-u, .hit { position: relative; }
 .round-btn.sm::after, .link-u::after, .hit::after { content: ""; position: absolute; inset: -8px; }
+.link-u::after { inset: -10px -8px; }
 .hit::after { inset: -12px 0; }
 
 /* Elegir icono o color: círculo de 44; el elegido, con anillo */
@@ -243,18 +248,16 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 .casilla { appearance: none; -webkit-appearance: none; flex: none; width: 24px; height: 24px; margin: 0; box-sizing: border-box; border: 1.5px solid var(--line-dash); border-radius: 8px; background: var(--surface) center/16px no-repeat; }
 .casilla:checked { border-color: #1B1B1F; background-color: #CDF56B; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231B1B1F' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
 input[type="search"]::-webkit-search-cancel-button { display: none; }
-/* Categorías apiladas: la ficha de encima tapa la etiqueta de arriba, así que lo pasado se enseña junto al importe */
-.tile-mini { display: none; flex: none; align-self: center; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 99px; background: var(--ink); color: #FFC2A1; }
+/* "551 € de más": con palabras y en oscuro, para que se entienda sin depender del color */
+.de-mas { flex: none; align-self: center; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 99px; background: var(--ink); color: #FFC2A1; }
 /* Alto del Inicio: en móviles bajos el abanico cede sitio para que se vean todas las categorías */
 :root { --inicio-hueco: 8px; }
 .abanico { height: min(120px, 14dvh); }
 .tarjeta-chip { display: block; }
 @media (max-height: 720px) { :root { --inicio-hueco: 2px; } .abanico { height: 76px; } .abanico > [data-card] { padding: 9px 14px !important; } .tarjeta-chip { display: none; } }
-.tapada .tile-mini { display: block; }
 [data-tiles] [data-top] { transition: opacity .3s; }
 .tapada [data-top] { opacity: 0; } /* el icono asomaría cortado */
 [data-compare] + svg { flex: none; }
-.tapada.pasada [data-of], .tapada.pasada [data-over] { display: none; }
 .pick { flex: none; width: 44px; height: 44px; box-sizing: border-box; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: box-shadow .2s; }
 .pick[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bajo, var(--bg)), 0 0 0 4px var(--marca, var(--ink)); }
 .sheet .pick { --bajo: var(--surface); }
@@ -277,19 +280,25 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
-/* Nuevo gasto en móviles bajos (iPhone SE): comercio y concepto en una fila y menos rótulos, para que las teclas sigan siendo cómodas */
-.nuevo { gap: 12px; }
-.campos { flex: none; border-radius: 20px; }
+/* Nuevo gasto: todo a la vista y teclas de 44 px como poco. En iPhone SE y mini, menos rótulos y las opciones tras las fechas */
+.nuevo { gap: 10px; }
+.nuevo [data-keys] { gap: 6px !important; }
+.nuevo [data-cards] > button { height: 48px !important; }
+.campos { flex: none; display: flex; border-radius: 20px; }
+.campos > * { flex: 1; min-width: 0; }
 .campos > div:first-child > label, .campos > label { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; box-sizing: border-box; }
-.campos > label { border-top: 1.5px solid var(--line-soft); }
-@media (max-height: 720px) {
+.campos > label { border-left: 1.5px solid var(--line-soft); }
+.campos > [hidden] { display: none; }
+.mas-concepto { flex: none; height: 46px; padding: 0 16px 0 8px; border: 0; background: transparent; color: var(--muted); font-size: 14px; font-weight: 700; cursor: pointer; }
+/* Dos filas de categorías de 44 px que se deslizan juntas */
+.dos-filas { overflow-x: auto; overscroll-behavior-x: contain; margin: 0 -20px; padding: 2px 20px; }
+.dos-filas > div { display: flex; gap: 8px; width: max-content; }
+.dos-filas > div + div { margin-top: 8px; }
+@media (max-height: 720px), (max-width: 380px) {
   .nuevo { gap: 6px; }
-  .nuevo .chip.hit { height: 36px; }
-  .campos { display: flex; }
-  .campos > * { flex: 1; }
-  .campos > div:first-child > label, .campos > label { padding: 0 12px; gap: 8px; }
-  .campos > label { border-top: 0; border-left: 1.5px solid var(--line-soft); }
-  .solo-alto { display: none; }
+  .nuevo [data-head], .solo-alto { display: none !important; }
+}
+@media (max-height: 720px) {
   /* Pago: los bloques se juntan para que Guardar quepa sin deslizar */
   .pago { padding: 4px 0 0 !important; }
   .pago > div:not(:first-child) { margin-top: 8px !important; }

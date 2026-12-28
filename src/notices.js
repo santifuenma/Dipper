@@ -5,6 +5,8 @@
 import { eurosInt, leftShown, monthLabel } from "../public/js/format.js";
 import { applyBudgets, budgetsStmt } from "./budget.js";
 import { applyFixed, dueStmt } from "./fixed.js";
+import { categoriesStmt } from "./categories.js";
+import { purgeDeletedStmt } from "./charges.js";
 import { connection } from "./payments.js";
 import { notifyUser } from "./push.js";
 import { dateKey, monthKey } from "./util.js";
@@ -53,18 +55,19 @@ export async function weekNotice(env, userId, now) {
   const due = (await dueStmt(env, userId).all()).results;
   if (due.length) await applyFixed(env, userId, due); // para que lo que queda del mes sea verdad
   const month = monthKey(now);
-  const [rowsRes, budgetsRes, userRes] = await env.DB.batch([
+  const [rowsRes, budgetsRes, userRes, catsRes] = await env.DB.batch([
     env.DB.prepare(
       "SELECT occurred_at AS at, amount_cents AS cents, COALESCE(ingest_key LIKE 'fijo:%', 0) AS fixed FROM charges WHERE user_id = ? AND occurred_at >= ? AND occurred_at < ?"
     ).bind(userId, now - 33 * DAY, now + 33 * DAY),
     budgetsStmt(env, userId, month),
     env.DB.prepare("SELECT monthly_budget_cents AS b FROM users WHERE id = ?").bind(userId),
+    categoriesStmt(env, userId),
   ]);
   const rows = rowsRes.results;
   const w = weekTotals(rows, dateKey(now));
   if (w.cents <= 0) return null; // una semana sin gastos no tiene nada que contar
   const spent = rows.filter((r) => monthKey(r.at) === month).reduce((a, r) => a + r.cents, 0);
-  const { monthly } = applyBudgets(budgetsRes.results, [], userRes.results[0].b);
+  const { monthly } = applyBudgets(budgetsRes.results, catsRes.results, userRes.results[0].b);
   return { kind: "semana", ref: w.start, ...weekText(w, leftShown(monthly, spent), month) };
 }
 
@@ -107,6 +110,7 @@ async function noticeFor(env, u, now) {
 }
 
 export async function runNotices(env, now = Date.now()) {
+  await purgeDeletedStmt(env, now).run(); // pagos borrados hace más de 30 días
   // La tarea va en hora universal y se lanza dos veces: solo vale la que cae a las 10 en Madrid, sea verano o invierno.
   if (Number(hourFmt.format(now)) !== HOUR) return;
   const { results } = await env.DB.prepare("SELECT id, weekly_off FROM users WHERE id IN (SELECT user_id FROM push_subscriptions)").all();

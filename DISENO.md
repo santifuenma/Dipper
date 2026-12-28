@@ -68,8 +68,8 @@ dentro de las tarjetas (chip, círculos) usan `currentColor`. Las tarjetas negra
 - **Variantes del redondo**: `.dash` (borde punteado) para Ajustes y papelera; `.danger` (relleno
   `--danger`) cuando la papelera espera el segundo toque, que mantiene el punteado en rojo claro (`#E8928C`).
 - **Zona de toque**: lo que se dibuja más pequeño (redondo de 30, `.link-u`, importes y enlaces con `.hit`) se toca
-  unos 8–11 px más allá por cada lado. Nada tocable baja de unos 40 px de alto real.
-- **Excepción**: los botones − / + del Presupuesto (48 y 40 px, fondo `--bg`) son un contador, no acciones.
+  unos 8–14 px más allá por cada lado. **Nada tocable baja de 44 px de alto real**, tampoco en un iPhone SE.
+- **Excepción**: los botones − / + del Presupuesto (48 y 44 px, fondo `--bg`) son un contador, no acciones.
 
 ## Iconos
 
@@ -106,6 +106,8 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
 
 ## Espacios y posiciones
 
+- **Margen lateral único: 20 px**, también para títulos, etiquetas y rótulos (sin sangrías sueltas de 4).
+- El campo en el que se escribe queda siempre 16 px por encima del teclado (`teclado.js`).
 - Escala: 8 entre piezas de un grupo · 12 entre cajas seguidas · 16 entre bloques de un formulario · 24 antes de un
   título de sección. En móviles de menos de 720 de alto, 8 en lugar de 12–16.
 - **Secciones** (Inicio, Historial, Comparar, Presupuesto): barra con nombres abajo; título o ‹ mes › arriba a la **izquierda**;
@@ -129,6 +131,11 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
   borrar…"); segundo toque → borra.
 - **Listas** (Ajustes › Tarjetas y Categorías): tocar una fila la abre; deslizarla a la izquierda deja ver
   Editar y Borrar (botones redondos de 44). Las filas que llevan a otra pantalla terminan en `ICON.chevron`.
+- **Deshacer**: borrar un pago deja 6 s la franja oscura "Pago borrado · Deshacer", 12 px por encima de la barra. Ninguna hoja
+  sale sola mientras se ve.
+- **Importes**: siempre "lo que queda" antes que lo gastado, y lo que sobra con palabras ("551 € de más", nunca "+551 €"). En
+  redondo salvo por debajo de 10 € ("0,50 €"); al confirmar, siempre con dos decimales ("12,50 €").
+- **Pasarse del reparto** va en melocotón (`#FFC2A1`), nunca en tomate, y con un botón que lo arregla.
 - **Añadir**: recuadro con borde punteado y `ICON.plus` + texto ("Añadir tarjeta").
 - **Crear sin salir**: donde se elige categoría, la última ficha es **+ Nueva** (punteada) y abre una hoja.
 - **Hojas**: 8 px de margen a los lados y abajo. Se cierran tocando fuera y al cambiar de pantalla.

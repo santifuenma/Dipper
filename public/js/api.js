@@ -9,20 +9,35 @@ const inflight = new Map(); // ruta -> promesa
 const warm = new Set(); // rutas que se piden de nuevo tras cada cambio (la del Inicio)
 let gen = 0; // sube con cada cambio: una respuesta anterior al cambio no se guarda
 
-const COLD_KEY = "dipper_cold";
-// Del arranque en frío (la app estaba cerrada) solo se guarda el Inicio, para pintarlo antes de que responda el servidor.
-const COLD_OK = /^\/month$/;
-let coldUsed = false;
+// Lo que se guarda en el móvil: Inicio (se pinta antes de que responda el servidor) y lo que necesita Nuevo gasto. Con eso
+// se puede abrir la app y apuntar un gasto sin conexión.
+const COLD = { "/month": "dipper_cold", "/charges/new": "dipper_cold_nuevo" };
+const coldUsed = new Set();
+
+// Conexión: la dice la última petición, no el móvil (puede haber cobertura y no red). Avisa con "dipper:red".
+export const net = { offline: false, dataAt: null }; // dataAt: de cuándo son los datos guardados que se enseñan
+function setOffline(v) {
+  if (net.offline === v) return;
+  net.offline = v;
+  window.dispatchEvent(new Event("dipper:red"));
+}
+
+// Algo ha cambiado sin pasar por la pantalla abierta (un borrado deshecho, la cola enviada): que se vuelva a pedir.
+export const changed = () => window.dispatchEvent(new Event("dipper:cambio"));
 
 function fetchJson(path, body) {
   return fetch("/api" + path, {
     method: body === undefined ? "GET" : "POST",
     headers: body === undefined ? {} : { "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
+    // Un gasto nuevo no se queda esperando con mala cobertura: a los 10 s se guarda en el móvil (ver cola.js).
+    signal: path === "/charges" && AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined,
   }).catch(() => {
     // Sin red, el navegador da un error técnico en inglés.
-    throw new Error("No hay conexión. Inténtalo de nuevo.");
+    setOffline(true);
+    throw Object.assign(new Error("No hay conexión. Inténtalo de nuevo."), { offline: true });
   }).then(async (res) => {
+    setOffline(false);
     let data = {};
     try {
       data = await res.json();
@@ -45,6 +60,14 @@ function get(path) {
         if (g === gen) store(path, data);
         return data;
       })
+      .catch((err) => {
+        // Sin conexión, lo último guardado en el móvil (si lo hay).
+        const saved = err.offline && stored(path);
+        if (!saved) throw err;
+        net.dataAt = saved.at || null;
+        mem.set(path, saved.data);
+        return saved.data;
+      })
       .finally(() => {
         if (inflight.get(path) === p) inflight.delete(path);
       });
@@ -55,29 +78,35 @@ function get(path) {
 
 function store(path, data) {
   mem.set(path, data);
-  if (COLD_OK.test(path)) {
+  if (COLD[path]) {
     try {
-      localStorage.setItem(COLD_KEY, JSON.stringify({ path, data }));
+      localStorage.setItem(COLD[path], JSON.stringify({ path, data, at: Date.now() }));
     } catch {}
   }
 }
 
-function cold(path) {
-  if (coldUsed) return null;
-  coldUsed = true;
+function stored(path) {
+  if (!COLD[path]) return null;
   try {
-    const c = JSON.parse(localStorage.getItem(COLD_KEY) || "null");
-    return c && c.path === path ? c.data : null;
+    const c = JSON.parse(localStorage.getItem(COLD[path]) || "null");
+    return c && c.path === path ? c : null;
   } catch {
     return null;
   }
+}
+
+function cold(path) {
+  if (coldUsed.has(path)) return null;
+  coldUsed.add(path);
+  const c = stored(path);
+  return c ? c.data : null;
 }
 
 function invalidate() {
   gen++;
   mem.clear();
   inflight.clear();
-  coldUsed = true;
+  for (const path of Object.keys(COLD)) coldUsed.add(path);
   for (const path of warm) get(path).catch(() => {});
 }
 
@@ -105,7 +134,7 @@ export function swr(path, cb) {
     });
 }
 
-// Al volver a la app desde otra (p. ej. tras pagar), repite fn mientras la pantalla siga abierta.
+// Al volver a la app desde otra (p. ej. tras pagar) o si algo cambia por detrás (changed), repite fn mientras la pantalla siga abierta.
 export function onReturn(el, fn) {
   const check = () => {
     if (document.visibilityState !== "visible") return;
@@ -113,6 +142,8 @@ export function onReturn(el, fn) {
     else document.removeEventListener("visibilitychange", check);
   };
   document.addEventListener("visibilitychange", check);
+  const again = () => (el.isConnected ? fn() : window.removeEventListener("dipper:cambio", again));
+  window.addEventListener("dipper:cambio", again);
 }
 
 // Una sola respuesta (sin repintar después): la que ya se precargó o, si no, la que llegue. Para pantallas con
@@ -138,6 +169,6 @@ export function forgetData() {
   inflight.clear();
   warm.clear();
   try {
-    localStorage.removeItem(COLD_KEY);
+    for (const key of Object.values(COLD)) localStorage.removeItem(key);
   } catch {}
 }

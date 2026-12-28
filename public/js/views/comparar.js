@@ -20,10 +20,10 @@ export function renderComparar() {
   const el = html(`
     <div class="screen seccion">
       <div class="topbar fija">
-        <span class="title" style="padding-left:4px">Comparar</span>
+        <span class="title">Comparar</span>
       </div>
       <div data-box hidden style="flex:none;padding:8px 0 12px">
-        <div style="padding:0 4px">
+        <div>
           <div data-month style="font-size:15px;font-weight:600;color:var(--muted)"></div>
           <div style="display:flex;align-items:baseline;gap:6px;margin-top:2px"><span data-total style="font-size:64px;font-weight:800;line-height:.95;letter-spacing:-2.5px"></span><span style="font-size:30px;font-weight:700">€</span><span data-of style="font-size:15px;font-weight:600;color:var(--muted);white-space:nowrap"></span></div>
           <div style="display:flex;align-items:center;min-height:34px;margin-top:8px"><span data-diff class="pill papel" style="color:var(--ink);white-space:nowrap"></span></div>
@@ -35,12 +35,12 @@ export function renderComparar() {
             <div data-avg aria-hidden="true" style="position:absolute;left:0;right:0;border-top:2px dashed var(--ink);pointer-events:none"></div>
           </div>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 4px 0;font-size:13px;font-weight:600;color:var(--muted)">
+        <div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;font-size:13px;font-weight:600;color:var(--muted)">
           <span data-avg-key style="display:flex;align-items:center;gap:7px"><span aria-hidden="true" style="width:18px;border-top:2px dashed var(--ink)"></span><span data-avg-text></span></span>
           <span data-over-key style="display:flex;align-items:center;gap:7px"><span aria-hidden="true" class="papel" style="width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:1px solid var(--line);background:${UP}"></span>Te pasaste del presupuesto</span>
         </div>
 
-        <div style="margin:24px 4px 8px;display:flex;align-items:baseline;justify-content:space-between;gap:12px">
+        <div style="margin:24px 0 8px;display:flex;align-items:baseline;justify-content:space-between;gap:12px">
           <span style="font-size:17px;font-weight:800">En qué se fue</span>
           <span data-before style="font-size:13px;font-weight:600;color:var(--muted)"></span>
         </div>

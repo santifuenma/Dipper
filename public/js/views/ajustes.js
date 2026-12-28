@@ -206,7 +206,7 @@ export function renderAjustes() {
   look.addEventListener("click", () => lookSheet(drawLook));
   // Filas por grupos, con su título.
   const group = (title, ...items) => {
-    const l = html(`<div class="label" style="margin:20px 4px 8px"></div>`);
+    const l = html(`<div class="label" style="margin:20px 0 8px"></div>`);
     l.textContent = title;
     const box = html(`<div class="card-box grupo"></div>`);
     box.append(...items.filter(Boolean));

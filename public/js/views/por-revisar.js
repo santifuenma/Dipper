@@ -3,7 +3,7 @@ import { api, onReturn } from "../api.js";
 import { go } from "../app.js";
 import { html, ICON, iconSize } from "../dom.js";
 import { euros, when } from "../format.js";
-import { cardChips, categoryChip, dots, merchantEditor, newCategoryChip, penButton, rawLine, switchRow } from "../components.js";
+import { cardChips, categoryChip, deleteCharge, dots, merchantEditor, newCategoryChip, penButton, rawLine, switchRow } from "../components.js";
 
 
 export function renderPorRevisar() {
@@ -210,7 +210,7 @@ export function renderPorRevisar() {
       }
       error.textContent = "";
       try {
-        await api(`/charges/${it.id}/delete`, {});
+        await deleteCharge(it.id);
         items = items.filter((x) => x !== it);
         state.delete(it.id);
       } catch (err) {

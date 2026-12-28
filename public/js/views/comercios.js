@@ -12,7 +12,7 @@ export function renderComercios() {
         <span class="title">Comercios recordados</span>
         <span style="width:44px"></span>
       </div>
-      <div data-intro hidden style="flex:none;margin:8px 4px 0;font-size:15px;font-weight:500;line-height:1.35;color:var(--muted)">Sus pagos van solos a su categoría. Toca uno para cambiarla o deslízalo para olvidarlo.</div>
+      <div data-intro hidden style="flex:none;margin:8px 0 0;font-size:15px;font-weight:500;line-height:1.35;color:var(--muted)">Sus pagos van solos a su categoría. Toca uno para cambiarla o deslízalo para olvidarlo.</div>
       <div data-list class="noscroll" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:12px -20px 0;padding:0 20px 4px;display:flex;flex-direction:column;gap:8px"></div>
       <div class="error" role="alert"></div>
     </div>

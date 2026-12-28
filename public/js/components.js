@@ -1,7 +1,7 @@
 // Piezas compartidas entre Inicio, Tarjeta, Categoría y Movimientos.
-import { api, prefetch } from "./api.js";
+import { api, changed, prefetch } from "./api.js";
 import { busy, html, ICON, iconSize } from "./dom.js";
-import { dayKey, dayTitle, euros, eurosInt, leftShown, monthLabel, paidOn, timeOf } from "./format.js";
+import { dayKey, dayTitle, euros, eurosInt, leftShown, monthLabel, paidOn, timeOf, typedAmount } from "./format.js";
 import { cardBorder, cardFg, CATEGORY_COLORS, CATEGORY_ICONS, categoryIcon } from "./icons.js";
 
 // Agrupa pagos (ya ordenados del más reciente al más antiguo) por día.
@@ -73,7 +73,7 @@ export function movementGroups(charges, { cats, cards, mode = "category" }) {
   for (const g of groupByDay(charges, history ? "createdAt" : "occurredAt")) {
     const group = html(`
       <div style="margin-top:10px">
-        <div data-label class="label" style="margin:0 0 6px 4px"></div>
+        <div data-label class="label" style="margin:0 0 6px"></div>
         <div data-rows style="border:1.5px solid var(--line);border-radius:20px;background:var(--surface);overflow:hidden"></div>
       </div>
     `);
@@ -89,7 +89,10 @@ export function movementGroups(charges, { cats, cards, mode = "category" }) {
             <span data-merchant style="display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
             <span data-sub style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--muted)"></span>
           </span>
-          <span data-amount style="font-size:17px;font-weight:800;white-space:nowrap"></span>
+          <span style="flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px">
+            <span data-amount style="font-size:17px;font-weight:800;white-space:nowrap"></span>
+            <span data-twin hidden style="font-size:12px;font-weight:700;line-height:1;padding:3px 7px;border:1.5px dashed var(--line-dash);border-radius:99px">¿repetido?</span>
+          </span>
         </a>
       `);
       row.href = "#/pago?id=" + c.id;
@@ -138,6 +141,7 @@ export function movementGroups(charges, { cats, cards, mode = "category" }) {
         row.querySelector("[data-merchant]").after(note);
       }
       row.querySelector("[data-amount]").textContent = euros(c.amountCents);
+      row.querySelector("[data-twin]").hidden = !c.repeatedOf;
       rowsEl.append(row);
     });
     wrap.append(group);
@@ -230,6 +234,56 @@ export function rawLine(raw, amountRaw) {
   d.style.cssText = "margin-top:2px;font-size:12px;font-weight:600;color:var(--faint);overflow-wrap:anywhere";
   d.textContent = "Apple Pay: " + raw + (amountRaw ? " · " + amountRaw : "");
   return d;
+}
+
+// Franja "Pago borrado · Deshacer": 6 s, 12 px por encima de la barra de secciones (o del borde, donde no hay barra). Va fuera
+// de las pantallas para seguir a la vista al cambiar de una a otra.
+let undoing = null;
+export function undoBar(text, onUndo) {
+  if (undoing) undoing.remove();
+  const bar = html(`
+    <div class="deshacer" role="status">
+      <span data-t style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
+      <button type="button">Deshacer</button>
+    </div>
+  `);
+  undoing = bar;
+  bar.querySelector("[data-t]").textContent = text;
+  const place = () => {
+    const tabs = [...document.querySelectorAll("#app .tabs")].pop();
+    bar.style.bottom = tabs ? tabs.offsetHeight + 2 + "px" : "calc(max(16px, env(safe-area-inset-bottom)) + 68px)";
+  };
+  const close = () => {
+    clearTimeout(timer);
+    window.removeEventListener("hashchange", move);
+    if (undoing === bar) undoing = null;
+    bar.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" });
+    setTimeout(() => bar.remove(), 200);
+  };
+  const move = () => setTimeout(place, 0);
+  window.addEventListener("hashchange", move);
+  const timer = setTimeout(close, 6000);
+  bar.querySelector("button").addEventListener("click", async () => {
+    clearTimeout(timer);
+    try {
+      await onUndo();
+      close();
+    } catch (err) {
+      bar.querySelector("[data-t]").textContent = err.message;
+      setTimeout(close, 3000);
+    }
+  });
+  document.body.append(bar);
+  place();
+}
+
+// Borra un pago y deja deshacerlo (el servidor lo guarda 30 días).
+export async function deleteCharge(id) {
+  await api(`/charges/${id}/delete`, {});
+  setTimeout(() => undoBar("Pago borrado", async () => {
+    await api(`/charges/${id}/restore`, {});
+    changed();
+  }), 0);
 }
 
 // Cierra una hoja: baja por donde subió mientras se aclara el fondo.
@@ -669,7 +723,7 @@ export function bigAmount(label = "importe", extra = null) {
         <div data-label style="font-size:14px;font-weight:600;color:var(--muted)"></div>
       </div>
       <div style="display:flex;align-items:baseline;gap:6px">
-        <span data-amount style="font-size:min(72px,8.6dvh);font-weight:800;line-height:1;letter-spacing:-3px"></span>
+        <span data-amount class="importe"></span>
         <span class="caret" aria-hidden="true"></span>
         <span style="font-size:34px;font-weight:700">€</span>
       </div>
@@ -679,7 +733,8 @@ export function bigAmount(label = "importe", extra = null) {
   if (extra) el.querySelector("[data-head]").append(extra);
   const amount = el.querySelector("[data-amount]");
   el.show = (value, ghost = value === "") => {
-    amount.textContent = value === "" ? "0" : value;
+    amount.textContent = value === "" ? "0" : typedAmount(value);
+    amount.style.fontSize = amount.textContent.length > 8 ? "min(54px, 6.5dvh)" : ""; // "123.456,78" también cabe
     amount.style.color = ghost ? "var(--line-dash)" : "var(--ink)";
   };
   el.show("");
@@ -687,8 +742,8 @@ export function bigAmount(label = "importe", extra = null) {
 }
 
 // Teclado numérico de 3×4 (1–9, coma, 0, borrar). Sin decimales, el hueco de la coma queda vacío.
-// Guarda el texto escrito ("12,5"); onChange lo recibe en cada tecla. maxLength cuenta también la coma.
-export function keypad({ decimals = true, maxLength = 7, style = "", onChange }) {
+// Guarda el texto escrito ("12,5"); onChange lo recibe en cada tecla. maxLength: cifras antes de la coma.
+export function keypad({ decimals = true, maxLength = 6, style = "", onChange }) {
   const grid = html(
     `<div data-keys style="${style}display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:8px"></div>`
   );
@@ -706,7 +761,7 @@ export function keypad({ decimals = true, maxLength = 7, style = "", onChange })
       const i = a.indexOf(",");
       if (i >= 0 && a.length - i > 2) return;
       if (a === "0") a = k;
-      else if (a.length < maxLength) a += k;
+      else if (i >= 0 || a.length < maxLength) a += k;
     }
     set(a);
   }
@@ -875,7 +930,8 @@ export const ROUND = "flex:none;border-radius:50%;border:1.5px solid var(--line)
 
 // Hoja con el teclado de Nuevo gasto (sin decimales) para escribir un importe en euros al mes.
 // Empieza con lo que hay ahora (`now`) en gris: lo que se escriba sustituye al importe; si no se escribe nada, no cambia.
-export function askAmount(title, cat, done, now = null) {
+// label: qué es el importe. extra: algo más que elegir, bajo la cifra; entonces "Listo" avisa siempre, se escriba o no.
+export function askAmount(title, cat, done, now = null, { label = "al mes", extra = null } = {}) {
   const bg = html(`
     <div class="sheet-bg">
       <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="amount-title">
@@ -895,7 +951,7 @@ export function askAmount(title, cat, done, now = null) {
     ic.style.background = cat.color;
     ic.innerHTML = categoryIcon(cat.icon, 20);
   }
-  const amountEl = bigAmount("al mes");
+  const amountEl = bigAmount(label, extra);
   let typed = "";
   // Se parte de lo que hay ahora, en gris: la primera cifra lo sustituye.
   const showNow = () => amountEl.show(now ? String(Math.round(now / 100)) : "", true);
@@ -915,7 +971,7 @@ export function askAmount(title, cat, done, now = null) {
   );
   const close = () => closeSheet(bg);
   bg.querySelector("[data-ok]").addEventListener("click", () => {
-    if (typed !== "") done(Number(typed) * 100);
+    if (typed !== "" || extra) done(typed === "" ? now || 0 : Number(typed) * 100);
     close();
   });
   bg.addEventListener("click", (e) => {
@@ -924,20 +980,72 @@ export function askAmount(title, cat, done, now = null) {
   document.getElementById("app").append(bg);
 }
 
+// Día en que se cobra: una ficha con el selector del sistema encima (invisible), como las fechas.
+export function paydayChip(day, onChange) {
+  const el = html(`<label class="chip hit" style="display:flex;align-items:center;gap:6px;border-style:dashed;border-color:var(--line-dash)">${ICON.calendar}<span data-t></span><select aria-label="Día en que cobras" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;appearance:none;-webkit-appearance:none"></select></label>`);
+  const select = el.querySelector("select");
+  select.append(...[["", "Sin día fijo"], ...Array.from({ length: 30 }, (_, i) => [i + 1, "Día " + (i + 1)]), [31, "Último día del mes"]].map(([v, t]) => new Option(t, v)));
+  const draw = () => (el.querySelector("[data-t]").textContent = !day ? "¿Qué día cobras?" : day === 31 ? "Cobro a fin de mes" : "Cobro el día " + day);
+  select.value = day || "";
+  select.addEventListener("change", () => {
+    day = Number(select.value) || null;
+    draw();
+    onChange(day);
+  });
+  draw();
+  return el;
+}
+
+// Cómo cuadra el reparto, siempre con 44 px de alto (la caja no salta al tocar − y +). Con nómina, lo que no se reparte es Ahorro;
+// sin ella, "300 € sin asignar · Repartir". Si te pasas, "Te pasas 300 € · Ajustar". onFit(objetivo): cuadrarlo de un toque.
+export function balanceRow(onFit) {
+  const el = html(`<div style="display:flex;justify-content:center;height:44px"></div>`);
+  el.draw = ({ assigned, monthly, income }) => {
+    const target = income || monthly;
+    const free = target - assigned;
+    if (income && free >= 0) {
+      const r = html(`<div style="flex:1;display:flex;align-items:center;gap:10px"><span class="ic-circle" style="width:36px;height:36px;background:#98EBC6">${categoryIcon("aho", 20)}</span><span style="flex:1;min-width:0"><span style="display:block;font-size:16px;font-weight:700;line-height:1.2">Ahorro</span><span style="display:block;font-size:13px;font-weight:500;color:var(--muted)">lo que no repartes</span></span><span data-a style="font-size:20px;font-weight:800;letter-spacing:-.3px"></span></div>`);
+      r.querySelector("[data-a]").textContent = eurosInt(free) + " €";
+      return el.replaceChildren(r);
+    }
+    if (!free) {
+      const p = html(`<span class="papel pill" style="align-self:center;font-size:15px;font-weight:800;background:#CDF56B">Todo asignado</span>`);
+      return el.replaceChildren(p);
+    }
+    const b = html(`<button type="button" data-press class="chip" style="height:44px;display:flex;align-items:center;gap:6px;font-size:15px;font-weight:800"><span data-t></span><span style="text-decoration:underline"></span></button>`);
+    b.classList.toggle("papel", free < 0);
+    if (free < 0) b.style.background = "#FFC2A1";
+    b.firstElementChild.textContent = free < 0 ? `Te pasas ${eurosInt(-free)} € ·` : `${eurosInt(free)} € sin asignar ·`;
+    b.lastElementChild.textContent = free < 0 ? "Ajustar" : "Repartir";
+    b.addEventListener("click", () => {
+      busy(b, true);
+      Promise.resolve(onFit(target)).finally(() => busy(b, false));
+    });
+    el.replaceChildren(b);
+  };
+  return el;
+}
+
+// Pide al servidor el reparto que cuadra con `target`. Devuelve un Map nuevo: id → céntimos.
+export async function fitBudget(cats, bud, target) {
+  const { categories } = await api("/budget/fit", { targetCents: target, categories: cats.map((c) => ({ id: c.id, budgetCents: bud.get(c.id) })) });
+  return new Map(categories.map((c) => [c.id, c.budgetCents]));
+}
+
 // Fila de una categoría con su importe del mes: −10 € / tocar para escribir / +10 €.
 // get(): importe actual en céntimos; set(c): lo guarda. spent (céntimos) añade "gastado X €" (Presupuesto);
 // sin spent la fila enseña solo el nombre (bienvenida). onChange avisa tras cada cambio.
 export function budgetRow(c, { get, set, spent = null, onChange }) {
   const r = html(`
-    <div class="card-box" style="padding:8px 8px 8px 10px;display:flex;align-items:center;gap:6px">
-      <span data-ic class="ic-circle" style="width:36px;height:36px"></span>
+    <div class="card-box" style="padding:6px 6px 6px 10px;display:flex;align-items:center;gap:5px">
+      <span data-ic class="ic-circle" style="width:36px;height:36px;margin-right:3px"></span>
       <span style="flex:1;min-width:0">
         <span data-name style="display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
         <span data-spent style="display:block;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
       </span>
-      <button type="button" data-down class="round-btn" style="${ROUND};width:40px;height:40px">${iconSize(ICON.minus, 18)}</button>
+      <button type="button" data-down class="round-btn" style="${ROUND}">${iconSize(ICON.minus, 18)}</button>
       <span data-amount data-press class="hit" role="button" tabindex="0" style="flex:none;min-width:52px;text-align:center;white-space:nowrap;font-size:18px;font-weight:800;cursor:pointer"></span>
-      <button type="button" data-up class="round-btn" style="${ROUND};width:40px;height:40px">${iconSize(ICON.plus, 18)}</button>
+      <button type="button" data-up class="round-btn" style="${ROUND}">${iconSize(ICON.plus, 18)}</button>
     </div>
   `);
   const ic = r.querySelector("[data-ic]");
@@ -986,7 +1094,7 @@ export function guidedTour(steps, onDone) {
           <span data-dots style="display:flex;gap:6px"></span>
           <span style="display:flex;align-items:center;gap:12px">
             <button type="button" data-skip class="link-u" style="font-size:14px">Saltar</button>
-            <button type="button" data-next data-press class="papel" style="height:40px;padding:0 18px;border:1.5px solid var(--line);border-radius:99px;background:#CDF56B;font-size:15px;font-weight:800;color:var(--ink);cursor:pointer"></button>
+            <button type="button" data-next data-press class="papel" style="height:44px;padding:0 18px;border:1.5px solid var(--line);border-radius:99px;background:#CDF56B;font-size:15px;font-weight:800;color:var(--ink);cursor:pointer"></button>
           </span>
         </div>
       </div>

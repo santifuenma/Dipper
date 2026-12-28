@@ -1,10 +1,14 @@
 // Presupuesto: total del mes y reparto por categoría. Cada mes puede tener el suyo (only) o valer también para los
 // siguientes. Un mes sin tocar copia el último anterior; los pasados conservan el que tenían.
-import { json, monthKey, readJson, shiftMonth } from "./util.js";
+// Con nómina, el total para gastar no se escribe: es lo repartido entre las categorías, y el resto va a ahorro.
+import { dateKey, json, monthKey, readJson, shiftMonth } from "./util.js";
 
 const MAX = 100000000; // 1.000.000 €
 const TOTAL = 0; // category_id del total del mes
+const INCOME = -1; // category_id de la nómina (0 = sin nómina)
 const BASE = "0000-00"; // lo que valía antes del primer cambio
+
+const sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
 
 // Lo guardado hasta ese mes, en orden: la última fila de cada categoría es la que vale.
 export const budgetsStmt = (env, userId, month) =>
@@ -13,15 +17,55 @@ export const budgetsStmt = (env, userId, month) =>
 // Pone a cada categoría (y al total) el presupuesto de ese mes; sin nada guardado, el de la propia categoría.
 export function applyBudgets(rows, categories, monthly) {
   const saved = new Map(rows.map((r) => [r.id, r.cents]));
+  const mine = categories.map((c) => ({ ...c, budgetCents: saved.get(c.id) ?? c.budgetCents }));
+  const income = saved.get(INCOME) || 0;
+  const assigned = sum(mine, (c) => c.budgetCents);
   return {
-    monthly: saved.get(TOTAL) ?? monthly,
-    categories: categories.map((c) => ({ ...c, budgetCents: saved.get(c.id) ?? c.budgetCents })),
+    monthly: income ? assigned : (saved.get(TOTAL) ?? monthly),
+    incomeCents: income || null,
+    // Negativo: se ha repartido más de lo que se cobra.
+    savingsCents: income ? income - assigned : null,
+    categories: mine,
   };
 }
 
+// ¿Hoy se cobra? El 31 vale por el último día de los meses más cortos.
+export function isPayday(payday, now = Date.now()) {
+  if (!payday) return false;
+  const [y, m, d] = dateKey(now).split("-").map(Number);
+  return d === Math.min(payday, new Date(Date.UTC(y, m, 0)).getUTCDate());
+}
+
+// Lleva el reparto a un total, en proporción a lo que tiene cada categoría y en euros enteros que suman justo.
+// Las que están a 0 siguen a 0; si todas lo están, a partes iguales.
+export function fitBudget(categories, targetCents) {
+  const target = Math.max(0, Math.floor(targetCents / 100));
+  const now = sum(categories, (c) => c.budgetCents);
+  const weight = (c) => (now ? c.budgetCents / now : 1 / categories.length);
+  const parts = categories.map((c) => ({ id: c.id, exact: target * weight(c), euros: Math.floor(target * weight(c) + 1e-6) }));
+  let loose = target - sum(parts, (p) => p.euros);
+  // Los euros sueltos del redondeo, a las que más decimales perdieron.
+  for (const p of [...parts].filter((x) => x.exact > 0).sort((a, b) => b.exact - b.euros - (a.exact - a.euros))) if (loose > 0) (p.euros++, loose--);
+  return parts.map((p) => ({ id: p.id, budgetCents: p.euros * 100 }));
+}
+
+async function fit(request) {
+  const { categories, targetCents } = await readJson(request);
+  const ok = (n) => Number.isFinite(n) && n >= 0 && n <= MAX;
+  if (!Array.isArray(categories) || !categories.length || categories.length > 200 || !ok(targetCents) || !categories.every((c) => c && Number.isInteger(c.id) && ok(c.budgetCents))) {
+    return json({ error: "Algún importe no es válido." }, 400);
+  }
+  return json({ categories: fitBudget(categories, targetCents) });
+}
+
 async function save(request, env, user) {
-  const { monthlyBudgetCents, categories, month, only } = await readJson(request);
-  const monthly = Math.round(Number(monthlyBudgetCents));
+  const { monthlyBudgetCents, categories, month, only, incomeCents, payday } = await readJson(request);
+  // incomeCents es opcional (la app nativa no lo manda): sin él, la nómina no se toca. 0 la quita.
+  const income = incomeCents === undefined ? null : Math.round(Number(incomeCents));
+  if (income !== null && (!Number.isFinite(income) || income < 0 || income > MAX)) return json({ error: "Esa nómina no es válida." }, 400);
+  if (payday !== undefined && payday !== null && !(Number.isInteger(payday) && payday >= 1 && payday <= 31)) return json({ error: "Elige el día en que cobras." }, 400);
+  // Con nómina el total sale del reparto; se guarda igual, por si se quita la nómina.
+  const monthly = income ? sum(Array.isArray(categories) ? categories : [], (c) => Math.round(Number(c && c.budgetCents))) : Math.round(Number(monthlyBudgetCents));
   if (!Number.isFinite(monthly) || monthly < 0 || monthly > MAX) return json({ error: "Ese total no es válido." }, 400);
   if (!Array.isArray(categories)) return json({ error: "Faltan las categorías." }, 400);
   const current = monthKey(Date.now());
@@ -38,6 +82,13 @@ async function save(request, env, user) {
     ),
     ...set(env, user.id, TOTAL, from, monthly),
   ];
+  if (income !== null) {
+    stmts.push(
+      env.DB.prepare("INSERT OR IGNORE INTO budgets (user_id, category_id, from_month, cents) VALUES (?, ?, ?, 0)").bind(user.id, INCOME, BASE),
+      ...set(env, user.id, INCOME, from, income)
+    );
+  }
+  if (payday !== undefined) stmts.push(env.DB.prepare("UPDATE users SET payday = ? WHERE id = ?").bind(payday, user.id));
   // La cifra de la cuenta y de cada categoría es la de hoy: un cambio para un mes futuro no la toca.
   const today = only === true ? from === current : from <= current;
   if (today) stmts.push(env.DB.prepare("UPDATE users SET monthly_budget_cents = ? WHERE id = ?").bind(monthly, user.id));
@@ -83,8 +134,6 @@ function setOnly(env, userId, categoryId, month, cents) {
   ];
 }
 
-const sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
-
 // Recorte del mes en marcha: lo que se pasa en unas categorías lo cubre primero lo que no estaba asignado y, después,
 // las demás, en proporción a lo que les queda y en euros enteros. No se guarda: se calcula cada vez, así que una
 // devolución o un cambio de presupuesto lo deshace solo. También cuenta lo gastado sin presupuesto (pagos por revisar y
@@ -119,6 +168,7 @@ export function cutPlan(categories, monthlyCents, pendingCents = 0) {
 }
 
 export async function handleBudget(request, env, url, user) {
+  if (url.pathname === "/api/budget/fit" && request.method === "POST") return fit(request);
   if (url.pathname === "/api/budget" && request.method === "POST") return save(request, env, user);
   return null;
 }

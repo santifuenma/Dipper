@@ -1,9 +1,10 @@
 // Pantalla "Inicio" (Inicio.dc.html).
 import { closeSheet, dots, guidedTour, makeReorderable, monthNav, planSheet, tabBar } from "../components.js";
-import { api, keepWarm, onReturn, prefetch, swr } from "../api.js";
+import { api, keepWarm, net, onReturn, prefetch, swr } from "../api.js";
+import { queued } from "../cola.js";
 import { inOnboarding, session } from "../app.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
-import { compareText, eurosInt, leftShown, monthLabel, shiftMonth } from "../format.js";
+import { compareText, euros, eurosInt, leftShown, monthLabel, shiftMonth, when } from "../format.js";
 import { cardBorder, cardFg, categoryIcon } from "../icons.js";
 import { setBadge } from "../push.js";
 import { enableFaceId, faceIdEnabledHere, faceIdError, passkeySupported } from "../passkey.js";
@@ -21,35 +22,35 @@ export function renderInicio() {
         <a href="#/ajustes" data-press aria-label="Ajustes" class="round-btn dash">${ICON.gear}</a>
       </div>
 
-      <div style="position:relative;flex:none">
-      <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px;font-size:15px;font-weight:600;color:var(--muted)">
-        <span data-spent-label></span>
-        <a href="#/comparar" data-press class="hit" style="display:flex;align-items:center;gap:2px;font-size:13px;white-space:nowrap"><span data-compare></span>${iconSize(ICON.chevron, 14)}</a>
+      <div style="flex:none">
+      <div style="margin-top:4px;display:flex;align-items:center;justify-content:space-between;gap:8px;height:32px;font-size:15px;font-weight:600;color:var(--muted)">
+        <span data-label style="white-space:nowrap"></span>
+        <button type="button" data-plan data-press hidden class="papel hit" style="flex:none;border:0;padding:0;background:transparent;color:var(--ink);cursor:pointer">
+          <span class="pill" style="display:flex;align-items:center;gap:6px;background:#FFC2A1;padding:5px 8px 5px 10px;white-space:nowrap">${iconSize(ICON.alert, 16)}<span data-plan-text></span>${iconSize(ICON.chevron, 14)}</span>
+        </button>
       </div>
-      <a href="#/historial" data-press aria-label="Ver los pagos del mes" style="display:flex;flex-direction:column">
-        <div style="display:flex;align-items:baseline;gap:6px;margin-top:2px">
-          <span data-total style="font-size:min(92px,10.8dvh);font-weight:800;line-height:.9;letter-spacing:-3.5px">0</span>
-          <span style="font-size:38px;font-weight:700">€</span>
-        </div>
-        <div data-sub style="font-size:17px;font-weight:700;margin-top:4px;min-height:22px"></div>
-        <div data-segs style="flex:none;display:flex;gap:3px;height:14px;margin-top:10px"></div>
+      <a href="#/historial" data-press aria-label="Ver los pagos del mes" style="display:flex;align-items:baseline;gap:6px">
+        <span data-total style="font-size:min(92px,10.8dvh);font-weight:800;line-height:.9;letter-spacing:-3.5px">0</span>
+        <span style="font-size:38px;font-weight:700">€</span>
       </a>
-      <button type="button" data-plan data-press hidden class="papel" style="position:absolute;right:0;bottom:24px;height:44px;border:0;padding:0;background:transparent;color:var(--ink);display:flex;align-items:center;cursor:pointer">
-        <span class="pill" style="display:flex;align-items:center;gap:6px;background:#FFC2A1;padding:6px 8px 6px 10px">${iconSize(ICON.alert, 16)}<span data-plan-text></span>${iconSize(ICON.chevron, 14)}</span>
-      </button>
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:4px;min-height:22px;white-space:nowrap">
+        <span data-sub style="font-size:17px;font-weight:700"></span>
+        <a href="#/comparar" data-press class="hit" style="padding:2px 0;margin:-2px 0;display:flex;align-items:center;gap:2px;min-width:0;font-size:13px;font-weight:600;color:var(--muted)"><span data-compare></span>${iconSize(ICON.chevron, 14)}</a>
+      </div>
+      <div data-segs aria-hidden="true" style="display:flex;gap:3px;height:14px;margin-top:10px"></div>
       </div>
 
       <div data-cards class="noscroll" style="flex:none;margin:var(--inicio-hueco) -20px 0;padding:10px 20px 6px;overflow-x:hidden;overscroll-behavior-x:contain;scroll-padding-left:20px">
         <div data-track class="abanico" style="position:relative"></div>
       </div>
 
-      <a href="#/por-revisar" data-revisar data-press hidden style="flex:none;margin-top:6px;height:clamp(40px,6.05dvh,48px);box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:20px;display:flex;align-items:center;gap:10px;padding:0 12px 0 14px">
+      <a href="#/por-revisar" data-revisar data-press hidden style="flex:none;margin-top:6px;height:clamp(44px,6.05dvh,48px);box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:20px;display:flex;align-items:center;gap:10px;padding:0 12px 0 14px">
         <span aria-hidden="true" style="display:flex;flex:none">${ICON.alert}</span>
         <span data-pending style="flex:1;min-width:0;font-size:15px;font-weight:800"></span>
         <span data-pending-sub style="flex:none;font-size:14px;font-weight:700;color:var(--muted)"></span>
         <span aria-hidden="true" style="display:flex;flex:none;color:var(--muted)">${iconSize(ICON.chevron, 16)}</span>
       </a>
-      <div data-reminder hidden style="flex:none;margin-top:6px;height:46px;box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:20px;display:flex;align-items:center">
+      <div data-reminder hidden style="flex:none;margin-top:6px;height:48px;box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:20px;display:flex;align-items:center">
         <a data-reminder-link data-press style="flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:10px;padding:0 6px 0 14px">
           <span aria-hidden="true" style="display:flex;flex:none">${ICON.info}</span>
           <span data-reminder-text style="flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
@@ -222,7 +223,7 @@ export function renderInicio() {
       tilesOpen = false;
       tiles.style.overflowY = "";
       tiles.style.alignContent = "";
-      tiles.style.gridTemplateRows = `repeat(${Math.max(3, Math.ceil(n / 2))},minmax(84px,1fr))`;
+      tiles.style.gridTemplateRows = `repeat(${Math.max(3, Math.ceil(n / 2))},minmax(72px,1fr))`;
       if (done) done();
       return;
     }
@@ -267,26 +268,25 @@ export function renderInicio() {
 
   function drawTiles() {
     const tiles = q("[data-tiles]");
-    tiles.style.gridTemplateRows = `repeat(${Math.max(3, Math.ceil(data.categories.length / 2))},minmax(84px,1fr))`;
+    tiles.style.gridTemplateRows = `repeat(${Math.max(3, Math.ceil(data.categories.length / 2))},minmax(72px,1fr))`;
     tiles.replaceChildren(
       ...data.categories.map((t) => {
         const spent = t.spentCents;
-        const limit = t.limitCents ?? t.budgetCents; // lo guardado por una versión anterior no lo trae
         const over = t.budgetCents > 0 && spent > t.budgetCents;
         const a = html(`
           <a data-press class="papel" style="display:block;position:relative;overflow:hidden;min-height:0;box-sizing:border-box;border:1.5px solid var(--line-soft);border-radius:20px;background:var(--tile)">
             <div data-fill class="fill"></div>
-            <div style="position:relative;z-index:2;height:100%;box-sizing:border-box;padding:8px 10px;display:flex;flex-direction:column;justify-content:space-between">
+            <div style="position:relative;z-index:2;height:100%;box-sizing:border-box;padding:min(8px,.72dvh) 10px;display:flex;flex-direction:column;justify-content:space-between">
               <div data-top style="display:flex;justify-content:space-between;align-items:flex-start">
                 <span data-ic class="ic-circle tile-ic" style="width:min(32px,3.5dvh);height:min(32px,3.5dvh)"></span>
-                <span data-over hidden style="flex:none;font-size:12px;font-weight:800;padding:3px 8px;border-radius:99px;background:var(--ink);color:#FFC2A1"></span>
+                <span data-of style="padding:3px 2px 0 0;font-size:13px;font-weight:600"></span>
               </div>
               <div data-bottom>
                 <div data-name style="font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
-                <div style="display:flex;align-items:baseline;gap:5px">
-                  <span data-amount style="font-size:25px;font-weight:800;letter-spacing:-.6px;line-height:1.1"></span>
-                  <span data-of style="font-size:13px;font-weight:600"></span>
-                  <span data-mini class="tile-mini" hidden></span>
+                <div style="display:flex;align-items:baseline;gap:5px;white-space:nowrap">
+                  <span data-before style="font-size:13px;font-weight:600"></span>
+                  <span data-amount style="font-size:24px;font-weight:800;letter-spacing:-.6px;line-height:1.1"></span>
+                  <span data-more hidden class="de-mas">de más</span>
                 </div>
               </div>
             </div>
@@ -305,36 +305,20 @@ export function renderInicio() {
         if (over) a.classList.add("wob");
         const fill = a.querySelector("[data-fill]");
         fill.style.color = t.color;
-        a.dataset.pct = String(limit > 0 ? Math.min(100, (spent / limit) * 100) : t.cutCents ? 100 : 0);
+        a.dataset.pct = String(t.budgetCents > 0 ? Math.max(0, Math.min(100, (spent / t.budgetCents) * 100)) : 0);
         fill.style.height = a.dataset.pct + "%";
         // El icono va en un círculo de su color: así la categoría tiene color aunque esté vacía.
         const ic = a.querySelector("[data-ic]");
         ic.style.background = t.color;
         ic.innerHTML = categoryIcon(t.icon, 17);
         a.querySelector("[data-name]").textContent = t.name;
-        a.querySelector("[data-amount]").textContent = eurosInt(spent) + " €";
-        a.querySelector("[data-of]").textContent = t.budgetCents > 0 ? "de " + eurosInt(limit) : "";
-        if (over) {
-          const pill = a.querySelector("[data-over]");
-          pill.hidden = false;
-          pill.textContent = "+" + eurosInt(-leftShown(t.budgetCents, spent)) + " €";
-          a.classList.add("pasada");
-          const mini = a.querySelector("[data-mini]");
-          mini.hidden = false;
-          mini.textContent = pill.textContent;
-        } else if (t.cutCents) {
-          // Recortada para cubrir lo que se ha pasado otra.
-          const pill = a.querySelector("[data-over]");
-          pill.hidden = false;
-          pill.style.cssText += ";padding:1.5px 8px;border:1.5px dashed var(--line-dash);background:var(--surface);color:var(--ink)";
-          pill.textContent = leftShown(limit, spent) > 0 ? `recorta ${eurosInt(t.cutCents)} €` : "sin margen";
-          pill.setAttribute("aria-label", `Recortada ${eurosInt(t.cutCents)} € este mes`);
-        } else if (t.state === "near") {
-          const pill = a.querySelector("[data-over]");
-          pill.hidden = false;
-          pill.style.cssText += ";background:var(--surface);color:var(--ink)";
-          pill.textContent = "quedan " + eurosInt(leftShown(t.budgetCents, spent)) + " €";
-        }
+        // Lo que queda (o lo que sobra de gasto, dicho con palabras); sin presupuesto, lo gastado.
+        const left = leftShown(t.budgetCents, spent);
+        a.querySelector("[data-before]").textContent = !(t.budgetCents > 0) ? "gastado" : over ? "" : "quedan";
+        a.querySelector("[data-before]").hidden = over;
+        a.querySelector("[data-amount]").textContent = eurosInt(t.budgetCents > 0 ? Math.abs(left) : spent) + " €";
+        a.querySelector("[data-of]").textContent = t.budgetCents > 0 ? `de ${eurosInt(t.budgetCents)} €` : "sin tope";
+        a.querySelector("[data-more]").hidden = !over;
         return a;
       })
     );
@@ -375,23 +359,33 @@ export function renderInicio() {
   function draw() {
     const m = view.month || (data && data.current);
     if (!m) return;
-    q("[data-spent-label]").textContent = "gastado en " + monthLabel(m);
     // Se puede avanzar hasta el último mes con pagos (los hay de meses futuros).
     month.draw(m, data && data.latest);
     if (!data) return;
 
     // Las cifras vienen calculadas del servidor; aquí solo se ponen en pantalla.
-    q("[data-total]").textContent = eurosInt(data.totalCents);
-    const left = leftShown(data.monthlyBudgetCents, data.totalCents);
-    q("[data-sub]").textContent = left >= 0 ? `quedan ${eurosInt(left)} € de aire` : `te pasaste ${eurosInt(-left)} €`;
+    // La cifra grande responde a "¿cuánto me queda?". Sin presupuesto no hay de qué: entonces, lo gastado.
+    const budget = data.monthlyBudgetCents;
+    const left = leftShown(budget, data.totalCents);
+    const now = m === data.current;
+    q("[data-label]").textContent = (!(budget > 0) ? "gastado en " : left < 0 ? (now ? "te has pasado en " : "te pasaste en ") : now ? "te quedan en " : "te quedaron en ") + monthLabel(m);
+    q("[data-total]").textContent = eurosInt(budget > 0 ? Math.abs(left) : data.totalCents);
+    q("[data-sub]").textContent = budget > 0 ? `gastado ${eurosInt(data.totalCents)} de ${eurosInt(budget)} €` : "sin presupuesto";
     q("[data-segs]").replaceChildren(...segs(data.totalCents, data.monthlyBudgetCents));
     if (!view.month || view.month === data.current) setBadge(data.pendingCount);
     // Solo si hay algo que hacer; entonces va antes que el recordatorio de configuración.
-    q("[data-revisar]").hidden = !data.pendingCount;
     q("[data-pending]").textContent = `${data.pendingCount} ${data.pendingCount === 1 ? "pago" : "pagos"} por revisar`;
     q("[data-pending-sub]").textContent = data.pendingCents ? `${eurosInt(data.pendingCents)} €` : "";
     showReminder();
-    q("[data-compare]").textContent = compareText(data, true) || "comparar meses";
+    // Va junto a lo gastado, que es lo que compara. Si con cifras largas no cabe, se queda en "comparar".
+    const cmp = q("[data-compare]");
+    cmp.textContent = compareText(data, true) || "comparar";
+    const fit = (tries = 0) => {
+      const row = cmp.closest("div");
+      if (!row.clientWidth) return void (tries < 40 && setTimeout(() => fit(tries + 1), 25));
+      if (row.scrollWidth > row.clientWidth) cmp.textContent = "comparar";
+    };
+    fit();
     const plan = data.plan && (data.plan.cutCents || data.plan.uncoveredCents) ? data.plan : null;
     q("[data-plan]").hidden = !plan;
     if (plan) {
@@ -411,11 +405,15 @@ export function renderInicio() {
     try {
       const seen = (localStorage.getItem(PLAN_KEY) || "").split(":");
       if (seen[0] === data.month && plan.over.every((o) => seen.includes(String(o.categoryId)))) return;
-      localStorage.setItem(PLAN_KEY, key);
     } catch {
       return;
     }
-    setTimeout(() => el.isConnected && data.plan && planSheet(data), 700);
+    // Con "Pago borrado · Deshacer" a la vista no sale: lo taparía. Ya saldrá al volver a Inicio.
+    setTimeout(() => {
+      if (!el.isConnected || !data.plan || document.querySelector(".deshacer, .sheet-bg")) return;
+      localStorage.setItem(PLAN_KEY, key);
+      planSheet(data);
+    }, 700);
   }
 
   // El mes actual siempre se pide como "/month" (así coincide con lo guardado del arranque anterior).
@@ -457,9 +455,7 @@ export function renderInicio() {
       const c = await api("/applepay/status");
       if (c.state !== "quiet" || localStorage.dipper_parado === String(c.lastPaymentAt) || !el.isConnected) return false;
       stopped = String(c.lastPaymentAt);
-      q("[data-reminder-text]").textContent = `Hace ${c.quietDays} días que no llega ningún pago`;
-      q("[data-reminder-link]").href = "#/conectar-apple-pay";
-      reminding = true;
+      reminding = { text: `Hace ${c.quietDays} días que no llega ningún pago`, href: "#/conectar-apple-pay" };
       showReminder();
       return true;
     } catch {
@@ -467,10 +463,39 @@ export function renderInicio() {
     }
   }
 
-  let reminding = false;
-  function showReminder() {
-    q("[data-reminder]").hidden = !reminding || !!(data && data.pendingCount);
+  // Una sola franja a la vez, por orden: gastos por enviar o sin conexión, pagos por revisar, día de cobro y lo demás.
+  let reminding = null; // { text, href }: parón de Apple Pay o algo sin configurar
+  function urgent() {
+    const wait = queued();
+    const failed = wait.find((x) => x.error);
+    if (failed) return { text: "Un gasto no se ha podido enviar", href: "#/nuevo-gasto?cola=" + failed.key };
+    if (wait.length) return { text: `${wait.length === 1 ? "1 gasto" : wait.length + " gastos"} por enviar · ${euros(wait.reduce((a, x) => a + x.body.amountCents, 0))}`, href: "#/historial" };
+    if (net.offline) return { text: "Sin conexión" + (net.dataAt ? ` · datos de ${when(net.dataAt)}` : ""), href: "" };
+    return null;
   }
+  const paydayKey = () => "cobro " + data.current;
+  function showReminder() {
+    const now = urgent();
+    const review = !now && !!(data && data.pendingCount);
+    const pay = !now && !review && data && data.paydayToday && localStorage.dipper_cobro !== paydayKey() ? { text: "¡Hoy cobras! Repasa tu reparto", href: "#/presupuesto" } : null;
+    const strip = now || pay || (review ? null : reminding);
+    q("[data-revisar]").hidden = !review;
+    q("[data-reminder]").hidden = !strip;
+    if (!strip) return;
+    q("[data-reminder-text]").textContent = strip.text;
+    if (strip.href) q("[data-reminder-link]").href = strip.href;
+    else q("[data-reminder-link]").removeAttribute("href");
+    q("[data-reminder-off]").hidden = !!now;
+  }
+  const refresh = () => {
+    if (el.isConnected) return showReminder();
+    for (const e of ["dipper:red", "dipper:cola"]) window.removeEventListener(e, refresh);
+  };
+  // Primero se espera a que la pantalla esté puesta (si no, el primer aviso la daría por cerrada).
+  setTimeout(() => {
+    for (const e of ["dipper:red", "dipper:cola"]) window.addEventListener(e, refresh);
+    refresh();
+  }, 500);
 
   async function reminder() {
     try {
@@ -482,14 +507,16 @@ export function renderInicio() {
       }
       if (!el.isConnected) return;
       const [text, href] = REMINDERS[todo.id];
-      q("[data-reminder-text]").textContent = text;
-      q("[data-reminder-link]").href = href;
-      reminding = true;
+      reminding = { text, href };
       showReminder();
     } catch {}
   }
   q("[data-reminder-off]").addEventListener("click", () => {
-    reminding = false;
+    if (data && data.paydayToday && localStorage.dipper_cobro !== paydayKey()) {
+      localStorage.dipper_cobro = paydayKey(); // hasta el próximo mes
+      return showReminder();
+    }
+    reminding = null;
     showReminder();
     if (stopped) return void (localStorage.dipper_parado = stopped); // de este parón no se vuelve a hablar
     setOnboarding({ reminder: false });
@@ -505,7 +532,7 @@ export function renderInicio() {
       if (!el.isConnected) return;
       guidedTour(
         [
-          { target: () => q("[data-tiles]"), title: "Tus categorías", text: "Cada recuadro se llena según lo que gastas. Tócalo para ver sus pagos; mantenlo pulsado y arrástralo para ordenarlas." },
+          { target: () => q("[data-tiles]"), title: "Tus categorías", text: "Cada recuadro dice lo que te queda y se llena según gastas. Tócalo para ver sus pagos; mantenlo pulsado y arrástralo para ordenarlas." },
           { target: () => q(".tabs [href='#/historial']"), title: "Todos tus pagos", text: "Aquí están todos. Si alguno de Apple Pay llega sin categoría, te lo diremos en Inicio para que la elijas." },
           { target: () => q("[href='#/nuevo-gasto']"), title: "Añade a mano", text: "Efectivo, Bizum o recibos: toca el + y apúntalos, con concepto y fecha si quieres." },
         ],
@@ -519,7 +546,10 @@ export function renderInicio() {
   }
 
   draw();
-  load().then(guide);
+  load().then(() => {
+    guide();
+    prefetch("/charges/new"); // Nuevo gasto se abre con todo puesto, también sin conexión
+  });
   onReturn(el, () => {
     // Si se estaba viendo el mes actual, se sigue en el actual aunque haya cambiado de mes entretanto.
     if (view.month === view.current) view.month = null;

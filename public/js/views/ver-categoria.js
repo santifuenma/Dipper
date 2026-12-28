@@ -31,8 +31,9 @@ export function renderVerCategoria(params) {
       el.querySelector("[data-title]").textContent = cat.name;
       const mine = data.charges; // ya vienen solo los de esta categoría
       const spent = cat.spentCents;
-      const budget = cat.limitCents; // el del mes, ya con el recorte si otra se ha pasado
-      const left = cat.budgetCents > 0 ? leftShown(budget, spent) : cat.leftCents;
+      const budget = cat.budgetCents;
+      const left = leftShown(budget, spent);
+      const room = leftShown(cat.limitCents, spent); // lo que se puede gastar sin pasarse del mes, si otra se ha pasado
       const isCurrent = data.month === data.current;
 
       const top = html(`
@@ -67,14 +68,15 @@ export function renderVerCategoria(params) {
       fill.style.color = cat.color;
       fill.style.height = (budget > 0 ? Math.min(100, (spent / budget) * 100) : 0) + "%";
       top.querySelector("[data-ic]").innerHTML = categoryIcon(cat.icon, 34, 2);
-      top.querySelector("[data-spent]").textContent = eurosInt(spent);
+      // Igual que en Inicio: en grande lo que queda; sin presupuesto, lo gastado.
+      top.querySelector("[data-spent]").textContent = eurosInt(budget > 0 ? Math.abs(left) : spent);
       const monthTxt = isCurrent ? "este mes" : "en " + monthLabel(data.month);
-      top.querySelector("[data-of]").textContent = budget > 0 ? `de ${eurosInt(budget)} € ${monthTxt}` : monthTxt;
+      top.querySelector("[data-of]").textContent = budget > 0 ? `gastado ${eurosInt(spent)} de ${eurosInt(budget)} € ${monthTxt}` : `gastado ${monthTxt}`;
 
       if (budget > 0) {
         const pill = top.querySelector("[data-pill]");
         pill.hidden = false;
-        pill.textContent = left >= 0 ? `quedan ${eurosInt(left)} €` : `te pasas ${eurosInt(-left)} €`;
+        pill.textContent = left >= 0 ? (isCurrent ? "te quedan" : "te quedaron") : isCurrent ? "te has pasado" : "te pasaste";
       }
 
       // "Te quedan 18 días. Para llegar a fin de mes, tocan unos 3,80 € al día."
@@ -86,9 +88,11 @@ export function renderVerCategoria(params) {
         if (left < 0) {
           txt.textContent = `Te has pasado ${eurosInt(-left)} € este mes.`;
         } else if (!left) {
-          txt.textContent = "No queda nada para este mes.";
+          txt.textContent = "Ya no te queda nada en esta categoría.";
+        } else if (cat.cutCents && room <= 0) {
+          txt.textContent = "Aún te queda aquí, pero otras categorías se han pasado y el mes ya no tiene margen.";
         } else if (cat.perDayCents === null) {
-          txt.textContent = `Último día del mes. Te quedan ${eurosInt(left)} €.`;
+          txt.textContent = `Último día del mes. Puedes gastar ${eurosInt(room)} €.`;
         } else {
           txt.append(`Te quedan ${days} ${days === 1 ? "día" : "días"}. Para llegar a fin de mes, puedes gastar `);
           const b = document.createElement("b");
@@ -96,7 +100,7 @@ export function renderVerCategoria(params) {
           b.textContent = cat.perDayCents >= 100 ? `${eurosInt(Math.floor(cat.perDayCents / 100) * 100)}\u00a0€ al día` : "menos de 1\u00a0€ al día";
           txt.append(b, ".");
         }
-        if (cat.cutCents) txt.append(` Este mes el tope baja de ${eurosInt(cat.budgetCents)} a ${eurosInt(cat.limitCents)}\u00a0€ para no pasarte del total.`);
+        if (cat.cutCents && room > 0) txt.append(` Otras categorías se han pasado: mejor no gastes más de ${eurosInt(room)}\u00a0€.`);
       }
 
       const byCard = new Map(cat.byCard.map((x) => [x.cardId, x.spentCents]));
@@ -105,7 +109,7 @@ export function renderVerCategoria(params) {
       top.querySelector("[data-bycard]").replaceChildren(
         ...cardsWith.map((k) => {
           const chip = html(`
-            <a data-press style="display:flex;align-items:center;gap:8px;height:40px;box-sizing:border-box;padding:0 14px 0 10px;border:1.5px solid var(--line);border-radius:99px;background:var(--surface);font-size:15px;font-weight:700">
+            <a data-press style="display:flex;align-items:center;gap:8px;height:44px;box-sizing:border-box;padding:0 14px 0 10px;border:1.5px solid var(--line);border-radius:99px;background:var(--surface);font-size:15px;font-weight:700">
               <span data-dot aria-hidden="true" style="width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--line)"></span>
               <span data-txt></span>
             </a>

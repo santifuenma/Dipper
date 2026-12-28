@@ -1,5 +1,7 @@
 // Dipper: arranque y rutas.
-import { api, forgetData } from "./api.js";
+import { api, changed, forgetData, net } from "./api.js";
+import { queued, sendQueue } from "./cola.js";
+import { watchKeyboard } from "./teclado.js";
 import { go } from "./nav.js";
 import { startNav } from "./nav.js";
 import { startServiceWorker, syncPush } from "./push.js";
@@ -122,6 +124,23 @@ async function boot() {
     startNav(document.getElementById("app"), ROUTES, () => !!user);
   }
   startServiceWorker(go);
+  watchKeyboard();
+  // Los gastos apuntados sin conexión salen al abrir la app, al volver a ella y al recuperar la red.
+  const send = () => document.visibilityState === "visible" && sendQueue();
+  check.then(send).catch(() => {});
+  window.addEventListener("online", send);
+  window.addEventListener("dipper:red", () => {
+    if (net.offline) return;
+    send();
+    changed(); // lo que se veía eran datos guardados: se piden los de ahora
+  });
+  // El móvil no siempre avisa de que ha vuelto la red: mientras falte, se prueba cada 15 s con la app a la vista.
+  setInterval(() => {
+    if (document.visibilityState !== "visible" || !user) return;
+    if (queued().some((x) => !x.error)) sendQueue();
+    else if (net.offline) api("/auth/me").catch(() => {});
+  }, 15000);
+  document.addEventListener("visibilitychange", send);
   // Con sesión, este dispositivo vuelve a dar de alta sus avisos en el servidor (por si se perdieron).
   check.then((me) => me && me.user && syncPush()).catch(() => {});
 }

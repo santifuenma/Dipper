@@ -2,9 +2,9 @@
 import { api, load } from "../api.js";
 import { back } from "../nav.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
-import { dayFull, dayKey, euros, when } from "../format.js";
+import { dayFull, dayKey, euros, timeOf, when } from "../format.js";
 import { parseAmount } from "../importe.js";
-import { cardChips, categoryChip, merchantEditor, penButton, rawLine } from "../components.js";
+import { cardChips, categoryChip, deleteCharge, merchantEditor, penButton, rawLine } from "../components.js";
 
 export function renderPago(params) {
   const id = Number(params.get("id"));
@@ -23,6 +23,13 @@ export function renderPago(params) {
           <div data-amount-box></div>
           <div data-merchant style="margin-top:10px"></div>
           <div data-sub style="margin-top:8px;font-size:14px;font-weight:600;color:var(--muted)"></div>
+        </div>
+        <div data-twin hidden style="margin-top:12px;padding:12px 14px;border:1.5px dashed var(--line-dash);border-radius:20px">
+          <div data-twin-text style="font-size:15px;font-weight:700"></div>
+          <div class="chips-fill" style="margin-top:10px">
+            <button type="button" data-twin-del class="chip" style="justify-content:center">Borrar uno</button>
+            <button type="button" data-twin-two class="chip" style="justify-content:center">Son dos</button>
+          </div>
         </div>
         <div data-cats-wrap hidden style="margin-top:16px">
           <div class="label">Categoría</div>
@@ -72,7 +79,7 @@ export function renderPago(params) {
         </form>
       `);
       const input = form.querySelector("[data-input]");
-      input.value = st.amount ? (st.amount / 100).toFixed(2).replace(".", ",") : "";
+      input.value = st.amount ? euros(st.amount).replace(" €", "").replace("−", "-") : "";
       const read = () => {
         const v = Math.round(parseAmount(input.value) * 100);
         return Number.isFinite(v) && v !== 0 ? v : null;
@@ -244,13 +251,25 @@ export function renderPago(params) {
       draw();
       return;
     }
-    busy(del, true);
+    remove(del);
+  });
+  async function remove(btn) {
+    busy(btn, true);
     try {
-      await api(`/charges/${id}/delete`, {});
+      await deleteCharge(id);
       back("/");
     } catch (err) {
       error.textContent = err.message;
-      busy(del, false);
+      busy(btn, false);
+    }
+  }
+  q("[data-twin-del]").addEventListener("click", (e) => remove(e.currentTarget));
+  q("[data-twin-two]").addEventListener("click", async () => {
+    try {
+      await api(`/charges/${id}`, { notRepeated: true });
+      q("[data-twin]").hidden = true;
+    } catch (err) {
+      error.textContent = err.message;
     }
   });
 
@@ -259,6 +278,8 @@ export function renderPago(params) {
       Object.assign(st, { charge, cards, categories, merchants: merchants || [], sel: charge.categoryId, original: charge.categoryId, card: charge.cardId, originalCard: charge.cardId, name: charge.merchant, originalName: charge.merchant, date: charge.occurredAt, originalDate: charge.occurredAt });
       q("[data-card]").hidden = false;
       q("[data-more-wrap]").hidden = false;
+      q("[data-twin]").hidden = !charge.repeatedOf;
+      if (charge.repeatedOf) q("[data-twin-text]").textContent = `Hay otro igual a las ${timeOf(charge.repeatedAt)}. ¿Está repetido?`;
       buildDate();
       q("[data-cats-wrap]").hidden = false;
       q("[data-cards-wrap]").hidden = false;

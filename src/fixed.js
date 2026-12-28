@@ -52,10 +52,10 @@ export async function createFixed(env, userId, c) {
   const before = shiftMonth(monthKey(Date.now()), -1);
   const month = monthKey(c.when);
   const res = await env.DB.prepare(
-    `INSERT INTO fixed_expenses (user_id, name, merchant_key, concept, amount_cents, category_id, card_id, day, last_month, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO fixed_expenses (user_id, name, merchant_key, concept, amount_cents, category_id, card_id, day, last_month, created_at, client_key)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
-    .bind(userId, c.name, c.key, c.concept, c.amount, c.categoryId, c.cardId, Number(dateKey(c.when).slice(8)), month > before ? month : before, Date.now())
+    .bind(userId, c.name, c.key, c.concept, c.amount, c.categoryId, c.cardId, Number(dateKey(c.when).slice(8)), month > before ? month : before, Date.now(), c.clientKey)
     .run();
   return res.meta.last_row_id;
 }

@@ -56,8 +56,10 @@ tarjeta y por categoría.
 | **Pagos de Apple Pay** | Llegan solos por el atajo, incluso los que se hicieron sin conexión (cola en el iPhone). Los repetidos se descartan. |
 | **Por revisar** | Pagos de comercios nuevos: se elige categoría (con sugerencia por el nombre), se puede poner un nombre propio al comercio y unir nombres distintos de Apple Pay con las fichas de "Tus comercios". "Recordar este comercio" coloca solos los siguientes. |
 | **Tarjetas iguales** | Si el nombre que manda Wallet coincide con varias tarjetas guardadas, el pago siempre pasa por Por revisar para elegir con cuál se pagó (viene marcada la última usada en ese comercio). |
+| **Nómina y ahorro** | Dices cuánto cobras y qué día, lo repartes por categorías y lo que no repartes es ahorro. Si no cuadra, se ajusta de un toque. |
+| **Sin conexión** | Un gasto a mano se guarda en el móvil y se envía solo al volver la red, sin duplicarse. |
 | **Navegación** | Barra fija con nombres: Inicio, Historial, + (nuevo gasto), Comparar y Presupuesto. El mes elegido se conserva entre ellas. |
-| **Historial** | Todos los pagos, por mes o todos seguidos según llegaron. Buscador en todos los meses, filtros por tarjeta, sin tarjeta y por revisar que siempre suman el total, y comparación con el mes anterior a estas alturas. |
+| **Historial** | Todos los pagos, por mes o todos seguidos según llegaron. Buscador en todos los meses, filtros por tarjeta, sin tarjeta y por revisar que siempre suman el total, y comparación con el mes anterior a estas alturas. Marca los pagos que parecen repetidos y deja deshacer un borrado. |
 | **Pago** | Cambiar categoría, tarjeta o nombre del comercio (se aplica a todos sus pagos), o borrar el pago. |
 | **Nuevo gasto** | Gastos y devoluciones a mano (efectivo, Bizum, recibos). Reconoce tus comercios al escribir, propone la categoría y recuerda la última tarjeta. |
 | **Gastos fijos** | Alquiler, recibos o suscripciones: se apuntan solos cada mes en su día. |
@@ -144,7 +146,7 @@ flowchart TB
 
 | Tabla | Propósito |
 |---|---|
-| `users` | La cuenta, su contraseña (PBKDF2), el enlace de ingesta y el presupuesto mensual |
+| `users` | La cuenta, su contraseña (PBKDF2), el enlace de ingesta el presupuesto mensual y el día de cobro |
 | `sessions` | Sesiones abiertas (solo el hash del token) y si se entró con contraseña o Face ID |
 | `passkeys` | Claves de Face ID registradas |
 | `challenges` | Retos de WebAuthn de un solo uso (5 minutos) |
@@ -152,11 +154,12 @@ flowchart TB
 | `cards` | Tarjetas: nombre, 4 dígitos, nombre en Wallet y color |
 | `categories` | Categorías con icono, color, presupuesto y orden |
 | `notices` | Avisos que salen solos ya enviados: pagos parados y resumen semanal |
-| `budgets` | Presupuesto total y por categoría desde cada mes |
+| `budgets` | Nómina, presupuesto total y por categoría, desde cada mes |
 | `fixed_expenses` | Gastos fijos: importe, día del mes, categoría, tarjeta y último mes apuntado |
 | `push_subscriptions` | Dispositivos con los avisos activados |
 | `ingest_log` | Resultado de cada envío del atajo, sin importes ni comercios (60 días) |
 | `charges` | Pagos: importe en céntimos, comercio original y normalizado, tarjeta, categoría, estado |
+| `deleted_charges` | Pagos borrados, 30 días, para poder deshacerlo |
 | `merchant_rules` | Categoría recordada por comercio |
 | `merchant_names` | Nombre propio recordado por comercio |
 
@@ -219,11 +222,12 @@ exigen sesión.
 | `GET` · `POST` | `/api/remembered` | Comercios recordados: listar, cambiar la categoría u olvidar |
 | `GET` | `/api/charges/new` · `/api/suggest?comercio=` | Lo que necesita Nuevo gasto y la categoría que le toca a un comercio |
 | `GET` · `POST` | `/api/fixed` · `/api/fixed/:id` · `/delete` | Listar, cambiar y borrar gastos fijos (se crean con `repeat` en `/api/charges`) |
-| `POST` | `/api/charges` · `/api/charges/:id/delete` | Añadir un gasto o devolución a mano (con `repeat`, cada mes) o borrar un pago |
+| `POST` | `/api/charges` · `/api/charges/:id/delete` · `/restore` | Añadir un gasto o devolución a mano (con `repeat`, cada mes) borrar un pago o deshacerlo (30 días) |
 | `GET` · `POST` | `/api/cards` · `/api/cards/:id` · `/delete` | Listar, crear, editar y borrar tarjetas |
 | `GET` · `POST` | `/api/categories` · `/api/categories/:id` · `/delete` | Listar, crear, editar y borrar categorías |
 | `POST` | `/api/categories/order` | Guardar el orden de las categorías (todos sus ids, en orden) |
 | `POST` | `/api/budget` | Guardar el presupuesto total y por categoría de un mes (`only`) o desde ese mes |
+| `POST` | `/api/budget/fit` | Reparto que cuadra con un total, en proporción (no guarda nada) |
 
 ## Seguridad
 

@@ -10,7 +10,7 @@ export function renderFijos() {
   const list = el.querySelector("[data-list]");
   const error = el.querySelector(".error");
   const rows = swipeList(el, list);
-  const head = html(`<div style="margin:0 4px 2px;display:flex;justify-content:space-between;align-items:baseline;font-size:17px;font-weight:800"><span>Al mes</span><span data-total></span></div>`);
+  const head = html(`<div style="margin:0 0 2px;display:flex;justify-content:space-between;align-items:baseline;font-size:17px;font-weight:800"><span>Al mes</span><span data-total></span></div>`);
   api("/fixed")
     .then((data) => {
       if (!data.items.length) return list.replaceChildren(emptyNote("Alquiler, recibos, gimnasio… Se apuntan solos cada mes en su día."));

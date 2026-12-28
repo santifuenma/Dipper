@@ -1,54 +1,59 @@
 // Pantalla "Nuevo gasto" (NuevoGasto.dc.html). Sube desde abajo; se cierra con la ✕.
 import { api } from "../api.js";
+import { dequeue, enqueue, queuedOne } from "../cola.js";
 import { back } from "../nav.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
-import { dayKey, dayLabel, eurosInt, leftShown, monthKey } from "../format.js";
+import { dayKey, dayLabel, euros, eurosInt, leftShown, monthKey } from "../format.js";
 import { categoryIcon } from "../icons.js";
 import { bigAmount, cardChips, keypad, newCategoryChip } from "../components.js";
 
+// Con ?cola=CLAVE corrige un gasto apuntado sin conexión que aún no se ha enviado (ver cola.js).
 // Con ?fijo=ID edita un gasto fijo: el mismo formulario, con el día del mes en lugar de la fecha.
 export function renderNuevoGasto(params) {
   const fixedId = Number(params.get("fijo")) || null;
-  const low = matchMedia("(max-height: 720px)").matches; // los dos campos van en una fila (.campos)
+  const low = matchMedia("(max-height: 720px), (max-width: 380px)").matches; // iPhone SE y mini: ver .nuevo en style.css
+  const wait = queuedOne(params.get("cola")); // apuntado sin conexión
+  const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+  let clientKey = wait ? wait.key : newKey(); // la misma mientras se reintenta: no se apunta dos veces
   const st = { refund: false, repeat: params.get("repetir") === "1", picked: false, merchants: [], amount: "", cat: null, card: null, date: "hoy", other: null, cats: [], cards: [], saving: false };
 
   const el = html(`
     <div class="screen nuevo">
       <div class="topbar">
         <a href="#/" data-back class="icon-btn" aria-label="Cerrar">${ICON.close}</a>
-        <span class="title">${fixedId ? "Gasto fijo" : "Nuevo gasto"}</span>
-        ${fixedId ? `<button type="button" data-delete class="round-btn dash" aria-label="Borrar gasto fijo">${ICON.trash}</button>` : `<span style="width:44px"></span>`}
+        <span class="title">${fixedId ? "Gasto fijo" : wait ? "Pendiente de enviar" : "Nuevo gasto"}</span>
+        ${fixedId || wait ? `<button type="button" data-delete class="round-btn dash" aria-label="${fixedId ? "Borrar gasto fijo" : "Borrar gasto"}">${ICON.trash}</button>` : `<span style="width:44px"></span>`}
       </div>
       <div data-del-hint class="hint-danger"></div>
 
       <div data-amount-box></div>
 
       <div class="campos card-box">
-      <div style="min-width:0;position:relative;z-index:3">
-        <label>
+      <div style="min-width:0;position:relative;z-index:3;display:flex">
+        <label style="flex:1;min-width:0">
           <span style="display:flex;color:var(--muted)">${ICON.store}</span>
-          <input name="merchant" class="en-fila" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Comercio o nota" placeholder="${low ? "¿Dónde?" : "¿Dónde? Mercadona…"}">
+          <input name="merchant" class="en-fila" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Comercio o nota" placeholder="¿Dónde? Mercadona…">
         </label>
+        <button type="button" data-more class="toggle mas-concepto">+ Concepto</button>
         <div data-matches class="card-box" style="position:absolute;top:50px;left:0;right:0;border-radius:16px;overflow:hidden;box-shadow:0 14px 30px rgba(27,27,31,.18)" hidden></div>
       </div>
 
-      <label style="min-width:0">
+      <label data-concept hidden style="min-width:0">
         <span style="display:flex;color:var(--muted)">${ICON.edit}</span>
-        <input name="concept" class="en-fila" type="text" maxlength="80" autocomplete="off" aria-label="Concepto" placeholder="${low ? "Concepto" : "Concepto (opcional)"}">
+        <input name="concept" class="en-fila" type="text" maxlength="80" autocomplete="off" aria-label="Concepto" placeholder="Concepto">
       </label>
       </div>
 
       <div style="flex:none">
-        <div data-cat-label class="label" style="margin-bottom:6px">Categoría</div>
-        <div data-cats class="noscroll" style="display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:2px 20px"></div>
+        <div data-cat-label class="label solo-alto" style="margin-bottom:6px">Categoría</div>
+        <div data-cats class="noscroll dos-filas"><div></div><div></div></div>
       </div>
 
       <div style="flex:none">
-        <div class="label solo-alto" style="margin-bottom:6px">Tarjeta</div>
-        <div data-cards class="noscroll" style="display:flex;gap:8px;overflow-x:auto;margin:-4px -20px 0;padding:8px 20px"></div>
+        <div data-cards class="noscroll" style="display:flex;gap:8px;overflow-x:auto;margin:-4px -20px;padding:4px 20px"></div>
       </div>
 
-      <div data-dates role="group" aria-label="${fixedId ? "Día del mes" : "Fecha"}" style="flex:none;display:flex;gap:8px"></div>
+      <div data-dates role="group" aria-label="${fixedId ? "Día del mes" : "Fecha"}" class="noscroll" style="flex:none;display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:0 20px"></div>
 
       <div data-keys-box></div>
 
@@ -59,6 +64,7 @@ export function renderNuevoGasto(params) {
 
   const q = (s) => el.querySelector(s);
   const value = () => parseFloat(st.amount.replace(",", ".")) || 0;
+  const cents = () => Math.round(value() * 100) * (st.refund ? -1 : 1);
   const canSave = () => value() > 0 && st.cat !== null && !st.saving;
 
   // Importe y teclado: los mismos componentes que la hoja de Presupuesto.
@@ -86,7 +92,7 @@ export function renderNuevoGasto(params) {
   const amountEl = bigAmount("importe", toggles);
   q("[data-amount-box]").replaceWith(amountEl);
   const keys = keypad({
-    style: "flex:1;min-height:96px;",
+    style: "flex:1;min-height:194px;", // 4 teclas de 44 px y sus huecos
     onChange: (v) => {
       st.amount = v;
       draw();
@@ -110,8 +116,16 @@ export function renderNuevoGasto(params) {
     drawAmount();
     newCat.scrollIntoView({ inline: "end", block: "nearest" });
   });
-  newCat.style.height = "44px";
   newCat.style.fontSize = "15px";
+
+  // El concepto se usa poco: ocupa sitio solo cuando se pide (o si ya lo tiene).
+  function showConcept(focus) {
+    q("[data-concept]").hidden = false;
+    q("[data-more]").hidden = true;
+    merchant.placeholder = "¿Dónde?"; // los dos campos comparten fila
+    if (focus) q("[name=concept]").focus();
+  }
+  q("[data-more]").addEventListener("click", () => showConcept(true));
 
   // Al escribir el comercio: los tuyos que coinciden y, si aún no has elegido categoría, la que le toca.
   const merchant = q("[name=merchant]");
@@ -166,7 +180,10 @@ export function renderNuevoGasto(params) {
   merchant.addEventListener("blur", () => setTimeout(() => (matches.hidden = true), 150));
 
   function drawCats() {
-    q("[data-cats]").replaceChildren(
+    // Dos filas que se deslizan juntas: cada categoría va a la fila más corta, así las primeras quedan a la vista.
+    const rows = [...q("[data-cats]").children];
+    const long = [0, 0];
+    const chips = [
       ...st.cats.map((c) => {
         const on = st.cat === c.id;
         const b = html(`<button type="button" style="flex:none;height:44px;box-sizing:border-box;padding:0 14px 0 12px;border-radius:99px;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap;transition:background .2s,transform .3s cubic-bezier(.3,1.6,.5,1)"></button>`);
@@ -186,8 +203,15 @@ export function renderNuevoGasto(params) {
         });
         return b;
       }),
-      newCat
-    );
+      newCat,
+    ];
+    const put = [[], []];
+    for (const chip of chips) {
+      const i = long[0] <= long[1] ? 0 : 1;
+      put[i].push(chip);
+      long[i] += chip.textContent.length + 8; // 8: lo que ocupan icono y márgenes, en letras
+    }
+    rows.forEach((r, i) => r.replaceChildren(...put[i]));
   }
 
   function drawCards() {
@@ -201,7 +225,7 @@ export function renderNuevoGasto(params) {
 
   // Las pastillas de fecha se crean una vez y luego solo se actualizan: si se redibujaran
   // mientras el calendario del iPhone está abierto, este se cerraría solo.
-  const PILL = "position:relative;height:40px;box-sizing:border-box;padding:0 14px;border-radius:99px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden";
+  const PILL = "flex:none;position:relative;height:44px;box-sizing:border-box;padding:0 14px;border-radius:99px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden";
   const datePills = {};
 
   function buildDates() {
@@ -257,7 +281,7 @@ export function renderNuevoGasto(params) {
     return Date.now();
   }
 
-  function showDone() {
+  function showDone(offline) {
     const cat = st.cats.find((c) => c.id === st.cat);
     const card = st.cards.find((k) => k.id === st.card);
     const done = html(`
@@ -277,19 +301,26 @@ export function renderNuevoGasto(params) {
     `);
     done.querySelector("[data-fill]").style.background = cat ? cat.color : "#CDF56B";
     done.querySelector("[data-title]").textContent = "Pegado en " + (cat ? cat.name : "");
+    if (offline) {
+      const pill = done.querySelector("[data-left]");
+      pill.textContent = "Pendiente de enviar";
+      pill.style.background = "#FFC93C";
+      pill.style.visibility = "visible";
+      pill.insertAdjacentHTML("afterend", `<span style="font-size:14px;font-weight:500;line-height:1.35;color:var(--muted)">Guardado en este móvil. Se enviará solo al volver la conexión.</span>`);
+    }
     // Cómo queda la categoría tras apuntarlo (solo si tiene presupuesto).
-    api("/month?month=" + monthKey(when()))
+    else api("/month?month=" + monthKey(when()))
       .then((data) => {
         const c = data.categories.find((x) => x.id === st.cat);
         if (!c || !(c.budgetCents > 0)) return;
-        const left = leftShown(c.limitCents, c.spentCents);
+        const left = leftShown(c.budgetCents, c.spentCents);
         const pill = done.querySelector("[data-left]");
         pill.textContent = left >= 0 ? `quedan ${eurosInt(left)} €` : `te pasas ${eurosInt(-left)} €` + (data.plan && data.plan.cutCents ? ` · recorta ${eurosInt(data.plan.cutCents)} € del resto` : "");
         pill.style.background = c.state === "over" ? "#FFC2A1" : c.state === "near" ? "#FFC93C" : "#CDF56B";
         pill.style.visibility = "visible";
       })
       .catch(() => {});
-    done.querySelector("[data-sub]").textContent = `${st.refund ? "-" : ""}${st.amount} € · ${card ? card.name : "Efectivo"} · ${st.repeat ? "cada mes" : dayLabel(when())}`;
+    done.querySelector("[data-sub]").textContent = `${euros(cents())} · ${card ? card.name : "Efectivo"} · ${st.repeat ? "cada mes" : dayLabel(when())}`;
     done.querySelector("[data-again]").addEventListener("click", () => {
       keys.setValue("");
       st.cat = null;
@@ -299,6 +330,10 @@ export function renderNuevoGasto(params) {
       q("[data-cat-label]").textContent = "Categoría";
       q("[name=merchant]").value = "";
       q("[name=concept]").value = "";
+      q("[data-concept]").hidden = true;
+      q("[data-more]").hidden = false;
+      merchant.placeholder = "¿Dónde? Mercadona…";
+      clientKey = newKey();
       done.remove();
       drawCats();
       draw();
@@ -314,7 +349,7 @@ export function renderNuevoGasto(params) {
     busy(save, true);
     try {
       const body = {
-        amountCents: Math.round(value() * 100) * (st.refund ? -1 : 1),
+        amountCents: cents(),
         merchant: q("[name=merchant]").value.trim(),
         concept: q("[name=concept]").value.trim(),
         categoryId: st.cat,
@@ -324,8 +359,23 @@ export function renderNuevoGasto(params) {
         await api("/fixed/" + fixedId, { ...body, day: dayOf() });
         return back("/fijos");
       }
-      await api("/charges", { ...body, date: when(), repeat: st.repeat });
-      showDone();
+      if (wait && !queuedOne(wait.key)) throw new Error("Este gasto ya se ha enviado. Corrígelo desde Historial.");
+      Object.assign(body, { date: when(), repeat: st.repeat, clientKey });
+      try {
+        const res = await api("/charges", body);
+        if (wait) {
+          // Había llegado al servidor sin que lo supiéramos: se le pasan las correcciones.
+          if (res.already) await api("/charges/" + res.id, { amountCents: body.amountCents, categoryId: body.categoryId, cardId: body.cardId, date: body.date, concept: body.concept, ...(body.merchant ? { merchant: body.merchant } : {}) });
+          dequeue(wait.key);
+          return back("/historial");
+        }
+        showDone();
+      } catch (err) {
+        if (!err.offline) throw err;
+        enqueue(body);
+        if (wait) return back("/historial");
+        showDone(true);
+      }
     } catch (err) {
       q(".error").textContent = err.message;
     } finally {
@@ -336,8 +386,23 @@ export function renderNuevoGasto(params) {
   });
 
   buildDates();
+  if (low) q("[data-dates]").append(...toggles.children); // sin sitio arriba: van tras las fechas, deslizando
   updateDates();
   draw();
+  if (wait) {
+    const del = q("[data-delete]");
+    let sure = false;
+    del.addEventListener("click", () => {
+      if (sure) {
+        dequeue(wait.key);
+        return back("/historial");
+      }
+      sure = true;
+      del.classList.add("danger");
+      q("[data-del-hint]").textContent = "Toca otra vez la papelera para borrarlo.";
+    });
+    if (wait.error) q(".error").textContent = wait.error;
+  }
   if (fixedId) {
     // Editar un gasto fijo: se rellena con lo que tiene. Los cambios valen para los próximos meses.
     const del = q("[data-delete]");
@@ -366,6 +431,7 @@ export function renderNuevoGasto(params) {
         st.other = new Date(2026, 0, f.day, 12).getTime();
         merchant.value = cat && cat.name === f.name ? "" : f.name;
         q("[name=concept]").value = f.concept || "";
+        if (f.concept) showConcept();
         refundChip.paint();
         keys.setValue((Math.abs(f.amountCents) / 100).toFixed(2).replace(/\.?0+$/, "").replace(".", ","));
         st.firstCard = f.cardId;
@@ -384,6 +450,17 @@ export function renderNuevoGasto(params) {
       st.cards = data.cards;
       st.merchants = data.merchants;
       st.firstCard = st.card = data.cardId; // la del último gasto a mano
+      if (wait) {
+        const w = wait.body;
+        Object.assign(st, { cat: st.cats.some((c) => c.id === w.categoryId) ? w.categoryId : null, card: w.cardId, picked: true, refund: w.amountCents < 0, repeat: !!w.repeat, date: { hoy: "hoy", ayer: "ayer" }[dayLabel(w.date)] || "otra", other: w.date });
+        merchant.value = w.merchant || "";
+        q("[name=concept]").value = w.concept || "";
+        if (w.concept) showConcept();
+        refundChip.paint();
+        repeatChip.paint();
+        keys.setValue((Math.abs(w.amountCents) / 100).toFixed(2).replace(/\.?0+$/, "").replace(".", ","));
+        updateDates();
+      }
       drawCats();
       drawCards();
     })

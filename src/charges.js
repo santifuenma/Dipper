@@ -1,6 +1,6 @@
 // Movimientos: datos de un mes (Inicio, tarjeta, categoría, lista) y cambiar o borrar un pago.
 import { eurosInt, leftShown } from "../public/js/format.js";
-import { applyBudgets, budgetsStmt, cutPlan } from "./budget.js";
+import { applyBudgets, budgetsStmt, cutPlan, isPayday } from "./budget.js";
 import { categoriesStmt } from "./categories.js";
 import { applyFixed, createFixed, dueStmt } from "./fixed.js";
 import { merchantInfo, normalize } from "./merchants.js";
@@ -62,7 +62,8 @@ export function monthSummary({ month, current, charges, cards, categories, month
         leftCents: left,
         cutCents: cut,
         limitCents: limit,
-        state: cut && !limit ? "near" : budgetState(limit, spent),
+        // Con su propio presupuesto: que otra se pase no la vacía (el recorte se cuenta una vez, en `plan`).
+        state: budgetState(t.budgetCents, spent),
         // "Para llegar a fin de mes, tocan unos X € al día": solo en el mes actual, con presupuesto y aire.
         perDayCents: isCurrent && limit > spent && t.budgetCents > 0 && daysLeft > 0 ? Math.floor((limit - spent) / daysLeft) : null,
         byCard: [...sumBy(mine, "cardId")].map(([cardId, spentCents]) => ({ cardId, spentCents })),
@@ -90,7 +91,7 @@ const CHARGE_COLS = `ch.id, ch.amount_cents AS amountCents, ch.merchant_name AS 
   ch.card_id AS cardId, ch.wallet_card AS walletCard, ch.category_id AS categoryId, ch.status, ch.source,
   ch.occurred_at AS occurredAt, ch.created_at AS createdAt, ch.concept AS concept,
   ch.amount_raw AS amountRaw, ch.merchant_key = '' AS noMerchant,
-  COALESCE(ch.ingest_key LIKE 'fijo:%', 0) AS fixed`;
+  COALESCE(ch.ingest_key LIKE 'fijo:%', 0) AS fixed, ch.not_repeated AS notRepeated`;
 
 // Concepto: nota propia del pago; vacío = sin concepto, y más de 80 caracteres no vale.
 const cleanConcept = (s) => (typeof s === "string" ? s.trim().replace(/\s+/g, " ") : "");
@@ -99,6 +100,22 @@ const cleanConcept = (s) => (typeof s === "string" ? s.trim().replace(/\s+/g, " 
 const MAX_PAST = 400 * 86400000;
 const MAX_AHEAD = 366 * 86400000;
 const validDate = (ts, now = Date.now()) => Number.isFinite(ts) && ts >= now - MAX_PAST && ts <= now + MAX_AHEAD;
+
+// Dos pagos del mismo comercio, importe y tarjeta en menos de 10 minutos: seguramente es el mismo apuntado dos veces.
+// Marca el segundo con repeatedOf = id del primero, salvo que ya se haya dicho que son dos. Los gastos fijos no cuentan.
+const REPEAT_MS = 10 * 60000;
+export function markRepeated(charges) {
+  const key = (c) => [fold(c.merchant), c.amountCents, c.cardId || fold(c.walletCard)].join("|");
+  const last = new Map();
+  for (const c of [...charges].sort((a, b) => a.occurredAt - b.occurredAt || a.id - b.id)) {
+    c.repeatedOf = null;
+    if (c.fixed || c.noMerchant || !c.amountCents) continue;
+    const before = last.get(key(c));
+    if (before && !c.notRepeated && c.occurredAt - before.occurredAt <= REPEAT_MS) c.repeatedOf = before.id;
+    last.set(key(c), c);
+  }
+  return charges;
+}
 
 const filterId = (url, name) => {
   const v = url.searchParams.get(name);
@@ -118,7 +135,7 @@ async function month(env, url, user) {
     ).bind(user.id, from, to),
     env.DB.prepare("SELECT id, name, last4, wallet_name AS walletName, color FROM cards WHERE user_id = ? ORDER BY id").bind(user.id),
     categoriesStmt(env, user.id),
-    env.DB.prepare("SELECT monthly_budget_cents AS b FROM users WHERE id = ?").bind(user.id),
+    env.DB.prepare("SELECT monthly_budget_cents AS b, payday FROM users WHERE id = ?").bind(user.id),
     env.DB.prepare("SELECT COUNT(*) AS c FROM charges WHERE user_id = ? AND status = 'pending'").bind(user.id),
     // Último mes con pagos (puede ser futuro): hasta ahí se puede avanzar en el Inicio.
     env.DB.prepare("SELECT MAX(occurred_at) AS t FROM charges WHERE user_id = ?").bind(user.id),
@@ -132,10 +149,11 @@ async function month(env, url, user) {
   ]);
   // Gastos fijos que ya tocaban: se apuntan y se vuelve a leer el mes (como mucho una vez al mes por cada uno).
   if (await applyFixed(env, user.id, fixedRes.results)) return month(env, url, user);
-  const all = monthRes.results.filter((c) => monthKey(c.occurredAt) === m);
+  const all = markRepeated(monthRes.results).filter((c) => monthKey(c.occurredAt) === m);
   const cards = cardsRes.results;
   // El presupuesto que valía en ese mes, no el de hoy.
-  const { categories, monthly } = applyBudgets(budgetsRes.results, catsRes.results, userRes.results[0].b);
+  const { categories, monthly, incomeCents, savingsCents } = applyBudgets(budgetsRes.results, catsRes.results, userRes.results[0].b);
+  const { payday } = userRes.results[0];
   const pendingCount = pendingRes.results[0].c;
   const last = lastRes.results[0];
 
@@ -156,6 +174,11 @@ async function month(env, url, user) {
     charges,
     chargesTotalCents: charges.reduce((a, c) => a + c.amountCents, 0),
     monthlyBudgetCents: monthly,
+    // Nómina del mes y lo que queda de ella sin repartir; null si no la ha puesto.
+    incomeCents,
+    savingsCents,
+    payday,
+    paydayToday: !!incomeCents && isPayday(payday),
     pendingCount,
     ...summary,
   });
@@ -206,7 +229,7 @@ async function compare(env, user) {
       return {
         month: k,
         totalCents: mine.total,
-        budgetCents: applyBudgets(budgetsRes.results.filter((b) => b.month <= k), [], userRes.results[0].b).monthly,
+        budgetCents: applyBudgets(budgetsRes.results.filter((b) => b.month <= k), catsRes.results, userRes.results[0].b).monthly,
         previous: before.any ? { month: shiftMonth(k, -1), totalCents: before.total, sameDay } : null,
         categories: ids.map((id) => ({ id, cents: mine.cats.get(id) || 0, beforeCents: before.cats.get(id) || 0 })).sort((a, b) => b.cents - a.cents || b.beforeCents - a.beforeCents),
       };
@@ -223,6 +246,13 @@ async function getOne(env, user, id) {
   ]);
   const charge = chargeRes.results[0];
   if (!charge) return json({ error: "Ese pago ya no existe." }, 404);
+  const near = await env.DB.prepare(`SELECT ${CHARGE_COLS} FROM charges ch WHERE ch.user_id = ? AND ch.amount_cents = ? AND ch.occurred_at BETWEEN ? AND ?`)
+    .bind(user.id, charge.amountCents, charge.occurredAt - REPEAT_MS, charge.occurredAt + REPEAT_MS)
+    .all();
+  const twins = markRepeated(near.results);
+  charge.repeatedOf = twins.find((c) => c.id === charge.id).repeatedOf;
+  const first = twins.find((c) => c.id === charge.repeatedOf);
+  charge.repeatedAt = first ? first.occurredAt : null;
   const cards = cardsRes.results;
   const card = cards.find((k) => k.id === charge.cardId) || null;
   return json({ charge, card, cards, categories: catsRes.results, merchants: toMerchants(merchantsRes.results) });
@@ -242,7 +272,7 @@ async function history(env, url, user) {
     env.DB.prepare("SELECT id, name, last4, wallet_name AS walletName, color FROM cards WHERE user_id = ? ORDER BY id").bind(user.id),
     categoriesStmt(env, user.id),
   ]);
-  const charges = chargesRes.results.slice(0, PAGE);
+  const charges = markRepeated(chargesRes.results.slice(0, PAGE));
   const last = charges[charges.length - 1];
   const next = chargesRes.results.length > PAGE ? `${last.createdAt}-${last.id}` : null;
   return json({ charges, next, cards: cardsRes.results, categories: catsRes.results });
@@ -364,6 +394,7 @@ async function update(request, env, user, id) {
     if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 100000000) return json({ error: "Escribe un importe." }, 400);
     stmts.push(env.DB.prepare("UPDATE charges SET amount_cents = ?, amount_raw = NULL WHERE id = ?").bind(amount, id));
   }
+  if (body.notRepeated === true) stmts.push(env.DB.prepare("UPDATE charges SET not_repeated = 1 WHERE id = ?").bind(id));
   if ("date" in body) {
     const when = Number(body.date);
     if (!validDate(when)) return json({ error: "Esa fecha no vale." }, 400);
@@ -400,23 +431,26 @@ export async function budgetNote(env, userId, categoryId, at) {
   const cat = cats.find((c) => c.id === categoryId);
   if (!cat) return null;
   const { state } = cat;
-  const left = eurosInt(Math.abs(leftShown(cat.limitCents, cat.spentCents)));
+  const left = eurosInt(Math.abs(leftShown(cat.budgetCents, cat.spentCents))); // la misma cifra que Inicio
   if (state === "over") return `Te has pasado ${left} € en ${cat.name}.` + (plan && plan.uncoveredCents ? " Ya no queda margen este mes." : plan && plan.cutCents ? ` Toca recortar ${eurosInt(plan.cutCents)} € del resto.` : "");
   return state === "near" ? `Quedan ${left} € en ${cat.name}.` : null;
 }
 
 // Lo que necesita Nuevo gasto: categorías, tarjetas, tus comercios y la tarjeta del último gasto a mano.
 async function formData(env, user) {
-  const [catsRes, cardsRes, merchantsRes, lastRes] = await env.DB.batch([
+  const [catsRes, cardsRes, merchantsRes, lastRes, usesRes] = await env.DB.batch([
     categoriesStmt(env, user.id),
     env.DB.prepare("SELECT id, name, last4, color FROM cards WHERE user_id = ? ORDER BY id").bind(user.id),
     merchantsStmt(env, user.id),
-    env.DB.prepare("SELECT card_id AS id FROM charges WHERE user_id = ? AND source = 'manual' AND ingest_key IS NULL ORDER BY created_at DESC, id DESC LIMIT 1").bind(user.id),
+    env.DB.prepare("SELECT card_id AS id FROM charges WHERE user_id = ? AND source = 'manual' AND (ingest_key IS NULL OR ingest_key LIKE 'mano:%') ORDER BY created_at DESC, id DESC LIMIT 1").bind(user.id),
+    env.DB.prepare("SELECT category_id AS id, COUNT(*) AS n FROM charges WHERE user_id = ? AND category_id IS NOT NULL AND occurred_at >= ? GROUP BY category_id").bind(user.id, Date.now() - 90 * 86400000),
   ]);
+  const uses = new Map(usesRes.results.map((r) => [r.id, r.n]));
   const cards = cardsRes.results;
   const last = lastRes.results[0];
   return json({
-    categories: catsRes.results,
+    // Las que más se usan (últimos 90 días), primero; si empatan, en el orden de la persona.
+    categories: [...catsRes.results].sort((a, b) => (uses.get(b.id) || 0) - (uses.get(a.id) || 0)),
     cards,
     merchants: toMerchants(merchantsRes.results).filter((m) => !catsRes.results.some((c) => c.name === m.name)),
     cardId: last ? last.id : cards.length ? cards[0].id : null,
@@ -443,7 +477,7 @@ async function suggest(env, url, user) {
 
 // Gasto añadido a mano (efectivo, Bizum, recibos…): entra ya con su categoría.
 async function createManual(request, env, user) {
-  const { amountCents, merchant, categoryId, cardId, date, repeat, concept: rawConcept } = await readJson(request);
+  const { amountCents, merchant, categoryId, cardId, date, repeat, concept: rawConcept, clientKey } = await readJson(request);
   const concept = cleanConcept(rawConcept).slice(0, 80);
   const amount = Math.round(Number(amountCents));
   // Negativo = devolución, como en los pagos de Apple Pay.
@@ -466,20 +500,57 @@ async function createManual(request, env, user) {
   const known = key ? await env.DB.prepare("SELECT merchant_name FROM charges WHERE user_id = ? AND merchant_key = ? ORDER BY occurred_at DESC LIMIT 1").bind(user.id, key).first() : null;
   const name = known && known.merchant_name.toLowerCase() === typed.toLowerCase() ? known.merchant_name : typed || cat.name;
   const cardUsed = card ? card.id : null;
-  const fixedId = repeat === true ? await createFixed(env, user.id, { name, key: normalize(typed), concept: concept || null, amount, categoryId: cat.id, cardId: cardUsed, when }) : null;
+  // La app pone una clave a cada gasto: si se reenvía (guardado sin conexión, respuesta perdida), no se apunta dos veces.
+  const sent = typeof clientKey === "string" && /^[\w-]{8,64}$/.test(clientKey) ? "mano:" + clientKey : null;
+  if (sent) {
+    // Los de "cada mes" llevan la clave en el gasto fijo; el pago, la de su mes.
+    const already = await env.DB.prepare(
+      `SELECT id FROM charges WHERE user_id = ?1 AND (ingest_key = ?2 OR ingest_key IN
+         (SELECT 'fijo:' || id || ':' || ?3 FROM fixed_expenses WHERE user_id = ?1 AND client_key = ?2))`
+    ).bind(user.id, sent, monthKey(when)).first();
+    if (already) return json({ id: already.id, already: true });
+  }
+  const fixedId = repeat === true ? await createFixed(env, user.id, { name, key: normalize(typed), concept: concept || null, amount, categoryId: cat.id, cardId: cardUsed, when, clientKey: sent }) : null;
   const res = await env.DB.prepare(
     `INSERT INTO charges (user_id, amount_cents, merchant_raw, merchant_key, merchant_name, card_id, wallet_card,
        category_id, status, source, occurred_at, created_at, concept, ingest_key)
      VALUES (?, ?, ?, ?, ?, ?, NULL, ?, 'done', 'manual', ?, ?, ?, ?)`
   )
-    .bind(user.id, amount, name, normalize(typed), name, cardUsed, cat.id, when, now, concept || null, fixedId ? `fijo:${fixedId}:${monthKey(when)}` : null)
+    .bind(user.id, amount, name, normalize(typed), name, cardUsed, cat.id, when, now, concept || null, fixedId ? `fijo:${fixedId}:${monthKey(when)}` : sent)
     .run();
   return json({ id: res.meta.last_row_id }, 201);
 }
 
 async function remove(env, user, id) {
-  const res = await env.DB.prepare("DELETE FROM charges WHERE id = ? AND user_id = ?").bind(id, user.id).run();
-  if (!res.meta.changes) return json({ error: "Ese pago ya no existe." }, 404);
+  const row = await env.DB.prepare("SELECT * FROM charges WHERE id = ? AND user_id = ?").bind(id, user.id).first();
+  if (!row) return json({ error: "Ese pago ya no existe." }, 404);
+  await env.DB.batch([
+    env.DB.prepare("INSERT OR REPLACE INTO deleted_charges (id, user_id, data, deleted_at) VALUES (?, ?, ?, ?)").bind(id, user.id, JSON.stringify(row), Date.now()),
+    env.DB.prepare("DELETE FROM charges WHERE id = ? AND user_id = ?").bind(id, user.id),
+    purgeDeletedStmt(env),
+  ]);
+  return json({ ok: true, canUndo: true });
+}
+
+// Pasados 30 días, lo borrado se borra de verdad. También lo hace la tarea diaria (src/notices.js).
+export const purgeDeletedStmt = (env, now = Date.now()) => env.DB.prepare("DELETE FROM deleted_charges WHERE deleted_at < ?").bind(now - 30 * 86400000);
+
+// Deshacer el borrado: vuelve tal como estaba. Si entretanto se borró su tarjeta o su categoría, vuelve sin ella.
+async function restore(env, user, id) {
+  const saved = await env.DB.prepare("SELECT data FROM deleted_charges WHERE id = ? AND user_id = ?").bind(id, user.id).first();
+  if (!saved) return json({ error: "Ese pago ya no se puede recuperar." }, 404);
+  const row = JSON.parse(saved.data);
+  const [cat, card] = await env.DB.batch([
+    env.DB.prepare("SELECT id FROM categories WHERE id = ? AND user_id = ?").bind(row.category_id ?? -1, user.id),
+    env.DB.prepare("SELECT id FROM cards WHERE id = ? AND user_id = ?").bind(row.card_id ?? -1, user.id),
+  ]);
+  if (!cat.results.length) Object.assign(row, { category_id: null, status: "pending" });
+  if (!card.results.length) row.card_id = null;
+  const cols = Object.keys(row); // salen de la propia tabla, no del usuario
+  await env.DB.batch([
+    env.DB.prepare(`INSERT INTO charges (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")}) ON CONFLICT DO NOTHING`).bind(...Object.values(row)),
+    env.DB.prepare("DELETE FROM deleted_charges WHERE id = ? AND user_id = ?").bind(id, user.id),
+  ]);
   return json({ ok: true });
 }
 
@@ -494,10 +565,10 @@ export async function handleCharges(request, env, url, user) {
   if (p === "/api/charges/new" && m === "GET") return formData(env, user);
   if (p === "/api/suggest" && m === "GET") return suggest(env, url, user);
   if (p === "/api/charges" && m === "POST") return createManual(request, env, user);
-  const match = p.match(/^\/api\/charges\/(\d+)(\/delete)?$/);
+  const match = p.match(/^\/api\/charges\/(\d+)(?:\/(delete|restore))?$/);
   if (!match) return null;
   const id = Number(match[1]);
   if (m === "GET" && !match[2]) return getOne(env, user, id);
-  if (m === "POST") return match[2] ? remove(env, user, id) : update(request, env, user, id);
+  if (m === "POST") return match[2] === "delete" ? remove(env, user, id) : match[2] ? restore(env, user, id) : update(request, env, user, id);
   return null;
 }

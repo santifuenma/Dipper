@@ -1,6 +1,8 @@
 // Pantalla "Historial": todos los pagos en un sitio. Como sección (barra de abajo) tiene buscador, filtros y dos vistas: el mes
 // elegido o todos según llegan. Abierta desde una tarjeta o categoría (?tarjeta= / ?categoria=, 0 = "sin") enseña solo los suyos.
 import { onReturn, swr, api } from "../api.js";
+import { queued } from "../cola.js";
+import { categoryIcon } from "../icons.js";
 import { emptyNote, monthNav, movementGroups, tabBar } from "../components.js";
 import { busy, html, ICON } from "../dom.js";
 import { compareText, euros, monthLabel, shiftMonth } from "../format.js";
@@ -19,7 +21,7 @@ export function renderHistorial(params) {
   const el = html(`
     <div class="screen">
       <div class="topbar fija">
-        ${only ? `<a href="#/historial" data-back class="icon-btn" aria-label="Volver">${ICON.back}</a><span data-title class="title"></span><span style="width:44px"></span>` : `<div data-left><span data-all-title class="title" style="padding-left:4px" hidden></span></div>
+        ${only ? `<a href="#/historial" data-back class="icon-btn" aria-label="Volver">${ICON.back}</a><span data-title class="title"></span><span style="width:44px"></span>` : `<div data-left><span data-all-title class="title" hidden></span></div>
         <div class="par" role="group" aria-label="Qué pagos ver"><button type="button" data-mode="mes">Mes</button><button type="button" data-mode="todos">Todos</button></div>`}
       </div>
       ${only ? "" : `<label class="field has-btn" style="flex:none;height:48px;margin-top:8px">
@@ -29,11 +31,11 @@ export function renderHistorial(params) {
       </label>
       <div data-chips class="noscroll" style="flex:none;display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:12px 20px 0" hidden></div>`}
       <div style="flex:none;padding:14px 0 12px">
-        <div data-sum style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 4px">
+        <div data-sum style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0">
           <span data-count style="min-width:0;font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
           <span data-total style="font-size:17px;font-weight:800;white-space:nowrap"></span>
         </div>
-        <div data-note hidden style="margin:2px 4px 0;font-size:14px;font-weight:600;color:var(--muted)"></div>
+        <div data-note hidden style="margin:2px 0 0;font-size:14px;font-weight:600;color:var(--muted)"></div>
         <div data-list></div>
         <button type="button" data-more class="btn btn-white" style="margin-top:14px" hidden>Ver más antiguos</button>
         <div class="error" role="alert"></div>
@@ -53,7 +55,32 @@ export function renderHistorial(params) {
     q("[data-note]").hidden = !text;
   }
   function list(charges, data, how, empty) {
-    q("[data-list]").replaceChildren(charges.length ? movementGroups(charges, { cats: data.categories, cards: data.cards, mode: how }) : emptyNote(empty));
+    const wait = only || (input && input.value.trim()) ? null : waiting(data);
+    q("[data-list]").replaceChildren(...(wait ? [wait] : []), charges.length ? movementGroups(charges, { cats: data.categories, cards: data.cards, mode: how }) : emptyNote(empty));
+  }
+
+  // Apuntados sin conexión: arriba, hasta que salgan. Al tocar uno se puede corregir o borrar.
+  function waiting(data) {
+    const items = queued();
+    if (!items.length) return null;
+    const box = html(`<div style="margin-top:10px"><div class="label" style="margin-bottom:6px">Pendiente de enviar</div><div data-rows class="card-box grupo" style="border-style:dashed;border-color:var(--line-dash);border-radius:20px"></div></div>`);
+    box.querySelector("[data-rows]").append(
+      ...items.map(({ key, body, error }) => {
+        const cat = data.categories.find((c) => c.id === body.categoryId);
+        const a = html(`<a data-press><span data-ic class="ic-circle"></span><span style="flex:1;min-width:0"><span data-n style="display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><span data-s style="display:block;font-size:13px;font-weight:500;color:var(--muted)"></span></span><span data-a style="font-size:17px;font-weight:800;white-space:nowrap"></span></a>`);
+        a.href = "#/nuevo-gasto?cola=" + key;
+        if (cat) {
+          a.querySelector("[data-ic]").style.background = cat.color;
+          a.querySelector("[data-ic]").innerHTML = categoryIcon(cat.icon, 20);
+        } else a.querySelector("[data-ic]").innerHTML = ICON.alert;
+        a.querySelector("[data-n]").textContent = body.merchant || (cat ? cat.name : "Gasto");
+        a.querySelector("[data-s]").textContent = error || "Se enviará al volver la conexión";
+        if (error) a.querySelector("[data-s]").style.color = "var(--danger)";
+        a.querySelector("[data-a]").textContent = euros(body.amountCents);
+        return a;
+      })
+    );
+    return box;
   }
 
   function chips(data) {
@@ -172,7 +199,15 @@ export function renderHistorial(params) {
     }
     q("[data-sum]").hidden = !text && mode === "todos";
     const work = text ? runSearch(id, text) : mode === "todos" ? loadAll(id) : loadMonth(id);
-    return work.catch((err) => id === turn && (q(".error").textContent = err.message));
+    return work.catch((err) => {
+      if (id !== turn) return;
+      q(".error").textContent = err.message;
+      // Sin conexión, al menos lo que está por enviar (y lo que ya se estuviera viendo).
+      if (!err.offline || only || text || q("[data-list]").children.length) return;
+      api("/charges/new")
+        .catch(() => ({ categories: [] }))
+        .then((d) => id === turn && q("[data-list]").replaceChildren(...[waiting(d)].filter(Boolean)));
+    });
   }
 
   if (!only) {

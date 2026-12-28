@@ -4,11 +4,13 @@
 import { api } from "../api.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
 import { eurosInt, shiftMonth } from "../format.js";
+import { categoryIcon } from "../icons.js";
 import { view } from "./inicio.js";
-import { askAmount, budgetRow, monthNav, ROUND, switchRow, tabBar } from "../components.js";
+import { askAmount, balanceRow, budgetRow, fitBudget, monthNav, paydayChip, ROUND, switchRow, tabBar } from "../components.js";
 
 export function renderPresupuesto() {
-  let st = { monthly: 0, bud: new Map(), cats: [], spent: new Map(), loaded: false, dirty: false, following: false };
+  // income: la nómina en céntimos; 0 = sin nómina. Con ella, el total para gastar es lo repartido y el resto, ahorro.
+  let st = { monthly: 0, income: 0, payday: null, bud: new Map(), cats: [], spent: new Map(), loaded: false, dirty: false, following: false };
   const drafts = new Map(); // mes → lo que se ha tocado en esta visita
   const AHEAD = 12; // hasta un año por delante
 
@@ -19,8 +21,8 @@ export function renderPresupuesto() {
       </div>
 
       <div style="flex:none;margin-top:8px" class="card-box" data-total-card>
-        <div style="padding:14px 16px 12px">
-          <div style="text-align:center;font-size:14px;font-weight:600;color:var(--muted)">para gastar en el mes</div>
+        <div style="padding:14px 16px 8px">
+          <div data-what style="text-align:center;font-size:14px;font-weight:600;color:var(--muted)"></div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-top:2px">
             <button type="button" data-mdown class="round-btn" aria-label="Bajar 50 euros" style="${ROUND};width:48px;height:48px">${iconSize(ICON.minus, 22)}</button>
             <div style="display:flex;align-items:baseline;gap:6px">
@@ -30,9 +32,7 @@ export function renderPresupuesto() {
             <button type="button" data-mup class="round-btn" aria-label="Subir 50 euros" style="${ROUND};width:48px;height:48px">${iconSize(ICON.plus, 22)}</button>
           </div>
           <div data-segs style="display:flex;gap:3px;height:14px;margin-top:12px"></div>
-          <div style="display:flex;justify-content:center;margin-top:10px">
-            <span data-free class="papel" style="font-size:15px;font-weight:800;padding:5px 14px;border-radius:99px;border:1.5px solid var(--line);transition:background .2s"></span>
-          </div>
+          <div data-balance style="margin-top:8px"></div>
         </div>
       </div>
 
@@ -79,22 +79,54 @@ export function renderPresupuesto() {
     show(st.month);
   });
 
+  // Cuadrar de un toque: lo calcula el servidor, en proporción a lo que tiene cada categoría.
+  const balance = balanceRow(async (target) => {
+    const at = st;
+    q(".error").textContent = "";
+    try {
+      at.bud = await fitBudget(at.cats, at.bud, target);
+      at.dirty = true;
+      if (at === st) drawRows();
+      touch();
+    } catch (err) {
+      q(".error").textContent = err.message;
+    }
+  });
+  q("[data-balance]").append(balance);
+
+  // Sin nómina puesta, se ofrece al principio de la lista.
+  const offer = html(`<button type="button" data-press style="flex:none;min-height:56px;padding:8px 14px 8px 10px;box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:24px;background:transparent;color:var(--ink);display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer"><span class="ic-circle papel" style="width:36px;height:36px;background:#98EBC6">${categoryIcon("aho", 20)}</span><span style="flex:1;min-width:0"><span style="display:block;font-size:16px;font-weight:700">Poner mi nómina</span><span style="display:block;font-size:13px;font-weight:500;color:var(--muted)">y lo que no repartas va a ahorro</span></span>${iconSize(ICON.chevron, 18)}</button>`);
+  offer.addEventListener("click", askIncome);
+  function askIncome() {
+    let payday = st.payday;
+    askAmount("Tu nómina", null, (cents) => {
+      // A 0 se quita: el total para gastar pasa a ser lo que ya estaba repartido.
+      if (st.income && !cents) st.monthly = assignedNow();
+      st.income = cents;
+      for (const d of drafts.values()) d.payday = payday; // el día es el mismo en todos los meses
+      drawRows();
+      touch();
+    }, st.income, { label: "cada mes", extra: paydayChip(payday, (d) => (payday = d)) });
+  }
+  const assignedNow = () => st.cats.reduce((a, c) => a + st.bud.get(c.id), 0);
+  const drawRows = () => q("[data-rows]").replaceChildren(...(st.income ? [] : [offer]), ...st.cats.map(rowFor), extras);
+
   function drawTotal() {
-    const assigned = st.cats.reduce((a, c) => a + st.bud.get(c.id), 0);
-    const free = st.monthly - assigned;
-    const over = free < 0;
-    const lit = st.monthly > 0 ? Math.min(20, Math.round((assigned / st.monthly) * 20)) : 0;
-    q("[data-monthly]").textContent = eurosInt(st.monthly);
+    const assigned = assignedNow();
+    const total = st.income || st.monthly;
+    const over = assigned > total;
+    const lit = total > 0 ? Math.min(20, Math.round((assigned / total) * 20)) : 0;
+    q("[data-what]").textContent = !st.income ? "para gastar en el mes" : "tu nómina" + (st.payday ? (st.payday === 31 ? " · cobras a fin de mes" : ` · cobras el día ${st.payday}`) : "");
+    q("[data-monthly]").textContent = eurosInt(total);
+    q("[data-monthly]").setAttribute("aria-label", st.income ? "Cambiar tu nómina" : "Escribir el total del mes");
     q("[data-segs]").replaceChildren(
       ...Array.from({ length: 20 }, (_, i) => {
         const s = document.createElement("span");
-        s.style.cssText = "flex:1;border-radius:4px;transition:background .25s;background:" + (i < lit ? (over ? "#FF6B4A" : "var(--ink)") : "var(--track)");
+        s.style.cssText = "flex:1;border-radius:4px;transition:background .25s;background:" + (i < lit ? (over ? "#FFC2A1" : "var(--ink)") : "var(--track)");
         return s;
       })
     );
-    const freeEl = q("[data-free]");
-    freeEl.textContent = over ? `Te pasas ${eurosInt(-free)} € del total` : free === 0 ? "Todo asignado" : `${eurosInt(free)} € sin asignar`;
-    freeEl.style.background = over ? "#FFC2A1" : free === 0 ? "#CDF56B" : "var(--surface)";
+    balance.draw({ assigned, monthly: st.monthly, income: st.income });
   }
 
   const touch = () => {
@@ -111,19 +143,20 @@ export function renderPresupuesto() {
       onChange: touch,
     });
 
-  q("[data-mdown]").addEventListener("click", () => {
-    st.monthly = Math.max(0, st.monthly - 5000);
+  const step = (cents) => {
+    if (st.income) st.income = Math.max(5000, st.income + cents); // se quita escribiendo 0, no a golpe de −
+    else st.monthly = Math.max(0, st.monthly + cents);
     touch();
-  });
-  q("[data-mup]").addEventListener("click", () => {
-    st.monthly += 5000;
-    touch();
-  });
+  };
+  q("[data-mdown]").addEventListener("click", () => step(-5000));
+  q("[data-mup]").addEventListener("click", () => step(5000));
   q("[data-monthly]").addEventListener("click", () =>
-    askAmount("Total del mes", null, (cents) => {
-      st.monthly = cents;
-      touch();
-    }, st.monthly)
+    st.income
+      ? askIncome()
+      : askAmount("Total del mes", null, (cents) => {
+          st.monthly = cents;
+          touch();
+        }, st.monthly)
   );
 
   const save = q("[data-save]");
@@ -137,6 +170,8 @@ export function renderPresupuesto() {
           month: d.month,
           only: !d.following,
           monthlyBudgetCents: d.monthly,
+          incomeCents: d.income,
+          payday: d.payday,
           categories: d.cats.map((c) => ({ id: c.id, budgetCents: d.bud.get(c.id) })),
         });
         d.dirty = false;
@@ -170,6 +205,8 @@ export function renderPresupuesto() {
         d = {
           month: data.month,
           monthly: data.monthlyBudgetCents,
+          income: data.incomeCents || 0,
+          payday: data.payday,
           cats: data.categories,
           bud: new Map(data.categories.map((c) => [c.id, c.budgetCents])),
           spent: new Map(data.categories.map((c) => [c.id, c.spentCents])),
@@ -179,7 +216,7 @@ export function renderPresupuesto() {
         };
         // Un mes anterior tocado en esta visita y marcado para los siguientes: este parte de él.
         const base = [...drafts.values()].filter((x) => x.dirty && x.following && x.month < d.month).sort((a, b) => (a.month < b.month ? 1 : -1))[0];
-        if (base) Object.assign(d, { monthly: base.monthly, bud: new Map(base.bud) });
+        if (base) Object.assign(d, { monthly: base.monthly, income: base.income, bud: new Map(base.bud) });
         drafts.set(d.month, d);
       }
       st = d;
@@ -187,7 +224,7 @@ export function renderPresupuesto() {
       if (st.month <= current) view.month = st.month; // el mes elegido vale en todas las secciones; uno futuro, solo aquí
       drawFoot();
       switchEl.set(st.following);
-      q("[data-rows]").replaceChildren(...st.cats.map(rowFor), extras);
+      drawRows();
       drawTotal();
     } catch (err) {
       if (id === turn) q(".error").textContent = err.message;
