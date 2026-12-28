@@ -15,10 +15,9 @@ import { renderCategorias } from "./views/categorias.js";
 import { renderInicio } from "./views/inicio.js";
 import { renderVerTarjeta } from "./views/ver-tarjeta.js";
 import { renderVerCategoria } from "./views/ver-categoria.js";
-import { renderMovimientos } from "./views/movimientos.js";
+import { forgetHistorial, renderHistorial } from "./views/historial.js";
 import { renderComparar } from "./views/comparar.js";
 import { renderPago } from "./views/pago.js";
-import { renderHistorial } from "./views/historial.js";
 import { renderOnboarding } from "./views/onboarding.js";
 import { renderPresupuesto } from "./views/presupuesto.js";
 import { renderNuevoGasto } from "./views/nuevo-gasto.js";
@@ -42,7 +41,10 @@ export const session = {
       if (u) localStorage.setItem(USER_KEY, JSON.stringify(u));
       else localStorage.removeItem(USER_KEY);
     } catch {}
-    if (!u) forgetData();
+    if (!u) {
+      forgetData();
+      forgetHistorial();
+    }
   },
 };
 
@@ -50,23 +52,23 @@ export const session = {
 export const inOnboarding = () => !!(user && user.onboarding && user.onboarding.step < 8);
 
 // auth: si la pantalla exige sesión. root: no se puede volver atrás desde ella.
+// tab: sección de la barra de abajo (sin parámetros).
 // sheet: pantalla con ✕ que sube desde abajo (p. ej. Nuevo gasto).
 const ROUTES = {
   "/entrar": { view: renderLogin, auth: false, root: true },
   "/crear-cuenta": { view: renderRegistro, auth: false },
-  "/": { view: renderInicio, auth: true, root: true, redirect: () => (inOnboarding() ? "/bienvenida" : null) },
+  "/": { view: renderInicio, auth: true, root: true, tab: true, redirect: () => (inOnboarding() ? "/bienvenida" : null) },
   "/bienvenida": { view: renderOnboarding, auth: true, root: true },
   "/ver-tarjeta": { view: renderVerTarjeta, auth: true },
   "/ver-categoria": { view: renderVerCategoria, auth: true },
-  "/movimientos": { view: renderMovimientos, auth: true },
-  "/comparar": { view: renderComparar, auth: true },
+  "/historial": { view: renderHistorial, auth: true, tab: true },
+  "/comparar": { view: renderComparar, auth: true, tab: true },
   "/pago": { view: renderPago, auth: true },
-  "/historial": { view: renderHistorial, auth: true },
   "/conectar-apple-pay": { view: renderApplePay, auth: true },
   "/por-revisar": { view: renderPorRevisar, auth: true },
   "/tarjeta": { view: renderTarjetaForm, auth: true },
   "/categoria": { view: renderCategoriaForm, auth: true },
-  "/presupuesto": { view: renderPresupuesto, auth: true },
+  "/presupuesto": { view: renderPresupuesto, auth: true, tab: true },
   "/nuevo-gasto": { view: renderNuevoGasto, auth: true, sheet: true },
   "/ajustes": { view: renderAjustes, auth: true },
   "/cambiar-contrasena": { view: renderCambiarContrasena, auth: true },

@@ -93,6 +93,7 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
 | Volver, mes anterior / mes siguiente | `ICON.back` / `ICON.forward` |
 | Ir a otra pantalla (final de fila) | `ICON.chevron` |
 | Cerrar | `ICON.close` |
+| Secciones: Inicio / Historial / Comparar | casa (`ICON.home`) / lista (`ICON.list`) / barras (`ICON.bars`) |
 | Ajustes / Presupuesto | engranaje (`ICON.gear`) / reguladores (`ICON.sliders`) |
 | Tarjetas / Categorías | tarjeta con banda (`ICON.card`) / cuatro cuadros (`ICON.categories`) |
 | Apple Pay / Face ID | móvil con onda (`ICON.applePay`) / marco de cara (`ICON.faceId`) |
@@ -107,6 +108,8 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
 
 - Escala: 8 entre piezas de un grupo · 12 entre cajas seguidas · 16 entre bloques de un formulario · 24 antes de un
   título de sección. En móviles de menos de 720 de alto, 8 en lugar de 12–16.
+- **Secciones** (Inicio, Historial, Comparar, Presupuesto): barra con nombres abajo; título o ‹ mes › arriba a la **izquierda**;
+  sin volver. **Detalles**: volver a la izquierda y título **centrado**. Nada importante vive solo detrás de un icono sin nombre.
 - La acción principal va abajo, al alcance del pulgar. En los formularios de escribir (Entrar, Crear cuenta, Contraseña) va
   justo debajo del último campo, donde el teclado no la tapa.
 - La papelera va a la izquierda de Confirmar o en la barra, nunca entre dos botones que se tocan a menudo.

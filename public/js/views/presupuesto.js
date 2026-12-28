@@ -1,11 +1,11 @@
 // Pantalla "Presupuesto" (Presupuesto.dc.html). Cada mes tiene el suyo: las flechas cambian de mes y lo que se toque en
-// cada uno se recuerda hasta guardar, que los guarda todos.
+// cada uno se recuerda hasta guardar, que los guarda todos. Con cambios sin guardar, Descartar y Guardar ocupan el sitio de la
+// barra de secciones: no se puede salir y perderlos sin querer.
 import { api } from "../api.js";
-import { back } from "../nav.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
-import { eurosInt, monthLabel, shiftMonth } from "../format.js";
+import { eurosInt, shiftMonth } from "../format.js";
 import { view } from "./inicio.js";
-import { askAmount, budgetRow, ROUND, switchRow } from "../components.js";
+import { askAmount, budgetRow, monthNav, ROUND, switchRow, tabBar } from "../components.js";
 
 export function renderPresupuesto() {
   let st = { monthly: 0, bud: new Map(), cats: [], spent: new Map(), loaded: false, dirty: false, following: false };
@@ -13,20 +13,14 @@ export function renderPresupuesto() {
   const AHEAD = 12; // hasta un año por delante
 
   const el = html(`
-    <div class="screen">
+    <div class="screen seccion">
       <div class="topbar">
-        <a href="#/" data-back class="icon-btn" aria-label="Volver">${ICON.back}</a>
-        <span class="title">Presupuesto</span>
-        <span style="width:44px"></span>
+        <button type="button" data-discard class="link-u" style="font-size:15px;order:2" hidden>Descartar</button>
       </div>
 
       <div style="flex:none;margin-top:8px" class="card-box" data-total-card>
-        <div style="padding:6px 16px 12px">
-          <div style="display:flex;align-items:center;justify-content:space-between">
-            <button type="button" data-prev class="icon-btn" style="margin-left:2px" aria-label="Mes anterior">${ICON.back}</button>
-            <span data-month aria-live="polite" style="font-size:17px;font-weight:800"></span>
-            <button type="button" data-next class="icon-btn" style="margin:0 2px 0 0" aria-label="Mes siguiente">${ICON.forward}</button>
-          </div>
+        <div style="padding:14px 16px 12px">
+          <div style="text-align:center;font-size:14px;font-weight:600;color:var(--muted)">para gastar en el mes</div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-top:2px">
             <button type="button" data-mdown class="round-btn" aria-label="Bajar 50 euros" style="${ROUND};width:48px;height:48px">${iconSize(ICON.minus, 22)}</button>
             <div style="display:flex;align-items:baseline;gap:6px">
@@ -50,12 +44,40 @@ export function renderPresupuesto() {
       <div data-rows class="noscroll" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:8px -20px 0;padding:0 20px 4px;display:flex;flex-direction:column;gap:8px"></div>
 
       <div class="error" role="alert"></div>
-      <div data-following style="flex:none;margin-top:4px"></div>
-      <button type="button" data-save class="btn btn-lima" style="flex:none;margin-top:4px">Guardar presupuesto</button>
+      <div data-foot hidden style="flex:none;padding:4px 0 max(16px, env(safe-area-inset-bottom))">
+        <div data-following></div>
+        <button type="button" data-save class="btn btn-lima" style="margin-top:4px">Guardar presupuesto</button>
+      </div>
     </div>
   `);
 
   const q = (s) => el.querySelector(s);
+  const month = monthNav((step) => st.month && show(shiftMonth(st.month, step)));
+  q(".topbar").prepend(month);
+  const bar = tabBar("/presupuesto");
+  el.append(bar);
+  // Al final de la lista, lo que también es parte del presupuesto. Con cambios sin guardar no se enseña: llevaría a otra pantalla.
+  const extras = html(`
+    <div style="flex:none;display:flex;flex-direction:column;gap:8px">
+      <a href="#/categoria" data-press style="height:56px;box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:24px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:700">${iconSize(ICON.plus, 20)}Añadir categoría</a>
+      <a href="#/fijos" data-press class="card-box" style="height:56px;box-sizing:border-box;padding:0 14px 0 10px;display:flex;align-items:center;gap:10px">
+        <span class="ic-circle papel" style="width:36px;height:36px;background:#CDB6FF;color:var(--ink)">${iconSize(ICON.repeat, 20)}</span>
+        <span style="flex:1;font-size:16px;font-weight:700">Gastos fijos</span>
+        <span style="font-size:13px;font-weight:600;color:var(--muted)">se apuntan solos</span>${iconSize(ICON.chevron, 18)}
+      </a>
+    </div>
+  `);
+  function drawFoot() {
+    const dirty = [...drafts.values()].some((d) => d.dirty);
+
+    extras.style.display = dirty ? "none" : "flex";
+    q("[data-foot]").hidden = q("[data-discard]").hidden = !dirty;
+    bar.hidden = dirty;
+  }
+  q("[data-discard]").addEventListener("click", () => {
+    drafts.clear();
+    show(st.month);
+  });
 
   function drawTotal() {
     const assigned = st.cats.reduce((a, c) => a + st.bud.get(c.id), 0);
@@ -78,6 +100,7 @@ export function renderPresupuesto() {
   const touch = () => {
     st.dirty = true;
     drawTotal();
+    drawFoot();
   };
 
   const rowFor = (c) =>
@@ -118,9 +141,11 @@ export function renderPresupuesto() {
         });
         d.dirty = false;
       }
-      back("/");
+      drafts.clear();
+      await show(st.month);
     } catch (err) {
       q(".error").textContent = err.message;
+    } finally {
       busy(save, false);
     }
   });
@@ -133,13 +158,13 @@ export function renderPresupuesto() {
 
   let turn = 0;
   let current = null;
-  async function show(month) {
+  async function show(want) {
     const id = ++turn;
     q(".error").textContent = "";
     try {
-      let d = drafts.get(month);
+      let d = drafts.get(want);
       if (!d || !d.dirty) {
-        const data = await api("/month?month=" + (month || ""));
+        const data = await api("/month?month=" + (want || ""));
         if (id !== turn) return;
         current = data.current;
         d = {
@@ -158,18 +183,16 @@ export function renderPresupuesto() {
         drafts.set(d.month, d);
       }
       st = d;
-      q("[data-month]").textContent = monthLabel(st.month);
-      q("[data-next]").disabled = st.month >= shiftMonth(current, AHEAD);
-      q("[data-next]").style.opacity = q("[data-next]").disabled ? ".25" : "1";
+      month.draw(st.month, shiftMonth(current, AHEAD));
+      if (st.month <= current) view.month = st.month; // el mes elegido vale en todas las secciones; uno futuro, solo aquí
+      drawFoot();
       switchEl.set(st.following);
-      q("[data-rows]").replaceChildren(...st.cats.map(rowFor));
+      q("[data-rows]").replaceChildren(...st.cats.map(rowFor), extras);
       drawTotal();
     } catch (err) {
       if (id === turn) q(".error").textContent = err.message;
     }
   }
-  q("[data-prev]").addEventListener("click", () => st.month && show(shiftMonth(st.month, -1)));
-  q("[data-next]").addEventListener("click", () => st.month && show(shiftMonth(st.month, 1)));
   show(view.month || "");
 
   return el;

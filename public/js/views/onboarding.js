@@ -379,8 +379,8 @@ export function renderOnboarding() {
     const list = html(`<div style="display:flex;flex-direction:column;gap:8px"></div>`);
     list.append(
       numbered(`<span aria-hidden="true" style="display:flex">${dots(14, { outline: true, colors: ["#FFC93C", "#CDB6FF", "#98EBC6"] })}</span>`, "var(--surface)", "Revisa tus pagos", "Cuando llegue un pago, elige su categoría. Dipper la recordará para ese comercio."),
-      numbered(ICON.plus, "#CDF56B", "Añade lo que no llega solo", "Efectivo, Bizum o recibos: toca el + del Inicio. Puedes ponerle concepto y fecha."),
-      numbered(ICON.clock, "#A9D8FF", "Mira el historial", "El reloj del Inicio te lleva a todo lo que se ha registrado, con un toque a cada pago.")
+      numbered(ICON.plus, "#CDF56B", "Añade lo que no llega solo", "Efectivo, Bizum o recibos: toca el + de la barra. Puedes ponerle concepto y fecha."),
+      numbered(ICON.list, "#A9D8FF", "Mira el historial", "En la barra de abajo: todos tus pagos, con buscador. Toca uno para cambiarlo.")
     );
     body.replaceChildren(list);
   }

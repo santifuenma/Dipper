@@ -105,11 +105,12 @@ export function renderVerCategoria(params) {
       top.querySelector("[data-bycard]").replaceChildren(
         ...cardsWith.map((k) => {
           const chip = html(`
-            <span style="display:flex;align-items:center;gap:8px;height:40px;box-sizing:border-box;padding:0 14px 0 10px;border:1.5px solid var(--line);border-radius:99px;background:var(--surface);font-size:15px;font-weight:700">
+            <a data-press style="display:flex;align-items:center;gap:8px;height:40px;box-sizing:border-box;padding:0 14px 0 10px;border:1.5px solid var(--line);border-radius:99px;background:var(--surface);font-size:15px;font-weight:700">
               <span data-dot aria-hidden="true" style="width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--line)"></span>
               <span data-txt></span>
-            </span>
+            </a>
           `);
+          chip.href = "#/ver-tarjeta?id=" + k.id;
           chip.querySelector("[data-dot]").style.background = k.color;
           chip.querySelector("[data-txt]").textContent = `${k.name} · ${eurosInt(byCard.get(k.id))} €`;
           return chip;
@@ -119,7 +120,7 @@ export function renderVerCategoria(params) {
       const groups = mine.length
         ? movementGroups(mine, { cats: data.categories, cards: data.cards, mode: "card" })
         : emptyNote("Todavía no hay pagos en esta categoría este mes.");
-      const head = movementsHead(`#/movimientos?categoria=${id}`);
+      const head = movementsHead(`#/historial?categoria=${id}`);
       body.replaceChildren(top, head, groups);
       if (mine.length) fitMovements(el, groups, head.querySelector("[data-all]"));
     })

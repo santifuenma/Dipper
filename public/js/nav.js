@@ -2,6 +2,7 @@
 //   forward: la pantalla nueva entra desde la derecha
 //   back:    la actual sale hacia la derecha
 //   up/down: pantallas "sheet" (con ✕) suben y bajan desde abajo
+//   tab:     entre las cuatro secciones de la barra de abajo: la barra no se mueve, solo aparece el contenido
 //   fade:    al entrar o salir de la cuenta
 // Solo se animan transform y opacity: los mueve la GPU, a los hercios de la pantalla. La pantalla de debajo se
 // oscurece con una capa negra encima (.shade), no con un filtro, que obligaría a repintarla entera en cada fotograma.
@@ -15,6 +16,7 @@ const EDGE = 24; // px desde el borde izquierdo donde empieza el gesto
 let root, routes, isLoggedIn;
 let stack = [];
 let current = null; // { path, el }
+const scrolls = new Map(); // ruta → por dónde iba la lista, para volver al mismo sitio
 let adopted = null; // pantalla ya colocada por el gesto de volver
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -32,7 +34,23 @@ export function back(fallback = "/") {
 // "/tarjeta?id=3" -> { route, params }
 function resolve(full) {
   const [base, qs] = full.split("?");
-  return { route: routes[base], params: new URLSearchParams(qs || "") };
+  const route = routes[base];
+  // Una sección abierta con filtro (p. ej. los pagos de una tarjeta) es un detalle: entra desde la derecha y se vuelve.
+  return { route, params: new URLSearchParams(qs || ""), tab: !!route && !!route.tab && !qs };
+}
+
+// Al volver, la lista sigue por donde iba. Los datos pueden tardar un poco: se reintenta hasta que haya alto.
+function restoreScroll(el, path) {
+  const y = scrolls.get(path);
+  if (!y) return;
+  let tries = 60;
+  const stop = () => (tries = 0);
+  el.addEventListener("touchstart", stop, { passive: true, once: true });
+  const step = () => {
+    el.scrollTop = y;
+    if (tries-- > 0 && el.scrollTop < y - 1) requestAnimationFrame(step);
+  };
+  step();
 }
 
 export function startNav(rootEl, routeTable, loggedIn) {
@@ -58,7 +76,7 @@ function redirect(path) {
 
 function onRoute() {
   const path = pathNow();
-  const { route, params } = resolve(path);
+  const { route, params, tab } = resolve(path);
   const logged = isLoggedIn();
   if (!route) return redirect(logged ? "/" : "/entrar");
   if (route.auth && !logged) return redirect("/entrar");
@@ -86,9 +104,15 @@ function onRoute() {
   } else if (prev.auth !== route.auth) {
     mode = "fade";
     stack = [path];
+  } else if (tab && resolve(current.path).tab) {
+    mode = "tab";
+    stack = [path];
   } else if (stack[stack.length - 2] === path) {
     mode = prev.sheet ? "down" : "back";
     stack.pop();
+  } else if (tab) {
+    mode = prev.sheet ? "down" : "back"; // a una sección se vuelve; no se apila sobre lo que había
+    stack = [path];
   } else {
     mode = route.sheet ? "up" : "forward";
     stack.push(path);
@@ -96,8 +120,10 @@ function onRoute() {
 
   const el = route.view(params);
   const old = current && current.el;
+  if (mode === "forward" || mode === "up") scrolls.set(current.path, old.scrollTop);
   current = { path, el };
   transition(old, el, mode);
+  if (mode === "back" || mode === "down") restoreScroll(el, path);
 }
 
 function addShade(under, opacity) {
@@ -124,7 +150,10 @@ function transition(oldEl, newEl, mode) {
 
   root.appendChild(newEl);
   if (!oldEl) return;
-  if (mode === "none" || reduced()) {
+  if (mode === "tab" && !reduced()) {
+    for (const part of newEl.children) if (!part.matches(".tabs")) part.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" });
+  }
+  if (mode === "none" || mode === "tab" || reduced()) {
     oldEl.remove();
     return;
   }
@@ -188,7 +217,7 @@ function setupSwipeBack() {
   root.addEventListener("touchstart", (e) => {
     if (!current || e.touches.length !== 1 || root.querySelector(".shade")) return; // con una transición a medias, no
     const { route } = resolve(current.path);
-    if (route.root || route.sheet || stack.length < 2) return;
+    if (route.root || route.sheet || resolve(current.path).tab || stack.length < 2) return;
     const t = e.touches[0];
     if (t.clientX > EDGE) return;
     g = { x0: t.clientX, y0: t.clientY, started: false, under: null, lastX: t.clientX, lastT: e.timeStamp, v: 0 };
@@ -211,6 +240,7 @@ function setupSwipeBack() {
       current.el.style.zIndex = 3;
       current.el.style.boxShadow = "0 0 40px rgba(27,27,31,.12)";
       root.insertBefore(g.under, current.el);
+      restoreScroll(g.under, prevPath);
       g.shade = addShade(g.under, DIM);
     }
     e.preventDefault();

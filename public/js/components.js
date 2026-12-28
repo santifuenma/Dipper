@@ -1,7 +1,7 @@
 // Piezas compartidas entre Inicio, Tarjeta, Categoría y Movimientos.
 import { api, prefetch } from "./api.js";
 import { busy, html, ICON, iconSize } from "./dom.js";
-import { dayKey, dayTitle, euros, eurosInt, leftShown, paidOn, timeOf } from "./format.js";
+import { dayKey, dayTitle, euros, eurosInt, leftShown, monthLabel, paidOn, timeOf } from "./format.js";
 import { cardBorder, cardFg, CATEGORY_COLORS, CATEGORY_ICONS, categoryIcon } from "./icons.js";
 
 // Agrupa pagos (ya ordenados del más reciente al más antiguo) por día.
@@ -23,6 +23,50 @@ export function groupByDay(charges, field = "occurredAt") {
 // mode "category": icono de categoría + "Categoría · hora". mode "card": punto de tarjeta + "hora · ···· 1234".
 // mode "history": como "category" pero agrupado por el día en que se registró el pago, con "Categoría · tarjeta · hora de
 // registro" y, si el pago es de otro día, una segunda línea con su fecha.
+// Barra de abajo: las cuatro secciones, con su nombre, y el + en medio. Va dentro de cada sección, así que las pantallas de
+// detalle y las hojas la tapan. onAgain: qué hacer al tocar la sección en la que ya se está (además de subir arriba).
+export function tabBar(active, onAgain) {
+  const TABS = [["/", "Inicio", ICON.home], ["/historial", "Historial", ICON.list], null, ["/comparar", "Comparar", ICON.bars], ["/presupuesto", "Presupuesto", ICON.sliders]];
+  const nav = html(`<nav class="tabs" aria-label="Secciones"><div></div></nav>`);
+  nav.firstElementChild.append(
+    ...TABS.map((t) => {
+      if (!t) return html(`<a href="#/nuevo-gasto" data-press class="tab-mas papel" aria-label="Añadir gasto">${iconSize(ICON.plus, 26)}</a>`);
+      const a = html(`<a class="tab" data-press><span>${t[2]}</span>${t[1]}</a>`);
+      a.href = "#" + t[0];
+      if (t[0] === active) {
+        a.setAttribute("aria-current", "page");
+        a.addEventListener("click", () => {
+          nav.closest(".screen").scrollTo({ top: 0, behavior: "smooth" });
+          if (onAgain) onAgain();
+        });
+      }
+      return a;
+    })
+  );
+  return nav;
+}
+
+// Selector de mes, siempre arriba a la izquierda: ‹ diciembre ›. draw(mes, último mes al que se puede ir).
+export function monthNav(onStep) {
+  const el = html(`
+    <div style="display:flex;align-items:center;gap:2px">
+      <button type="button" data-prev class="icon-btn" aria-label="Mes anterior">${ICON.back}</button>
+      <span data-month class="title" aria-live="polite" style="white-space:nowrap"></span>
+      <button type="button" data-next class="icon-btn" style="margin-left:0" aria-label="Mes siguiente">${ICON.forward}</button>
+    </div>
+  `);
+  const next = el.querySelector("[data-next]");
+  el.querySelector("[data-prev]").addEventListener("click", () => onStep(-1));
+  next.addEventListener("click", () => onStep(1));
+  el.draw = (month, last) => {
+    const [name, year] = monthLabel(month).split(" ");
+    el.querySelector("[data-month]").textContent = year ? name.slice(0, 3) + " " + year : name;
+    next.disabled = !last || month >= last;
+    next.style.opacity = next.disabled ? ".25" : "1";
+  };
+  return el;
+}
+
 export function movementGroups(charges, { cats, cards, mode = "category" }) {
   const wrap = document.createElement("div");
   const history = mode === "history";

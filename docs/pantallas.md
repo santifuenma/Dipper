@@ -5,25 +5,37 @@ puede hacer, de dónde saca los datos y qué reglas tiene. Las piezas citadas es
 [`componentes.md`](componentes.md) y las reglas largas en [`flujos.md`](flujos.md).
 
 Regla común: **ninguna pantalla tiene scroll** salvo las listas largas (Por revisar,
-Movimientos, Historial, Presupuesto, Ajustes, Gastos fijos y Comercios recordados). Se comprueba a 402×778
+Historial, Comparar, Presupuesto, Ajustes, Gastos fijos y Comercios recordados). Se comprueba a 402×778
 (iPhone sin barras) y a 375×667, en modo claro y oscuro, midiendo que nada se solape ni se corte.
 
 ## Mapa
+
+Cuatro **secciones** con nombre en la *barra de secciones*, siempre abajo: **Inicio · Historial · (+) · Comparar ·
+Presupuesto**. Entre ellas no se desliza ni se apila: la barra se queda quieta y cambia el contenido. El mes elegido se
+conserva de una a otra (Comparar tiene el suyo en la gráfica); tocar **Inicio** estando en Inicio vuelve al mes en marcha.
+Todo lo demás es detalle: entra desde la derecha, tapa la barra, lleva volver y, al volver, la lista sigue donde estaba.
 
 ```mermaid
 flowchart LR
     E[Entrar] --> I[Inicio]
     E --> R[Crear cuenta] --> AP[Conectar Apple Pay] --> I
-    I --> VT[Ver tarjeta] --> MV[Movimientos]
-    I --> MV
-    I --> VC[Ver categoría] --> MV
-    MV --> P[Pago]
+    subgraph Secciones
+        I
+        HI[Historial]
+        CO[Comparar]
+        PS[Presupuesto]
+    end
+    I --> VT[Ver tarjeta] --> HF[Historial filtrado]
+    I --> VC[Ver categoría] --> HF
+    CO --> HF --> P[Pago]
+    HI --> P
+    VT <--> VC
+    PS --> GF
+    PS --> CF
     VT --> P
     VC --> P
     I --> PR[Por revisar] --> TF
-    I --> NG[Nuevo gasto]
-    I --> PS[Presupuesto]
-    I --> CO[Comparar]
+    Secciones -->|+| NG[Nuevo gasto]
     I --> AJ[Ajustes]
     AJ --> TS[Tarjetas] --> TF[Nueva / Editar tarjeta]
     AJ --> CS[Categorías] --> CF[Nueva / Editar categoría]
@@ -39,17 +51,16 @@ flowchart LR
 |---|---|---|---|
 | [Entrar](#entrar) | `#/entrar` | No | Raíz |
 | [Crear cuenta](#crear-cuenta) | `#/crear-cuenta` | No | Normal |
-| [Inicio](#inicio) | `#/` | Sí | Raíz |
+| [Inicio](#inicio) | `#/` | Sí | Sección |
 | [Ver tarjeta](#ver-tarjeta) | `#/ver-tarjeta?id=` | Sí | Normal |
 | [Ver categoría](#ver-categoría) | `#/ver-categoria?id=` | Sí | Normal |
-| [Movimientos](#movimientos) | `#/movimientos?tarjeta=&categoria=` | Sí | Normal, con scroll |
 | [Pago](#pago) | `#/pago?id=` | Sí | Normal |
-| [Historial](#historial) | `#/historial` | Sí | Normal, con scroll |
+| [Historial](#historial) | `#/historial?tarjeta=&categoria=` | Sí | Sección con scroll; con filtro, normal |
 | [Bienvenida](#bienvenida) | `#/bienvenida` | Sí | Raíz (cuentas nuevas) |
 | [Por revisar](#por-revisar) | `#/por-revisar` | Sí | Normal, con scroll |
 | [Nuevo gasto](#nuevo-gasto) | `#/nuevo-gasto?fijo=&repetir=` | Sí | Sube desde abajo |
-| [Presupuesto](#presupuesto) | `#/presupuesto` | Sí | Normal |
-| [Comparar](#comparar) | `#/comparar` | Sí | Normal, con scroll |
+| [Presupuesto](#presupuesto) | `#/presupuesto` | Sí | Sección |
+| [Comparar](#comparar) | `#/comparar` | Sí | Sección, con scroll |
 | [Ajustes](#ajustes) | `#/ajustes` | Sí | Normal |
 | [Tarjetas](#tarjetas) | `#/tarjetas` | Sí | Normal |
 | [Categorías](#categorías) | `#/categorias` | Sí | Normal |
@@ -62,7 +73,7 @@ flowchart LR
 
 Sin sesión, cualquier ruta lleva a Entrar; con sesión, Entrar y Crear cuenta llevan al Inicio.
 El mes que se está viendo en el Inicio se conserva al ir a Ver tarjeta, Ver categoría,
-Movimientos y Presupuesto.
+Historial y Presupuesto.
 
 ---
 
@@ -92,9 +103,9 @@ Movimientos y Presupuesto.
 
 - **Para qué**: ver el mes de un vistazo.
 - **Barra**: ‹ mes › (el siguiente se desactiva al llegar al actual; "octubre" o "octubre 2025" si
-  es de otro año) y a la derecha Comparar (barras), Presupuesto (`ICON` de reguladores) y Ajustes (engranaje, punteado).
+  es de otro año, "oct 2025") y a la derecha Ajustes (engranaje, punteado).
 - **Muestra, de arriba abajo**:
-  1. "gastado en octubre ›" 15/600 `--muted` y a la derecha la comparación ("306 € más que en nov"); tocar aquí o el total abre Movimientos; total `min(92, 10,8 %)`/800 + "€", y
+  1. "gastado en octubre" 15/600 `--muted` y a la derecha la comparación ("306 € más que en nov ›"), que abre Comparar; tocar el total abre Historial; total `min(92, 10,8 %)`/800 + "€", y
      "quedan 1.353 € de aire" o "te pasaste 120 €" (17/700).
   2. Barra de 20 segmentos (gastado ÷ presupuesto del mes). Si hay que recortar, encima y a la derecha, etiqueta
      melocotón "recorta 70 €" (o "sin margen"): abre la hoja **Toca recortar** (`planSheet`), que además sale sola la
@@ -102,11 +113,12 @@ Movimientos y Presupuesto.
      punteado (o "sin margen" si ya no les queda nada) y su tope ya rebajado.
   3. Abanico de tarjetas (ver *Tarjeta de pago*); si hay pagos sin tarjeta, una última blanca "Sin tarjeta".
   4. Rejilla de categorías con líquido (pastilla "+160 €" si se pasa, "quedan 20 €" si está al 85 % o más), que ocupa el alto que queda (con más de 6 se apilan y se abren al tocar; ver *Categorías apiladas* en [`componentes.md`](componentes.md)).
-  5. Abajo: recuadro punteado **"3 por revisar · 72 € sin categoría"** (o "Nada por
-     revisar") con bolitas, y el botón + lima.
+  5. Solo si hay pagos pendientes, entre las tarjetas y las categorías, franja punteada **"3 pagos por revisar · 72 € ›"**.
+     Mientras se ve, el recordatorio "Falta …" espera.
+  6. *Barra de secciones*.
 - **Acciones**: cambiar de mes; tocar tarjeta (despliega / abre Ver tarjeta); tocar categoría →
   Ver categoría; **mantener pulsada una categoría y arrastrarla** la cambia de sitio (cuadrícula
-  ordenable) y ese orden se usa en toda la app; Por revisar; + → Nuevo gasto; Comparar; Presupuesto; Ajustes. Recuadro "Falta …" bajo las tarjetas y guía de globos (cuentas nuevas, ver [Bienvenida](#bienvenida)). El mes se puede avanzar hasta el último que tenga pagos (`latest`, puede ser futuro).
+  ordenable) y ese orden se usa en toda la app; Por revisar; Ajustes. Recuadro "Falta …" bajo las tarjetas y guía de globos (cuentas nuevas, ver [Bienvenida](#bienvenida)). El mes se puede avanzar hasta el último que tenga pagos (`latest`, puede ser futuro).
 - **Una sola vez tras entrar con contraseña**: hoja "¿Entrar con Face ID la próxima vez?" con
   **Activar** y **Ahora no** (no se vuelve a preguntar).
 - **API**: `GET /api/month?month=AAAA-MM`.
@@ -117,7 +129,7 @@ Movimientos y Presupuesto.
 - **Muestra**: tarjeta grande (con pastilla "Apple Pay activo" si tiene nombre de Wallet);
   "con esta tarjeta en octubre", importe 64/800 y "32 % de lo gastado"; "En qué la has
   usado" (recuadros de 112×96, solo las categorías con gasto); "Movimientos" en modo categoría,
-  recortados para no hacer scroll, y "Ver todos" junto al título (si no caben) → Movimientos de esa tarjeta.
+  recortados para no hacer scroll, y "Ver todos" junto al título (si no caben) → Historial de esa tarjeta. Cada recuadro abre su categoría.
 - **Vacía**: "Todavía no hay pagos con esta tarjeta este mes."
 - **API**: `GET /api/month`.
 
@@ -128,20 +140,9 @@ Movimientos y Presupuesto.
   "te pasas X €"); en el mes actual y con presupuesto, aviso punteado con reloj:
   "Te quedan 16 días. Para llegar a fin de mes, tocan unos **18,25 € al día**." (o "Último día del
   mes…", o "Te has pasado X € este mes."); "Por tarjeta" (pastillas con punto de color y
-  "Visa · 64 €"); "Movimientos" en modo tarjeta, recortados, y "Ver todos" junto al título si no caben.
+  "Visa · 64 €", que abren esa tarjeta); "Movimientos" en modo tarjeta, recortados, y "Ver todos" junto al título si no caben.
 - **Vacía**: "Todavía no hay pagos en esta categoría este mes."
 - **API**: `GET /api/month`.
-
-## Movimientos
-
-- **Barra**: volver, "Movimientos", pastilla del mes.
-- **Muestra**: *buscador* ("Buscar en todos los meses"); fichas deslizables **Todo**, una por tarjeta con su gasto,
-  **Sin tarjeta** y **Por revisar**; título del filtro con número de pagos y total, y la comparación con el mes anterior
-  ("306 € más que en noviembre a estas alturas"); lista completa por días (modo tarjeta si se filtra por categoría; si
-  no, modo categoría). Con scroll.
-- **Buscar**: sustituye la lista por los resultados de todos los meses, con su total.
-- **Vacía**: "No hay pagos este mes."
-- **API**: `GET /api/month?tarjeta=` o `?categoria=` (`0` = sin tarjeta o sin categoría), `GET /api/search?q=`.
 
 ## Pago
 
@@ -173,7 +174,7 @@ Movimientos y Presupuesto.
   6. **Avisos** — si el servidor no tiene claves VAPID, se salta. Sin la app instalada en la pantalla de inicio: 3 pasos para instalarla. Con ella: **Activar avisos** (pide el permiso) o **Ahora no**.
   7. **Face ID** — se salta si el iPhone no lo admite o ya está activado. **Activar Face ID** o **Ahora no**.
   8. **Todo listo** — 3 pasos numerados (revisar pagos, añadir a mano, historial). **Ir al inicio** marca la bienvenida como terminada.
-- **Después**: en el Inicio, la primera vez, una *guía de 3 globos* (categorías, Por revisar, +). Luego, mientras
+- **Después**: en el Inicio, la primera vez, una *guía de 3 globos* (categorías, Historial, +). Luego, mientras
   falte algo (tarjeta, Apple Pay, avisos, Face ID), un recuadro punteado "Falta conectar Apple Pay" con ✕ para
   quitarlo; si todo está hecho se quita solo.
 - **Repetir**: Ajustes → **Guía de bienvenida** vuelve al paso 1 y a enseñar los globos.
@@ -183,13 +184,18 @@ Movimientos y Presupuesto.
 
 ## Historial
 
-- **Barra**: volver, "Historial".
-- **Muestra**: los pagos, de 100 en 100 (**Ver más antiguos** al final), en el orden en que se registraron (no el de su fecha), agrupados por
-  el día de registro. Fila en modo *historial* (círculo de categoría, comercio, importe y
-  "Categoría · tarjeta · hora de registro"); si el pago es de otro día, una segunda línea "Pago del 3 nov 2026".
-  Tocar una fila abre su Pago.
-- **Vacía**: "Aún no hay pagos registrados."
-- **API**: `GET /api/history?antes=`.
+- **Para qué**: todos los pagos en un solo sitio (antes eran dos pantallas, Movimientos e Historial). Es una sección.
+- **Barra**: a la izquierda ‹ mes › (el mismo mes que las demás secciones); a la derecha, el selector **Mes / Todos** (`.par`).
+- **Mes**: buscador "Buscar en cualquier mes"; fichas deslizables **Todo**, **Por revisar**, una por tarjeta con su gasto y
+  **Sin tarjeta**; número de pagos, total y comparación con el mes anterior; lista por días en modo categoría.
+- **Todos**: los pagos de 100 en 100 (**Ver más antiguos**) según fueron llegando, no por su fecha, agrupados por día de
+  registro y en modo *historial*. Si el pago es de otro día lleva "Pago del 3 nov 2026".
+- **Buscar**: la barra dice "Resultados" y la lista pasa a ser la de todos los meses, con su total. **Quitar** vuelve a lo de antes.
+- **Con filtro** (`?tarjeta=` o `?categoria=`, `0` = sin): se abre desde una tarjeta, una categoría o Comparar como pantalla
+  de detalle, con volver y sin barra de secciones, y enseña solo los pagos de ese mes.
+- **Al volver de un pago** se sigue en la misma vista, con el mismo filtro y en el mismo punto de la lista.
+- **Vacía**: "No hay pagos este mes." / "Aún no hay pagos registrados."
+- **API**: `GET /api/month?tarjeta=` o `?categoria=`, `GET /api/history?antes=`, `GET /api/search?q=`.
 
 ## Por revisar
 
@@ -233,13 +239,16 @@ Movimientos y Presupuesto.
 
 ## Presupuesto
 
-- **Barra**: volver, "Presupuesto".
-- **Mes**: flechas ‹ › dentro de la caja del total, hasta un año por delante. Cada mes tiene su presupuesto; uno sin
-  tocar parte del último anterior. Lo tocado en varios meses se guarda todo junto.
-- **Muestra**: caja "Total del mes" con contador de 50 en 50 €, barra de 20 segmentos (asignado ÷
-  total; en tomate si se pasa) y pastilla "350 € sin asignar" / "Todo asignado" / "Te pasas 40 € del
-  total"; "Por categoría · de 10 en 10 €" con una fila por categoría (con scroll propio);
-  interruptor **Usarlo también en los meses siguientes** (apagado: solo cambia ese mes); botón **Guardar presupuesto**.
+- **Barra**: ‹ mes › a la izquierda, como en todas las secciones, hasta un año por delante. Con cambios sin guardar aparece
+  **Descartar** a la derecha.
+- **Mes**: cada mes tiene su presupuesto; uno sin tocar parte del último anterior. Lo tocado en varios meses se guarda
+  todo junto. Un mes futuro solo se ve aquí; los demás cambian también en Inicio e Historial.
+- **Muestra**: caja "para gastar en el mes" con contador de 50 en 50 €, barra de 20 segmentos (asignado ÷ total; en tomate
+  si se pasa) y pastilla "350 € sin asignar" / "Todo asignado" / "Te pasas 40 € del total"; "Por categoría" con una fila por
+  categoría (con scroll propio) y, al final, **Añadir categoría** y **Gastos fijos**.
+- **Guardar**: al cambiar algo, la barra de secciones deja su sitio al interruptor **Usarlo también en los meses siguientes**
+  (apagado: solo cambia ese mes) y a **Guardar presupuesto**, para no salir y perder los cambios sin querer. Al guardar se
+  queda en la pantalla y vuelve la barra.
 - **Escribir un importe**: tocar el total o el importe de una categoría abre una hoja con el título
   (y el icono de la categoría), el importe grande "al mes" vacío, el teclado de Nuevo gasto sin
   decimales (máximo 6 cifras) y **Listo**. Lo escrito sustituye al importe; tocar fuera o Listo sin
@@ -249,7 +258,7 @@ Movimientos y Presupuesto.
 
 ## Comparar
 
-- **Barra**: volver, "Comparar".
+- **Barra**: "Comparar", a la izquierda. El mes se elige tocando su barra en la gráfica.
 - **Cabecera**: mes elegido, su total "de" su presupuesto y una pastilla con la diferencia: lima "↓ 30 € menos que en
   nov a estas alturas" o melocotón "↑ 290 € más que en sep".
 - **Gráfica**: una barra redonda por mes (6 a la vista, hasta 12 deslizando), con su cifra encima; más alta, más gasto.
@@ -258,7 +267,7 @@ Movimientos y Presupuesto.
 - **En qué se fue**: por categoría, dos barras con su mes escrito al lado: arriba el elegido, en su color, y debajo el
   anterior, en gris ("nada" si no hubo gasto). A la derecha, lo gastado y la diferencia con palabras: "↑ 95 € más" o
   "↓ 36 € menos". Todas las barras comparten escala. Tocarla abre sus movimientos de ese mes.
-- **Datos**: `GET /api/compare`. El Historial se abre ahora desde Movimientos (reloj junto al buscador).
+- **Datos**: `GET /api/compare`.
 
 ## Ajustes
 

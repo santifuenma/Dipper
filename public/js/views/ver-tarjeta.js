@@ -85,17 +85,18 @@ export function renderVerTarjeta(params) {
         ...tiles.map((t) => {
           const amount = byCat.get(t.id);
           const tile = html(`
-            <div class="papel" style="flex:none;position:relative;overflow:hidden;width:112px;height:96px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:20px;background:var(--tile)">
+            <a data-press class="papel" style="display:block;flex:none;position:relative;overflow:hidden;width:112px;height:96px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:20px;background:var(--tile)">
               <div data-fill class="fill"></div>
               <div style="position:relative;z-index:2;height:100%;box-sizing:border-box;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between">
                 <div data-name style="font-size:13px;font-weight:700;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden"></div>
                 <div data-amount style="font-size:22px;font-weight:800;letter-spacing:-.5px"></div>
               </div>
-            </div>
+            </a>
           `);
           const fill = tile.querySelector("[data-fill]");
           fill.style.color = t.color;
           fill.style.height = (t.budgetCents > 0 ? Math.min(100, (amount / t.budgetCents) * 100) : 100) + "%";
+          tile.href = "#/ver-categoria?id=" + t.id;
           tile.querySelector("[data-name]").textContent = t.name;
           tile.querySelector("[data-amount]").textContent = eurosInt(amount) + " €";
           return tile;
@@ -105,7 +106,7 @@ export function renderVerTarjeta(params) {
       const groups = mine.length
         ? movementGroups(mine, { cats: data.categories, cards: data.cards, mode: "category" })
         : emptyNote("Todavía no hay pagos con esta tarjeta este mes.");
-      const head = movementsHead(`#/movimientos?tarjeta=${id}`);
+      const head = movementsHead(`#/historial?tarjeta=${id}`);
       body.replaceChildren(top, head, groups);
       if (mine.length) fitMovements(el, groups, head.querySelector("[data-all]"));
     })

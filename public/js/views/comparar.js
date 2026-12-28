@@ -4,6 +4,7 @@ import { onReturn, swr } from "../api.js";
 import { html, ICON } from "../dom.js";
 import { eurosInt, leftShown, monthLabel } from "../format.js";
 import { categoryIcon } from "../icons.js";
+import { tabBar } from "../components.js";
 import { view } from "./inicio.js";
 
 const HEIGHT = 176;
@@ -17,11 +18,9 @@ export function renderComparar() {
   let sel = view.month;
 
   const el = html(`
-    <div class="screen">
+    <div class="screen seccion">
       <div class="topbar fija">
-        <a href="#/" data-back class="icon-btn" aria-label="Volver">${ICON.back}</a>
-        <span class="title">Comparar</span>
-        <span style="width:44px"></span>
+        <span class="title" style="padding-left:4px">Comparar</span>
       </div>
       <div data-box hidden style="flex:none;padding:8px 0 12px">
         <div style="padding:0 4px">
@@ -52,6 +51,7 @@ export function renderComparar() {
     </div>
   `);
   const q = (s) => el.querySelector(s);
+  el.append(tabBar("/comparar"));
   const short = (m) => monthLabel(m).slice(0, 3);
   const catOf = (id) => data.categories.find((c) => c.id === id) || { name: "Por revisar", color: "#FFFFFF" };
   const isOver = (m) => m.budgetCents > 0 && leftShown(m.budgetCents, m.totalCents) < 0;
@@ -171,7 +171,7 @@ export function renderComparar() {
         </span>
       </a>
     `);
-    r.href = "#/movimientos?categoria=" + x.id;
+    r.href = "#/historial?categoria=" + x.id;
     r.addEventListener("click", () => (view.month = m.month));
     const ic = r.querySelector("[data-ic]");
     if (cat.icon) {
