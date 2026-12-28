@@ -59,8 +59,8 @@ export function renderRegistro() {
         </div>
 
         <label style="display:flex;align-items:flex-start;gap:12px;padding:2px 0;font-size:14px;font-weight:500;line-height:1.35;color:#5A5470;cursor:pointer">
-          <input name="terms" type="checkbox" checked style="flex:none;width:22px;height:22px;margin:0;accent-color:#1B1B1F">
-          <span>Acepto los términos y la privacidad</span>
+          <input name="terms" type="checkbox" style="flex:none;width:22px;height:22px;margin:0;accent-color:#1B1B1F">
+          <span>He leído y acepto la <a href="/privacidad" target="_blank" rel="noopener" style="font-weight:700;color:var(--ink);text-decoration:underline">política de privacidad</a></span>
         </label>
 
         <div class="error" role="alert"></div>

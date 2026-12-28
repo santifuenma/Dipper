@@ -185,6 +185,36 @@ export function rawLine(raw, amountRaw) {
   return d;
 }
 
+// Hoja que sube desde abajo: título, explicación y lo que se le ponga. Se cierra tocando fuera. Devuelve { bg, sheet, close }.
+export function openSheet(title, text = "") {
+  const bg = html(`
+    <div class="sheet-bg">
+      <div class="sheet" role="dialog" aria-modal="true">
+        <div data-sheet-title style="font-size:28px;font-weight:800;letter-spacing:-.8px;line-height:1.05"></div>
+        <div data-sheet-text style="margin-top:10px;font-size:16px;font-weight:500;line-height:1.4;color:var(--muted)"></div>
+      </div>
+    </div>
+  `);
+  const sheet = bg.querySelector(".sheet");
+  sheet.setAttribute("aria-label", title);
+  bg.querySelector("[data-sheet-title]").textContent = title;
+  const t = bg.querySelector("[data-sheet-text]");
+  t.textContent = text;
+  t.hidden = !text;
+  const close = () => {
+    bg.style.transition = "opacity .25s";
+    bg.style.opacity = "0";
+    window.removeEventListener("hashchange", close);
+    setTimeout(() => bg.remove(), 260);
+  };
+  bg.addEventListener("click", (e) => {
+    if (e.target === bg) close();
+  });
+  window.addEventListener("hashchange", close); // al cambiar de pantalla no se queda encima
+  document.getElementById("app").append(bg);
+  return { bg, sheet, close };
+}
+
 const fold = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 // Editor del nombre del comercio: campo + "Listo", el nombre de Apple Pay y las fichas "Tus comercios".

@@ -1,5 +1,6 @@
 // Pantalla "Entrar" (Login.dc.html). Sin Apple; Face ID ocupa el hueco del botón oscuro.
 import { api } from "../api.js";
+import { openSheet } from "../components.js";
 import { go, session } from "../app.js";
 import { busy, html, ICON, passwordToggle } from "../dom.js";
 import { faceIdEnabledHere, faceIdError, loginWithFaceId, passkeySupported } from "../passkey.js";
@@ -77,31 +78,52 @@ export function renderLogin() {
     }
   });
 
-  // "Olvidé mi contraseña": hoja que explica cómo recuperarla (Face ID o desde el ordenador).
+  // "Olvidé mi contraseña": con el código de recuperación (Ajustes) se pone una nueva; con Face ID, basta con entrar.
   el.querySelector("[data-forgot]").addEventListener("click", () => {
     error.textContent = "";
-    const hasFace = passkeySupported() && faceIdEnabledHere();
-    const bg = html(`
-      <div class="sheet-bg">
-        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="forgot-title">
-          <div id="forgot-title" style="font-size:28px;font-weight:800;letter-spacing:-.8px;line-height:1.05">¿Olvidaste la contraseña?</div>
-          <div data-txt style="margin-top:10px;font-size:16px;font-weight:500;line-height:1.4;color:#5A5470"></div>
-          ${hasFace ? `<button type="button" data-face class="btn btn-dark" style="margin-top:18px">Entrar con Face ID</button>` : ""}
-          <button type="button" data-ok class="btn btn-white" style="margin-top:10px">Entendido</button>
-        </div>
-      </div>
-    `);
-    bg.querySelector("[data-txt]").textContent = hasFace
-      ? "Entra con Face ID y ve a Ajustes › Cambiar contraseña. Con Face ID no te pedirá la actual."
-      : "Si tienes Face ID activado en tu iPhone, entra con él y cámbiala en Ajustes. Si no, se puede poner una nueva desde el ordenador.";
-    const close = () => {
-      bg.style.transition = "opacity .25s";
-      bg.style.opacity = "0";
-      setTimeout(() => bg.remove(), 260);
-    };
-    bg.querySelector("[data-ok]").addEventListener("click", close);
-    bg.addEventListener("click", (e) => {
-      if (e.target === bg) close();
+    const { bg, sheet, close } = openSheet("Contraseña nueva", "Con el código de recuperación que guardaste al crearlo en Ajustes.");
+    sheet.append(
+      html(`
+        <form novalidate style="margin-top:16px;display:flex;flex-direction:column;gap:10px">
+          <label class="field">
+            ${ICON.mail}
+            <input name="email" type="email" autocomplete="username" autocapitalize="off" aria-label="Correo electrónico" placeholder="Correo electrónico">
+          </label>
+          <label class="field">
+            ${ICON.key}
+            <input name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" aria-label="Código de recuperación" placeholder="XXXX-XXXX-XXXX-XXXX">
+          </label>
+          <label class="field has-btn">
+            ${ICON.lock}
+            <input name="next" data-pw type="password" autocomplete="new-password" aria-label="Contraseña nueva" placeholder="Nueva, mínimo 8 letras">
+            <button type="button" class="toggle" aria-label="Mostrar contraseña">Mostrar</button>
+          </label>
+          <div class="error" role="alert"></div>
+          <button type="submit" class="btn btn-lima" style="margin-top:6px">Cambiar y entrar</button>
+          ${showFaceId ? `<button type="button" data-face class="btn btn-white">Entrar con Face ID</button>` : ""}
+          <div style="font-size:13px;font-weight:500;line-height:1.35;color:var(--muted);text-align:center">¿Sin código? Si tienes Face ID en tu iPhone, entra con él y cámbiala en Ajustes.</div>
+        </form>
+      `)
+    );
+    passwordToggle(sheet);
+    const f = sheet.querySelector("form");
+    const err = sheet.querySelector(".error");
+    const ok = f.querySelector("[type=submit]");
+    f.email.value = form.email.value;
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      err.textContent = "";
+      if (!f.email.value.trim() || !f.code.value.trim()) return (err.textContent = "Escribe tu correo y el código.");
+      busy(ok, true);
+      try {
+        session.user = (await api("/auth/recover", { email: f.email.value.trim(), code: f.code.value, next: f.next.value })).user;
+        session.justLoggedIn = true;
+        session.authMethod = "password";
+        go("/");
+      } catch (x) {
+        err.textContent = x.message;
+        busy(ok, false);
+      }
     });
     const face = bg.querySelector("[data-face]");
     if (face) {
@@ -110,7 +132,6 @@ export function renderLogin() {
         el.querySelector("[data-faceid]")?.click();
       });
     }
-    document.getElementById("app").append(bg);
   });
 
   const faceBtn = el.querySelector("[data-faceid]");

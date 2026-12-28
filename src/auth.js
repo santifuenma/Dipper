@@ -14,6 +14,7 @@ const SESSION_DAYS = 30;
 const PBKDF2_ITERATIONS = 100000; // máximo que admite Workers
 const MAX_FAILURES = 5;
 const FAILURE_WINDOW_MS = 15 * 60 * 1000;
+const DAY_MS = 86400000;
 const CHALLENGE_MS = 5 * 60 * 1000;
 const BAD_LOGIN = "Correo o contraseña incorrectos.";
 
@@ -44,22 +45,37 @@ async function sessionResponse(env, url, user, status = 200, method = "password"
   await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at, created_at, method) VALUES (?, ?, ?, ?, ?)")
     .bind(await sha256(token), user.id, now + SESSION_DAYS * 86400000, now, method)
     .run();
-  const secure = url.protocol === "https:" ? "; Secure" : "";
-  const cookie = `${COOKIE}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}${secure}`;
   const body = { user: publicUser(user) };
   if (request && wantsToken(request)) body.token = token;
-  return json(body, status, [["set-cookie", cookie]]);
+  return json(body, status, [["set-cookie", sessionCookie(url, token)]]);
+}
+
+function sessionCookie(url, token) {
+  const secure = url.protocol === "https:" ? "; Secure" : "";
+  return `${COOKIE}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}${secure}`;
+}
+
+// Quien usa Dipper no vuelve a escribir la contraseña: cada vez que abre la app (como mucho una vez al día) la sesión
+// vuelve a valer 30 días.
+async function me(request, env, url, user) {
+  const body = { user: publicUser(user), authMethod: user.authMethod };
+  const until = Date.now() + SESSION_DAYS * DAY_MS;
+  if (until - user.sessionExpires < DAY_MS) return json(body);
+  await env.DB.prepare("UPDATE sessions SET expires_at = ? WHERE token_hash = ?").bind(until, user.sessionHash).run();
+  const cookie = getCookie(request, COOKIE);
+  return json(body, 200, cookie ? [["set-cookie", sessionCookie(url, cookie)]] : undefined);
 }
 
 function publicUser(u) {
-  return { id: u.id, name: u.name, email: u.email, onboarding: onboardingOf(u) };
+  return { id: u.id, name: u.name, email: u.email, onboarding: onboardingOf(u), recovery: !!u.recovery_hash };
 }
 
 export async function currentUser(request, env) {
   const token = sessionToken(request);
   if (!token) return null;
   return env.DB.prepare(
-    `SELECT u.id, u.name, u.email, u.onboarding_step, u.tour_seen, u.reminder_off, s.method AS authMethod, s.token_hash AS sessionHash
+    `SELECT u.id, u.name, u.email, u.onboarding_step, u.tour_seen, u.reminder_off, u.recovery_hash, s.method AS authMethod, s.token_hash AS sessionHash,
+            s.expires_at AS sessionExpires
      FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?`
   )
     .bind(await sha256(token), Date.now())
@@ -88,6 +104,61 @@ async function changePassword(request, env, user) {
     env.DB.prepare("DELETE FROM login_failures WHERE email = ?").bind(user.email),
   ]);
   return json({ ok: true });
+}
+
+// Código de recuperación: 16 letras y números sin los que se confunden (0/O, 1/I/L). Se enseña una sola vez.
+const CODE_CHARS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+const cleanCode = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+function newCode() {
+  let s = "";
+  while (s.length < 16) {
+    // Se descartan los valores que harían unas letras más probables que otras.
+    for (const b of crypto.getRandomValues(new Uint8Array(32))) if (b < 248 && s.length < 16) s += CODE_CHARS[b % 31];
+  }
+  return s.match(/.{4}/g).join("-");
+}
+
+// Crear el código (el anterior deja de valer). Vale tanto como la contraseña, así que la pide igual que al cambiarla.
+async function createRecoveryCode(request, env, user) {
+  if (user.authMethod !== "passkey") {
+    const { password } = await readJson(request);
+    const row = await env.DB.prepare("SELECT password_hash, password_salt FROM users WHERE id = ?").bind(user.id).first();
+    const hash = await hashPassword(String(password || ""), fromB64url(row.password_salt));
+    if (!crypto.subtle.timingSafeEqual(hash, fromB64url(row.password_hash))) return json({ error: "La contraseña no es correcta." }, 401);
+  }
+  const code = newCode();
+  await env.DB.prepare("UPDATE users SET recovery_hash = ? WHERE id = ?").bind(await sha256(cleanCode(code)), user.id).run();
+  return json({ code });
+}
+
+// Contraseña nueva con el correo y el código. El código se gasta y se cierran las demás sesiones.
+async function recover(request, env, url) {
+  const { email, code, next } = await readJson(request);
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  if (typeof next !== "string" || next.length < 8) return json({ error: "La contraseña nueva necesita mínimo 8 caracteres." }, 400);
+  // Los fallos cuentan aparte de los de entrar, con el mismo límite.
+  const bucket = "codigo:" + cleanEmail;
+  const { c } = await env.DB.prepare("SELECT COUNT(*) AS c FROM login_failures WHERE email = ? AND at > ?").bind(bucket, Date.now() - FAILURE_WINDOW_MS).first();
+  if (c >= MAX_FAILURES) return json({ error: "Demasiados intentos. Espera 15 minutos." }, 429);
+
+  const user = await env.DB.prepare("SELECT * FROM users WHERE email = ? AND recovery_hash = ?").bind(cleanEmail, await sha256(cleanCode(code))).first();
+  if (!user) {
+    await env.DB.prepare("INSERT INTO login_failures (email, at) VALUES (?, ?)").bind(bucket, Date.now()).run();
+    return json({ error: "El correo o el código no son correctos." }, 401);
+  }
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const hash = await hashPassword(next, salt);
+  // Con la huella en el WHERE, dos intentos a la vez no pueden gastar el mismo código.
+  const used = await env.DB.prepare("UPDATE users SET password_hash = ?, password_salt = ?, recovery_hash = NULL WHERE id = ? AND recovery_hash = ?")
+    .bind(b64url(hash), b64url(salt), user.id, user.recovery_hash)
+    .run();
+  if (!used.meta.changes) return json({ error: "El correo o el código no son correctos." }, 401);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id),
+    env.DB.prepare("DELETE FROM login_failures WHERE email IN (?, ?)").bind(cleanEmail, bucket),
+  ]);
+  return sessionResponse(env, url, { ...user, recovery_hash: null }, 200, "password", request);
 }
 
 async function saveChallenge(env, challenge, userId = null) {
@@ -184,7 +255,7 @@ async function deleteAccount(request, env, user) {
     env.DB.prepare("DELETE FROM push_subscriptions WHERE user_id = ?").bind(id),
     env.DB.prepare("DELETE FROM ingest_log WHERE user_id = ?").bind(id),
     env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id),
-    env.DB.prepare("DELETE FROM login_failures WHERE email = ?").bind(user.email),
+    env.DB.prepare("DELETE FROM login_failures WHERE email IN (?, ?)").bind(user.email, "codigo:" + user.email),
     env.DB.prepare("DELETE FROM users WHERE id = ?").bind(id),
   ]);
   return json({ ok: true }, 200, [["set-cookie", `${COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`]]);
@@ -279,6 +350,7 @@ export async function handleAuth(request, env, url) {
   switch (route) {
     case "POST /register": return register(request, env, url);
     case "POST /login": return login(request, env, url);
+    case "POST /recover": return recover(request, env, url);
     case "POST /logout": return logout(request, env);
     case "POST /passkey/login/options": return passkeyLoginOptions(env, url);
     case "POST /passkey/login/verify": return passkeyLoginVerify(request, env, url);
@@ -288,8 +360,9 @@ export async function handleAuth(request, env, url) {
   if (!user) return json({ error: "Tienes que entrar primero." }, 401);
 
   switch (route) {
-    case "GET /me": return json({ user: publicUser(user), authMethod: user.authMethod });
+    case "GET /me": return me(request, env, url, user);
     case "POST /password": return changePassword(request, env, user);
+    case "POST /recovery-code": return createRecoveryCode(request, env, user);
     case "POST /delete-account": return deleteAccount(request, env, user);
     case "POST /passkey/register/options": return passkeyRegisterOptions(env, url, user);
     case "POST /passkey/register/verify": return passkeyRegisterVerify(request, env, url, user);

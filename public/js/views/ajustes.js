@@ -1,5 +1,5 @@
 // Pantalla "Ajustes" (nueva, acordada; estilo del zip): cuenta, categorías, Apple Pay, Face ID, salir y borrar la cuenta.
-import { dots } from "../components.js";
+import { dots, openSheet } from "../components.js";
 import { api } from "../api.js";
 import { go, session } from "../app.js";
 import { busy, html, ICON, passwordToggle } from "../dom.js";
@@ -21,6 +21,63 @@ function row(icon, color, title, sub) {
   r.querySelector("[data-title]").textContent = title;
   r.querySelector("[data-sub]").textContent = sub;
   return r;
+}
+
+function recoverySheet(onCreated) {
+  const faceId = session.authMethod === "passkey";
+  const { sheet, close } = openSheet(
+    "Código de recuperación",
+    "Con él puedes poner una contraseña nueva si olvidas la tuya. Se enseña una sola vez" + (session.user.recovery ? " y el anterior deja de valer." : ".")
+  );
+  const form = html(`
+    <form novalidate>
+      ${faceId ? "" : `
+      <label class="field has-btn" style="margin-top:16px">
+        ${ICON.lock}
+        <input name="password" data-pw type="password" autocomplete="current-password" aria-label="Contraseña" placeholder="Tu contraseña">
+        <button type="button" class="toggle" aria-label="Mostrar contraseña">Mostrar</button>
+      </label>`}
+      <div class="error" role="alert" style="margin-top:10px"></div>
+      <button type="submit" class="btn btn-lima" style="margin-top:16px">Crear código</button>
+    </form>
+  `);
+  if (!faceId) passwordToggle(form);
+  sheet.append(form);
+  const error = form.querySelector(".error");
+  const submit = form.querySelector("[type=submit]");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    error.textContent = "";
+    busy(submit, true);
+    try {
+      const { code } = await api("/auth/recovery-code", { password: faceId ? undefined : form.password.value });
+      session.user = { ...session.user, recovery: true };
+      onCreated();
+      const done = html(`
+        <div>
+          <div data-code style="margin-top:16px;padding:16px 8px;border:1.5px dashed var(--line-dash);border-radius:16px;background:var(--bg);text-align:center;font-size:22px;font-weight:800;letter-spacing:.5px;white-space:nowrap;-webkit-user-select:text;user-select:text"></div>
+          <div class="error" role="alert" style="margin-top:10px"></div>
+          <button type="button" data-copy class="btn btn-lima" style="margin-top:16px">Copiar código</button>
+          <button type="button" data-ok class="btn btn-white" style="margin-top:10px">Ya lo he guardado</button>
+        </div>
+      `);
+      done.querySelector("[data-code]").textContent = code;
+      done.querySelector("[data-copy]").addEventListener("click", async (ev) => {
+        try {
+          await navigator.clipboard.writeText(code);
+          ev.target.textContent = "Copiado";
+        } catch {
+          done.querySelector(".error").textContent = "No se pudo copiar. Mantén pulsado el código.";
+        }
+      });
+      done.querySelector("[data-ok]").addEventListener("click", close);
+      sheet.querySelector("[data-sheet-text]").textContent = "Guárdalo en tus contraseñas o en papel. No volverá a verse.";
+      form.replaceWith(done);
+    } catch (err) {
+      error.textContent = err.message;
+      busy(submit, false);
+    }
+  });
 }
 
 export function renderAjustes() {
@@ -72,7 +129,17 @@ export function renderAjustes() {
   pass.href = "#/cambiar-contrasena";
   const cardsRow = row(ICON.card, "#A9D8FF", "Tarjetas", "Añadir, editar y borrar");
   cardsRow.href = "#/tarjetas";
-  rows.append(cardsRow, cats, pay, pass);
+  // Código de recuperación: se enseña una sola vez y sirve para poner una contraseña nueva desde Entrar.
+  const code = row(ICON.key, "#A9D8FF", "Código de recuperación", "");
+  code.setAttribute("role", "button");
+  code.tabIndex = 0;
+  const drawCode = () => (code.querySelector("[data-sub]").textContent = session.user.recovery ? "Creado. Tócalo para hacer otro" : "Por si olvidas la contraseña");
+  drawCode();
+  code.addEventListener("click", (e) => {
+    e.preventDefault();
+    recoverySheet(drawCode);
+  });
+  rows.append(cardsRow, cats, pay, pass, code);
 
   // Volver a ver la guía de bienvenida (vuelve al primer paso y a enseñar los globos del Inicio).
   const guide = row(ICON.info, "#FFA8D2", "Guía de bienvenida", "Volver a ver cómo se usa Dipper");
