@@ -237,8 +237,8 @@ Movimientos y Presupuesto.
   tocar parte del último anterior. Lo tocado en varios meses se guarda todo junto.
 - **Muestra**: caja "Total del mes" con contador de 50 en 50 €, barra de 20 segmentos (asignado ÷
   total; en tomate si se pasa) y pastilla "350 € sin asignar" / "Todo asignado" / "Te pasas 40 € del
-  total"; "Por categoría · de 10 en 10 €" con una fila por categoría (con scroll propio); nota "Los
-  meses siguientes copian este reparto. Los anteriores no cambian."; interruptor **Usarlo también en los meses siguientes** (apagado: solo cambia ese mes); botón **Guardar presupuesto**.
+  total"; "Por categoría · de 10 en 10 €" con una fila por categoría (con scroll propio);
+  interruptor **Usarlo también en los meses siguientes** (apagado: solo cambia ese mes); botón **Guardar presupuesto**.
 - **Escribir un importe**: tocar el total o el importe de una categoría abre una hoja con el título
   (y el icono de la categoría), el importe grande "al mes" vacío, el teclado de Nuevo gasto sin
   decimales (máximo 6 cifras) y **Listo**. Lo escrito sustituye al importe; tocar fuera o Listo sin
