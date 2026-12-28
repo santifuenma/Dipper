@@ -185,6 +185,15 @@ export function rawLine(raw, amountRaw) {
   return d;
 }
 
+// Cierra una hoja: baja por donde subió mientras se aclara el fondo.
+export function closeSheet(bg) {
+  bg.style.pointerEvents = "none";
+  const opts = { duration: 280, easing: "cubic-bezier(.4,0,.7,.2)", fill: "forwards" };
+  bg.querySelector(".sheet").animate([{ transform: "translateY(0)" }, { transform: "translateY(110%)" }], opts);
+  bg.animate([{ opacity: 1 }, { opacity: 0 }], opts);
+  setTimeout(() => bg.remove(), 280);
+}
+
 // Hoja que sube desde abajo: título, explicación y lo que se le ponga. Se cierra tocando fuera. Devuelve { bg, sheet, close }.
 export function openSheet(title, text = "") {
   const bg = html(`
@@ -202,10 +211,8 @@ export function openSheet(title, text = "") {
   t.textContent = text;
   t.hidden = !text;
   const close = () => {
-    bg.style.transition = "opacity .25s";
-    bg.style.opacity = "0";
     window.removeEventListener("hashchange", close);
-    setTimeout(() => bg.remove(), 260);
+    closeSheet(bg);
   };
   bg.addEventListener("click", (e) => {
     if (e.target === bg) close();
@@ -474,16 +481,18 @@ export function swipeRow(card, { editHref, onEdit, onDelete, onError }) {
     try {
       await onDelete();
       // Se va hacia la izquierda y la fila se cierra hacia arriba.
-      row.style.overflow = "hidden";
-      row.style.transition = "height .35s ease, margin .35s ease, opacity .25s";
-      row.style.height = row.offsetHeight + "px";
-      setX(-row.offsetWidth, true);
-      requestAnimationFrame(() => {
-        row.style.height = "0px";
-        row.style.opacity = "0";
-        row.style.marginBottom = "-10px";
-      });
-      setTimeout(() => row.remove(), 380);
+      setX(-row.offsetWidth - 40, true);
+      acts.style.opacity = "0";
+      setTimeout(() => {
+        // Se quita de una vez y las de debajo suben desde donde estaban (transform, sin recolocar la lista en cada fotograma).
+        const below = [];
+        for (let n = row.nextElementSibling; n; n = n.nextElementSibling) below.push([n, n.getBoundingClientRect().top]);
+        row.remove();
+        for (const [n, top] of below) {
+          const dy = top - n.getBoundingClientRect().top;
+          if (dy) n.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.32,.72,0,1)" });
+        }
+      }, 220);
     } catch (err) {
       del.disabled = false;
       setConfirm(false);
@@ -781,11 +790,7 @@ export function askAmount(title, cat, done) {
       },
     })
   );
-  const close = () => {
-    bg.style.transition = "opacity .25s";
-    bg.style.opacity = "0";
-    setTimeout(() => bg.remove(), 260);
-  };
+  const close = () => closeSheet(bg);
   bg.querySelector("[data-ok]").addEventListener("click", () => {
     if (typed !== "") done(Number(typed) * 100);
     close();

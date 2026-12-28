@@ -3,11 +3,13 @@
 //   back:    la actual sale hacia la derecha
 //   up/down: pantallas "sheet" (con ✕) suben y bajan desde abajo
 //   fade:    al entrar o salir de la cuenta
+// Solo se animan transform y opacity: los mueve la GPU, a los hercios de la pantalla. La pantalla de debajo se
+// oscurece con una capa negra encima (.shade), no con un filtro, que obligaría a repintarla entera en cada fotograma.
 
 const EASE = "cubic-bezier(.32,.72,0,1)";
 const DURATION = 420;
 const PARALLAX = -30; // % que se desplaza la pantalla de debajo
-const DIM = 0.92; // brillo de la pantalla de debajo
+const DIM = 0.08; // cuánto se oscurece la pantalla de debajo
 const EDGE = 24; // px desde el borde izquierdo donde empieza el gesto
 
 let root, routes, isLoggedIn;
@@ -98,11 +100,19 @@ function onRoute() {
   transition(old, el, mode);
 }
 
+function addShade(under, opacity) {
+  const s = document.createElement("div");
+  s.className = "shade";
+  s.style.zIndex = 2;
+  s.style.opacity = opacity;
+  under.after(s);
+  return s;
+}
+
 function settle(el) {
   for (const a of el.getAnimations()) a.cancel();
   el.style.zIndex = "";
   el.style.transform = "";
-  el.style.filter = "";
 }
 
 function transition(oldEl, newEl, mode) {
@@ -120,8 +130,8 @@ function transition(oldEl, newEl, mode) {
   }
 
   const opts = { duration: DURATION, easing: EASE, fill: "both" };
-  const under = { transform: `translateX(${PARALLAX}%)`, filter: `brightness(${DIM})` };
-  const flat = { transform: "translateX(0)", filter: "brightness(1)" };
+  const under = { transform: `translateX(${PARALLAX}%)` };
+  const flat = { transform: "translateX(0)" };
   let top, bottom, topFrames, bottomFrames;
 
   switch (mode) {
@@ -138,12 +148,12 @@ function transition(oldEl, newEl, mode) {
     case "up":
       top = newEl; bottom = oldEl;
       topFrames = [{ transform: "translateY(100%)" }, { transform: "translateY(0)" }];
-      bottomFrames = [{ transform: "scale(1)", filter: "brightness(1)" }, { transform: "scale(.94)", filter: `brightness(${DIM})` }];
+      bottomFrames = [{ transform: "scale(1)" }, { transform: "scale(.94)" }];
       break;
     case "down":
       top = oldEl; bottom = newEl;
       topFrames = [{ transform: "translateY(0)" }, { transform: "translateY(100%)" }];
-      bottomFrames = [{ transform: "scale(.94)", filter: `brightness(${DIM})` }, { transform: "scale(1)", filter: "brightness(1)" }];
+      bottomFrames = [{ transform: "scale(.94)" }, { transform: "scale(1)" }];
       break;
     default: // fade
       top = newEl; bottom = oldEl;
@@ -151,13 +161,20 @@ function transition(oldEl, newEl, mode) {
       bottomFrames = [{ opacity: 1 }, { opacity: 0 }];
   }
 
-  top.style.zIndex = 2;
+  top.style.zIndex = 3;
   bottom.style.zIndex = 1;
   top.style.boxShadow = mode === "fade" ? "" : "0 0 40px rgba(27,27,31,.12)";
   const a = top.animate(topFrames, opts);
   const b = bottom.animate(bottomFrames, opts);
+  let shade = null;
+  if (mode !== "fade") {
+    const darken = mode === "forward" || mode === "up";
+    shade = addShade(bottom, 0);
+    shade.animate([{ opacity: darken ? 0 : DIM }, { opacity: darken ? DIM : 0 }], opts);
+  }
   Promise.all([a.finished, b.finished])
     .then(() => {
+      if (shade) shade.remove();
       oldEl.remove();
       newEl.style.boxShadow = "";
       settle(newEl);
@@ -169,7 +186,7 @@ function setupSwipeBack() {
   let g = null;
 
   root.addEventListener("touchstart", (e) => {
-    if (!current || e.touches.length !== 1) return;
+    if (!current || e.touches.length !== 1 || root.querySelector(".shade")) return; // con una transición a medias, no
     const { route } = resolve(current.path);
     if (route.root || route.sheet || stack.length < 2) return;
     const t = e.touches[0];
@@ -191,9 +208,10 @@ function setupSwipeBack() {
       const prev = resolve(prevPath);
       g.under = prev.route.view(prev.params);
       g.under.style.zIndex = 1;
-      current.el.style.zIndex = 2;
+      current.el.style.zIndex = 3;
       current.el.style.boxShadow = "0 0 40px rgba(27,27,31,.12)";
       root.insertBefore(g.under, current.el);
+      g.shade = addShade(g.under, DIM);
     }
     e.preventDefault();
     const dt = Math.max(1, e.timeStamp - g.lastT);
@@ -203,7 +221,7 @@ function setupSwipeBack() {
     const p = Math.max(0, Math.min(1, dx / root.clientWidth));
     current.el.style.transform = `translateX(${p * 100}%)`;
     g.under.style.transform = `translateX(${PARALLAX * (1 - p)}%)`;
-    g.under.style.filter = `brightness(${DIM + (1 - DIM) * p})`;
+    g.shade.style.opacity = DIM * (1 - p);
   }, { passive: false });
 
   const end = () => {
@@ -215,7 +233,10 @@ function setupSwipeBack() {
     const under = gesture.under;
     const p = (gesture.lastX - gesture.x0) / root.clientWidth;
     const complete = p > 0.35 || gesture.v > 0.5;
-    const opts = { duration: 300, easing: EASE, fill: "forwards" };
+    // Al soltar sigue a la velocidad del dedo: un gesto rápido termina antes.
+    const left = (complete ? 1 - p : p) * root.clientWidth;
+    const speed = complete ? gesture.v : -gesture.v;
+    const opts = { duration: speed > 0.1 ? Math.max(160, Math.min(320, (left / speed) * 2)) : 300, easing: EASE, fill: "forwards" };
 
     const a = el.animate(
       [{ transform: el.style.transform }, { transform: complete ? "translateX(100%)" : "translateX(0)" }],
@@ -223,12 +244,14 @@ function setupSwipeBack() {
     );
     under.animate(
       [
-        { transform: under.style.transform, filter: under.style.filter },
-        complete ? { transform: "translateX(0)", filter: "brightness(1)" } : { transform: `translateX(${PARALLAX}%)`, filter: `brightness(${DIM})` },
+        { transform: under.style.transform },
+        { transform: complete ? "translateX(0)" : `translateX(${PARALLAX}%)` },
       ],
       opts
     );
+    gesture.shade.animate([{ opacity: gesture.shade.style.opacity }, { opacity: complete ? 0 : DIM }], opts);
     a.finished.then(() => {
+      gesture.shade.remove();
       if (complete) {
         settle(under);
         adopted = { path: gesture.prevPath, el: under };

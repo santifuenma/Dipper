@@ -118,6 +118,15 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
 - **Teclado**: toda fila o cifra que hace de botón lleva `role="button"` y `tabindex="0"`; Intro y espacio la pulsan.
 - **Interruptor**: pista blanca con borde, encendido en lima.
 
+## Movimiento
+
+- Solo se animan `transform`, `translate`, `scale`, `rotate` y `opacity`: los mueve la GPU a los hercios de la pantalla.
+  Nada de animar `left`, `top`, `margin`, `width`, `filter`, `box-shadow` ni `background-position`: obligan a repintar.
+  Excepciones puntuales: cambios de color de 0,2–0,35 s, el nivel del líquido al cambiar de valor y la guía de globos.
+- Para recolocar una lista se cambia el sitio de una vez y cada fila se anima desde donde estaba.
+- Lo que sigue al dedo va sin transición; al soltar, termina a la velocidad del gesto.
+- Con "Reducir movimiento" del iPhone no hay animaciones.
+
 ## Texto
 
 Bricolage Grotesque. Pesos: 800 títulos, importes y botones · 700 etiquetas y fichas · 600 datos

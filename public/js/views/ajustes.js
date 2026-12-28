@@ -1,5 +1,5 @@
 // Pantalla "Ajustes" (nueva, acordada; estilo del zip): cuenta, categorías, Apple Pay, Face ID, salir y borrar la cuenta.
-import { dots, openSheet } from "../components.js";
+import { closeSheet, dots, openSheet } from "../components.js";
 import { api } from "../api.js";
 import { go, session } from "../app.js";
 import { busy, html, ICON, passwordToggle } from "../dom.js";
@@ -354,11 +354,7 @@ export function renderAjustes() {
     const err = bg.querySelector(".error");
     const confirm = bg.querySelector("[data-confirm]");
     if (!faceId) passwordToggle(bg);
-    const close = () => {
-      bg.style.transition = "opacity .25s";
-      bg.style.opacity = "0";
-      setTimeout(() => bg.remove(), 260);
-    };
+    const close = () => closeSheet(bg);
     bg.querySelector("[data-cancel]").addEventListener("click", close);
     bg.addEventListener("click", (e) => {
       if (e.target === bg) close();

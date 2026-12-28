@@ -136,8 +136,9 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 
 /* Olas de la pantalla Entrar */
 .lay { position: absolute; left: 0; right: 0; bottom: -12px; background: var(--c); animation: swell var(--sw) ease-in-out var(--dl) infinite; }
-.lay::before { content: ""; position: absolute; left: 0; right: 0; top: -9px; height: 10px; background: radial-gradient(circle at 11px 10px, var(--c) 9px, transparent 9.5px) 0 0/22px 10px repeat-x; animation: drift var(--sp) linear infinite; animation-direction: var(--dir); }
-@keyframes drift { to { background-position: 22px 0; } }
+.lay::before { content: ""; position: absolute; left: -22px; right: -22px; top: -9px; height: 10px; background: radial-gradient(circle at 11px 10px, var(--c) 9px, transparent 9.5px) 0 0/22px 10px repeat-x; animation: drift var(--sp) linear infinite; animation-direction: var(--dir); }
+/* Mueve la ola entera (una onda = 22 px) y no su fondo: así la desplaza la GPU sin repintar */
+@keyframes drift { to { transform: translateX(22px); } }
 @keyframes swell { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 
 /* Tarjeta que entra al abrir su pantalla */
@@ -147,6 +148,9 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 /* Categoría pasada de presupuesto: tiembla de vez en cuando */
 .wob { animation: wob 7s ease-in-out infinite; }
 @keyframes wob { 0%, 86%, 100% { transform: rotate(0); } 90% { transform: rotate(-1.2deg); } 94% { transform: rotate(1.2deg); } }
+
+/* Sombra que oscurece la pantalla de debajo en las transiciones (nav.js) */
+.shade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 
 /* Hoja que sube desde abajo (pregunta de Face ID) */
 .sheet-bg { position: absolute; inset: 0; z-index: 20; background: rgba(27, 27, 31, .35); display: flex; align-items: flex-end; animation: fadein .3s ease both; }
@@ -161,7 +165,7 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 
 /* Líquido que sube dentro de las categorías (color = currentColor) */
 .fill { position: absolute; left: 0; right: 0; bottom: 0; background: currentColor; transform-origin: 50% 100%; animation: rise .9s cubic-bezier(.2, .9, .3, 1) both; transition: height .5s cubic-bezier(.2, .9, .3, 1), color .3s; }
-.fill::before { content: ""; position: absolute; left: 0; right: 0; top: -9px; height: 10px; background: radial-gradient(circle at 11px 10px, currentColor 9px, transparent 9.5px) 0 0/22px 10px repeat-x; animation: drift 4s linear infinite; }
+.fill::before { content: ""; position: absolute; left: -22px; right: -22px; top: -9px; height: 10px; background: radial-gradient(circle at 11px 10px, currentColor 9px, transparent 9.5px) 0 0/22px 10px repeat-x; animation: drift 4s linear infinite; }
 @keyframes rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 
 /* Nuevo gasto: cursor del importe y "plop" al guardar */

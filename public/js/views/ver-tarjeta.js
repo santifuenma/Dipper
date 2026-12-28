@@ -86,7 +86,7 @@ export function renderVerTarjeta(params) {
         ...tiles.map((t) => {
           const amount = byCat.get(t.id);
           const tile = html(`
-            <div style="flex:none;position:relative;overflow:hidden;width:112px;height:96px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:20px;background:var(--surface)">
+            <div class="papel" style="flex:none;position:relative;overflow:hidden;width:112px;height:96px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:20px;background:var(--tile)">
               <div data-fill class="fill"></div>
               <div style="position:relative;z-index:2;height:100%;box-sizing:border-box;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between">
                 <div data-name style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>

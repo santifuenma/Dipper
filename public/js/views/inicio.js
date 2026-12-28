@@ -1,5 +1,5 @@
 // Pantalla "Inicio" (Inicio.dc.html).
-import { dots, guidedTour, makeReorderable } from "../components.js";
+import { closeSheet, dots, guidedTour, makeReorderable } from "../components.js";
 import { api, keepWarm, onReturn, prefetch, swr } from "../api.js";
 import { inOnboarding, session } from "../app.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
@@ -109,9 +109,9 @@ export function renderInicio() {
     wrap.style.scrollSnapType = open ? "x mandatory" : "none";
     cardEls.forEach((a, i) => {
       a.style.transition = animate
-        ? `left .6s cubic-bezier(.3,1.25,.5,1) ${(open ? i : n - 1 - i) * 35}ms, box-shadow .3s`
+        ? `translate .6s cubic-bezier(.3,1.25,.5,1) ${(open ? i : n - 1 - i) * 35}ms`
         : "none";
-      a.style.left = (open ? i * (CARD_W + CARD_GAP) : i * PEEK) + "px";
+      a.style.translate = (open ? i * (CARD_W + CARD_GAP) : i * PEEK) + "px 0"; // translate y no left: lo mueve la GPU
       a.style.boxShadow = open || i === n - 1 ? "none" : "6px 0 12px var(--track)";
       // Plegadas, solo la de encima enseña lo gastado (de las demás asomaría un trozo de la pastilla).
       const pill = a.querySelector("[data-spent]");
@@ -134,7 +134,7 @@ export function renderInicio() {
     if (sorted.length && data.noCardCents) sorted.push({ id: 0, name: "Sin tarjeta", color: "#FFFFFF", spentCents: data.noCardCents });
     cardEls = sorted.map((c, i) => {
       const a = html(`
-        <a data-card style="position:absolute;top:0;width:${CARD_W}px;height:100%;scroll-snap-align:start;box-sizing:border-box;padding:14px;border:1.5px solid var(--line);border-radius:20px;display:flex;flex-direction:column;justify-content:space-between">
+        <a data-card style="position:absolute;top:0;left:0;width:${CARD_W}px;height:100%;scroll-snap-align:start;box-sizing:border-box;padding:14px;border:1.5px solid var(--line);border-radius:20px;display:flex;flex-direction:column;justify-content:space-between">
           <span style="display:flex;justify-content:space-between;align-items:center">
             <span data-name style="font-size:17px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
             <span aria-hidden="true" style="display:flex;flex:none">
@@ -240,9 +240,9 @@ export function renderInicio() {
       a.style.alignSelf = "start";
       a.style.zIndex = String(1000 - r); // la fila de arriba queda por encima de la siguiente
       a.style.transition = animate
-        ? `margin-top .6s cubic-bezier(.3,1.25,.5,1) ${(tilesOpen ? r : rows - 1 - r) * 35}ms, box-shadow .3s`
+        ? `translate .6s cubic-bezier(.3,1.25,.5,1) ${(tilesOpen ? r : rows - 1 - r) * 35}ms`
         : "none";
-      a.style.marginTop = tilesOpen ? "0px" : -r * overlap + "px";
+      a.style.translate = tilesOpen ? "none" : `0 ${-r * overlap}px`;
       a.style.boxShadow = tilesOpen || r === rows - 1 ? "none" : "0 8px 14px rgba(27,27,31,.12)";
     }
     if (done) done();
@@ -485,11 +485,7 @@ function maybeAskFaceId(screen) {
       </div>
     </div>
   `);
-  const close = () => {
-    bg.style.transition = "opacity .25s";
-    bg.style.opacity = "0";
-    setTimeout(() => bg.remove(), 260);
-  };
+  const close = () => closeSheet(bg);
   bg.querySelector("[data-no]").addEventListener("click", () => {
     try {
       localStorage.setItem(ASK_KEY, "no");
