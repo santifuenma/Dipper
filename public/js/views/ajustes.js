@@ -13,7 +13,7 @@ function row(icon, color, title, sub) {
       <span class="ic-circle" style="background:${color}">${icon}</span>
       <span style="flex:1;min-width:0">
         <span data-title style="display:block;font-size:16px;font-weight:700"></span>
-        <span data-sub style="display:block;font-size:13px;font-weight:500;color:#5A5470"></span>
+        <span data-sub style="display:block;font-size:13px;font-weight:500;color:var(--muted)"></span>
       </span>
       <span data-end style="flex:none;display:flex;align-items:center">${ICON.chevron}</span>
     </a>
@@ -96,14 +96,14 @@ export function renderAjustes() {
           </span>
           <span style="min-width:0">
             <span data-name style="display:block;font-size:22px;font-weight:800;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
-            <span data-email style="display:block;font-size:14px;font-weight:500;color:#5A5470;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
+            <span data-email style="display:block;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
           </span>
         </div>
         <div data-rows class="noscroll" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -20px;padding:0 20px 4px;display:flex;flex-direction:column;gap:8px"></div>
         <div class="error" role="alert"></div>
       </div>
 
-      <button type="button" data-logout class="btn btn-white" style="flex:none;margin-top:10px;color:#B3261E">Salir</button>
+      <button type="button" data-logout class="btn btn-white" style="flex:none;margin-top:10px;color:var(--danger)">Salir</button>
       <div data-version hidden style="flex:none;text-align:center;margin-top:4px;font-size:12px;font-weight:600;color:var(--faint)"></div>
       <button type="button" data-delete-account class="link-u" style="flex:none;align-self:center;margin-top:6px;font-size:14px;color:var(--danger)">Borrar cuenta</button>
     </div>
@@ -170,11 +170,21 @@ export function renderAjustes() {
       busy(down, false);
     }
   });
-  rows.append(cardsRow, cats, fixed, shops, pay, pass, code);
+  // Filas por grupos, con su título.
+  const group = (title) => {
+    const l = html(`<div class="label" style="flex:none;margin:8px 4px 0"></div>`);
+    l.textContent = title;
+    if (!rows.children.length) l.style.marginTop = "0";
+    rows.append(l);
+  };
+  group("Tu dinero");
+  rows.append(cardsRow, cats, fixed, shops);
+  group("Apple Pay y avisos");
+  rows.append(pay);
 
   // Volver a ver la guía de bienvenida (vuelve al primer paso y a enseñar los globos del Inicio).
   const guide = row(ICON.info, "#FFA8D2", "Guía de bienvenida", "Volver a ver cómo se usa Dipper");
-  guide.setAttribute("role", "button");
+  guide.setAttribute("role", "button"); guide.tabIndex = 0;
   guide.addEventListener("click", async (e) => {
     e.preventDefault();
     busy(guide, true);
@@ -190,15 +200,16 @@ export function renderAjustes() {
     }
   });
 
+  let face = null;
   if (passkeySupported()) {
-    const face = row(ICON.faceId, "#98EBC6", "Face ID", "");
-    face.setAttribute("role", "button");
+    face = row(ICON.faceId, "#98EBC6", "Face ID", "");
+    face.setAttribute("role", "button"); face.tabIndex = 0;
     const draw = () => {
       const on = faceIdEnabledHere();
       face.querySelector("[data-sub]").textContent = on ? "Activado en este iPhone" : "Entrar sin escribir la contraseña";
       face.querySelector("[data-end]").innerHTML = on
-        ? '<span style="font-size:13px;font-weight:800;padding:5px 11px;border-radius:99px;background:#CDF56B;border:1.5px solid rgba(27,27,31,.22)">Activado</span>'
-        : '<span style="font-size:13px;font-weight:800;padding:5px 11px;border-radius:99px;background:#fff;border:1.5px solid rgba(27,27,31,.22)">Activar</span>';
+        ? '<span class="papel" style="font-size:13px;font-weight:800;padding:5px 11px;border-radius:99px;background:#CDF56B;border:1.5px solid var(--line)">Activado</span>'
+        : '<span class="papel" style="font-size:13px;font-weight:800;padding:5px 11px;border-radius:99px;background:var(--surface);border:1.5px solid var(--line)">Activar</span>';
     };
     draw();
     face.addEventListener("click", async (e) => {
@@ -215,21 +226,20 @@ export function renderAjustes() {
         busy(face, false);
       }
     });
-    rows.append(face);
   }
 
   // Avisos: una notificación por cada pago nuevo por revisar. Solo con la app instalada en la pantalla de inicio.
   const avisos = row(ICON.bell, "#FFC2A1", "Avisos de pagos", "");
-  avisos.setAttribute("role", "button");
+  avisos.setAttribute("role", "button"); avisos.tabIndex = 0;
   const pill = (on) =>
-    `<span style="font-size:13px;font-weight:800;padding:5px 11px;border-radius:99px;background:${on ? "#CDF56B" : "#fff"};border:1.5px solid rgba(27,27,31,.22)">${on ? "Activado" : "Activar"}</span>`;
+    `<span class="papel" style="font-size:13px;font-weight:800;padding:5px 11px;border-radius:99px;background:${on ? "#CDF56B" : "var(--surface)"};border:1.5px solid var(--line)">${on ? "Activado" : "Activar"}</span>`;
   if (!pushSupported()) {
     avisos.querySelector("[data-sub]").textContent = "Instala Dipper en la pantalla de inicio (iOS 16.4 o más)";
     avisos.querySelector("[data-end]").innerHTML = "";
     rows.append(avisos);
   } else {
-    const test = row(ICON.bell, "#fff", "Enviar aviso de prueba", "Para comprobar que llegan");
-    test.setAttribute("role", "button");
+    const test = row(ICON.bell, "var(--surface)", "Enviar aviso de prueba", "Para comprobar que llegan");
+    test.setAttribute("role", "button"); test.tabIndex = 0;
     test.querySelector("[data-end]").innerHTML = "";
     test.hidden = true;
     let on = false;
@@ -281,7 +291,9 @@ export function renderAjustes() {
     rows.append(avisos, test);
   }
 
-  rows.append(down, guide);
+  group("Tu cuenta");
+  if (face) rows.append(face);
+  rows.append(pass, code, down, guide);
 
   // Borrar la cuenta: hoja con la explicación y, si se entró con contraseña, la contraseña.
   el.querySelector("[data-delete-account]").addEventListener("click", () => {

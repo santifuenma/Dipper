@@ -18,10 +18,10 @@ export function renderTarjetaForm(params) {
         ${id ? `<button type="button" data-delete class="round-btn dash" aria-label="Borrar tarjeta">${ICON.trash}</button>` : `<span style="width:44px"></span>`}
       </div>
 
-      <div style="flex:1;min-height:0;padding:8px 0 4px">
-        <div data-preview style="position:relative;overflow:hidden;width:100%;height:min(164px,16dvh);box-sizing:border-box;padding:16px 18px;border:1.5px solid rgba(27,27,31,.22);border-radius:28px;display:flex;flex-direction:column;justify-content:space-between;transition:background .35s,color .35s">
+      <div class="noscroll" style="flex:1;min-height:0;overflow-y:auto;margin:0 -20px;padding:8px 20px 6px">
+        <div data-preview style="position:relative;overflow:hidden;width:100%;height:min(164px,17dvh);box-sizing:border-box;padding:14px 18px;border:1.5px solid var(--line);border-radius:28px;display:flex;flex-direction:column;justify-content:space-between;transition:background .35s,color .35s">
           <span aria-hidden="true" style="position:absolute;right:-56px;top:-56px;width:190px;height:190px;border-radius:50%;background:rgba(255,255,255,.22)"></span>
-          <span aria-hidden="true" style="position:absolute;left:-40px;bottom:-70px;width:150px;height:150px;border-radius:50%;background:rgba(27,27,31,.08)"></span>
+          <span aria-hidden="true" style="position:absolute;left:-40px;bottom:-70px;width:150px;height:150px;border-radius:50%;background:var(--line-soft)"></span>
           <span style="position:relative;display:flex;justify-content:space-between;align-items:center">
             <span data-pname style="font-size:24px;font-weight:800;letter-spacing:-.5px"></span>
             <span aria-hidden="true" style="display:flex">
@@ -30,7 +30,7 @@ export function renderTarjetaForm(params) {
             </span>
           </span>
           <span style="position:relative">
-            <span aria-hidden="true" style="display:block;width:36px;height:26px;box-sizing:border-box;border-radius:7px;border:2.5px solid currentColor;margin-bottom:10px"></span>
+            <span aria-hidden="true" style="display:block;width:36px;height:26px;box-sizing:border-box;border-radius:7px;border:2.5px solid currentColor;margin-bottom:min(10px,.8dvh)"></span>
             <span data-plast style="font-size:24px;font-weight:700;letter-spacing:3px"></span>
           </span>
         </div>
@@ -44,12 +44,12 @@ export function renderTarjetaForm(params) {
           <label style="display:block">
             <span class="label" style="margin-bottom:6px">Últimos 4 dígitos</span>
             <input name="last4" type="text" inputmode="numeric" maxlength="4" placeholder="4821" class="input" style="letter-spacing:3px">
-            <span style="display:block;margin-top:6px;font-size:13px;font-weight:500;color:#5A5470">Solo guardamos los 4 últimos. Nunca el número completo.</span>
+            <span style="display:block;margin-top:6px;font-size:13px;font-weight:500;color:var(--muted)">Solo guardamos los 4 últimos. Nunca el número completo.</span>
           </label>
           <label style="display:block">
             <span class="label" style="margin-bottom:6px">Nombre en Wallet</span>
             <input name="walletName" type="text" placeholder="Como aparece en Apple Wallet" class="input">
-            <span style="display:block;margin-top:6px;font-size:13px;font-weight:500;color:#5A5470">Así reconocemos la tarjeta cuando llega un pago de Apple Pay.</span>
+            <span style="display:block;margin-top:6px;font-size:13px;font-weight:500;color:var(--muted)">Así reconocemos la tarjeta cuando llega un pago de Apple Pay.</span>
           </label>
           <div data-seen hidden>
             <div class="label" style="margin-bottom:8px">Llegaron en tus pagos</div>
@@ -57,8 +57,8 @@ export function renderTarjetaForm(params) {
           </div>
 
           <div>
-            <div class="label" style="margin-bottom:8px">Color</div>
-            <div data-swatches style="display:flex;gap:10px;flex-wrap:wrap"></div>
+            <div class="label" style="margin:6px 0 12px">Color</div>
+            <div data-swatches style="display:flex;gap:10px;flex-wrap:wrap;padding-left:4px"></div>
           </div>
           <div class="error" role="alert"></div>
         </form>
@@ -95,7 +95,7 @@ export function renderTarjetaForm(params) {
         const on = c.bg === st.color;
         b.setAttribute("aria-label", c.name);
         b.setAttribute("aria-pressed", on ? "true" : "false");
-        b.style.cssText = `width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(27,27,31,.22);cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;background:${c.bg};transform:${on ? "scale(1.1)" : "none"};box-shadow:${on ? "0 0 0 3px #F1EDF9,0 0 0 5px #1B1B1F" : "none"}`;
+        b.style.cssText = `width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;background:${c.bg};transform:${on ? "scale(1.1)" : "none"};box-shadow:${on ? "0 0 0 3px var(--bg),0 0 0 5px var(--ink)" : "none"}`;
         b.addEventListener("click", () => {
           st.color = c.bg;
           draw();

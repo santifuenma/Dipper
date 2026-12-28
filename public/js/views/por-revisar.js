@@ -19,10 +19,10 @@ export function renderPorRevisar() {
       <div class="topbar">
         <a href="#/" data-back class="icon-btn" aria-label="Volver">${ICON.back}</a>
         <span class="title">Por revisar</span>
-        <span data-count style="min-width:44px;height:32px;box-sizing:border-box;padding:0 12px;border-radius:99px;background:#1B1B1F;color:#fff;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center">·</span>
+        <span data-count style="min-width:44px;height:32px;box-sizing:border-box;padding:0 12px;border-radius:99px;background:var(--ink);color:var(--on-ink);font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center">·</span>
       </div>
       <div style="flex:1;min-height:0;padding:10px 0 max(24px, env(safe-area-inset-bottom))">
-        <div style="font-size:16px;font-weight:500;line-height:1.4;color:#5A5470;margin-bottom:14px">Pagos de Apple Pay que llegaron solos. Confirma la categoría y Dipper la recordará para ese comercio.</div>
+        <div style="font-size:16px;font-weight:500;line-height:1.4;color:var(--muted);margin-bottom:14px">Pagos de Apple Pay que llegaron solos. Confirma la categoría y Dipper la recordará para ese comercio.</div>
         <div data-list></div>
         <div class="error" role="alert"></div>
       </div>
@@ -39,11 +39,11 @@ export function renderPorRevisar() {
     const card = html(`
       <div class="card-box" style="margin-bottom:14px;overflow:hidden">
         <div data-head style="padding:16px 16px 14px"></div>
-        <a data-newcard data-press hidden style="margin:0 16px 14px;height:44px;box-sizing:border-box;padding:0 14px;border:1.5px dashed rgba(27,27,31,.4);border-radius:16px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700">
+        <a data-newcard data-press hidden style="margin:0 16px 14px;height:44px;box-sizing:border-box;padding:0 14px;border:1.5px dashed var(--line-dash);border-radius:16px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700">
           ${iconSize(ICON.plus, 20)}
           <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Tarjeta nueva · Guardarla en Dipper</span>
         </a>
-        <a data-fixamount data-press hidden style="margin:0 16px 14px;height:44px;box-sizing:border-box;padding:0 14px;border:1.5px dashed rgba(27,27,31,.4);border-radius:16px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700">
+        <a data-fixamount data-press hidden style="margin:0 16px 14px;height:44px;box-sizing:border-box;padding:0 14px;border:1.5px dashed var(--line-dash);border-radius:16px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700">
           ${iconSize(ICON.edit, 20)}
           <span data-fixtxt style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
         </a>
@@ -51,15 +51,15 @@ export function renderPorRevisar() {
           <div class="label">Tienes varias tarjetas con este nombre. ¿Con cuál pagaste?</div>
           <div data-cardchips class="noscroll" style="display:flex;gap:8px;overflow-x:auto;margin:2px -16px 0;padding:8px 16px"></div>
         </div>
-        <div style="padding:12px 16px 14px;border-top:1.5px solid rgba(27,27,31,.1);background:var(--surface-2)">
+        <div style="padding:12px 16px 14px;border-top:1.5px solid var(--line-soft);background:var(--surface-2)">
           <div data-hint class="label"></div>
           <div data-cats class="chips-fill" style="margin-top:10px"></div>
         </div>
-        <div data-foot style="padding:10px 16px 16px;border-top:1.5px solid rgba(27,27,31,.1)">
+        <div data-foot style="padding:10px 16px 16px;border-top:1.5px solid var(--line-soft)">
           <div style="display:flex;align-items:center;gap:12px">
-          <button type="button" role="switch" data-rem style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:6px 0;font-size:14px;font-weight:700;color:#1B1B1F;cursor:pointer;text-align:left">
-            <span aria-hidden="true" data-sw style="position:relative;flex:none;width:44px;height:26px;border-radius:99px;box-sizing:border-box;border:1.5px solid rgba(27,27,31,.22);transition:background .2s">
-              <span data-knob style="position:absolute;top:2px;width:18px;height:18px;border-radius:50%;background:#1B1B1F;transition:left .25s cubic-bezier(.3,1.6,.5,1)"></span>
+          <button type="button" role="switch" data-rem style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:6px 0;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;text-align:left">
+            <span aria-hidden="true" data-sw class="papel" style="position:relative;flex:none;width:44px;height:26px;border-radius:99px;box-sizing:border-box;border:1.5px solid var(--line);transition:background .2s">
+              <span data-knob style="position:absolute;top:2px;width:18px;height:18px;border-radius:50%;background:var(--ink);transition:left .25s cubic-bezier(.3,1.6,.5,1)"></span>
             </span>
             Recordar este comercio
           </button>
@@ -119,8 +119,8 @@ export function renderPorRevisar() {
               <div data-name style="min-width:0;font-size:17px;font-weight:800;letter-spacing:-.2px;overflow-wrap:anywhere"></div>
             </div>
             <div data-raw></div>
-            <div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;font-weight:500;color:#5A5470">
-              <span data-dot aria-hidden="true" style="flex:none;width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:1px solid rgba(27,27,31,.3)"></span>
+            <div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;font-weight:500;color:var(--muted)">
+              <span data-dot aria-hidden="true" style="flex:none;width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:1px solid var(--line)"></span>
               <span data-sub></span>
             </div>
           </div>
@@ -139,7 +139,7 @@ export function renderPorRevisar() {
       top.querySelector("[data-raw]").replaceWith(rawLine(it.merchantRaw, it.amountRaw));
       // Con tarjetas que se llaman igual, la línea enseña la elegida aquí.
       const shown = it.cardCheck ? it.cardOptions.find((k) => k.id === st.card) || null : it.card;
-      top.querySelector("[data-dot]").style.background = shown ? shown.color : "#fff";
+      top.querySelector("[data-dot]").style.background = shown ? shown.color : "var(--surface)";
       const cardTxt = shown ? `${shown.name} ···· ${shown.last4}` : it.cardCheck ? "Elige la tarjeta" : it.walletCard || "Tarjeta desconocida";
       top.querySelector("[data-sub]").textContent = `${when(it.occurredAt)} · ${cardTxt}`;
       top.querySelector("[data-amount]").textContent = amount;
@@ -207,7 +207,7 @@ export function renderPorRevisar() {
 
     const rem = card.querySelector("[data-rem]");
     rem.setAttribute("aria-checked", st.rem ? "true" : "false");
-    card.querySelector("[data-sw]").style.background = st.rem ? "#CDF56B" : "#fff";
+    card.querySelector("[data-sw]").style.background = st.rem ? "#CDF56B" : "var(--surface)";
     card.querySelector("[data-knob]").style.left = st.rem ? "20px" : "2px";
     rem.addEventListener("click", () => {
       st.rem = !st.rem;
@@ -243,15 +243,15 @@ export function renderPorRevisar() {
   function doneCard(it, st) {
     const cat = catById(st.sel);
     const card = html(`
-      <div class="stick" style="margin-bottom:14px;box-sizing:border-box;border:1.5px solid rgba(27,27,31,.22);border-radius:24px;padding:12px 16px;display:flex;align-items:center;gap:12px">
-        <span style="flex:none;width:34px;height:34px;border-radius:50%;background:#1B1B1F;display:flex;align-items:center;justify-content:center"><span style="display:flex;color:#fff">${iconSize(ICON.check, 18)}</span></span>
+      <div class="stick papel" style="margin-bottom:14px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:24px;padding:12px 16px;display:flex;align-items:center;gap:12px">
+        <span style="flex:none;width:34px;height:34px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center"><span style="display:flex;color:var(--on-ink)">${iconSize(ICON.check, 18)}</span></span>
         <span data-txt style="flex:1;min-width:0;font-size:16px;font-weight:700"></span>
-        <button type="button" data-undo style="border:0;background:transparent;font-size:14px;font-weight:700;text-decoration:underline;color:#1B1B1F;cursor:pointer;padding:8px 0">Deshacer</button>
+        <button type="button" data-undo style="border:0;background:transparent;font-size:14px;font-weight:700;text-decoration:underline;color:var(--ink);cursor:pointer;padding:8px 0">Deshacer</button>
       </div>
     `);
     if (st.stuck) card.classList.remove("stick"); // la animación solo la primera vez
     st.stuck = true;
-    card.style.background = cat ? cat.color : "#fff";
+    card.style.background = cat ? cat.color : "var(--surface)";
     card.querySelector("[data-txt]").textContent = `${st.name} → ${cat ? cat.name : ""}${st.rem ? " · recordado" : ""}`;
     const undoBtn = card.querySelector("[data-undo]");
     if (st.auto) undoBtn.hidden = true; // colocado solo por "recordar"; se deshace desde el original
@@ -262,13 +262,13 @@ export function renderPorRevisar() {
   function allDoneView() {
     return html(`
       <div style="margin-top:10px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:20px 10px">
-        <div class="stick" style="width:120px;height:120px;border-radius:40px;border:1.5px solid rgba(27,27,31,.22);background:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:8px">
+        <div class="stick" style="width:120px;height:120px;border-radius:40px;border:1.5px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:center;margin-bottom:8px">
           <span aria-hidden="true" style="display:flex;padding-left:8px">
             ${dots(28)}
           </span>
         </div>
         <div style="font-size:28px;font-weight:800;letter-spacing:-.6px">Todo al día</div>
-        <div style="font-size:16px;font-weight:500;color:#5A5470">No queda ningún pago por revisar.</div>
+        <div style="font-size:16px;font-weight:500;color:var(--muted)">No queda ningún pago por revisar.</div>
         <button type="button" data-home class="btn btn-lima" style="margin-top:14px">Volver al inicio</button>
       </div>
     `);

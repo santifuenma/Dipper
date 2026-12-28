@@ -30,7 +30,7 @@ export function renderInicio() {
       </div>
 
       <a href="#/movimientos" data-press aria-label="Ver todos los movimientos del mes" style="flex:none;margin-top:10px;display:flex;flex-direction:column">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px;font-size:15px;font-weight:600;color:#5A5470">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px;font-size:15px;font-weight:600;color:var(--muted)">
           <span style="display:flex;align-items:center;gap:2px"><span data-spent-label></span>${iconSize(ICON.chevron, 16)}</span>
           <span data-compare style="font-size:13px;white-space:nowrap"></span>
         </div>
@@ -46,7 +46,7 @@ export function renderInicio() {
         <div data-track style="position:relative;height:min(120px,14dvh)"></div>
       </div>
 
-      <div data-reminder hidden style="flex:none;margin-top:6px;height:46px;box-sizing:border-box;border:1.5px dashed rgba(27,27,31,.4);border-radius:20px;display:flex;align-items:center">
+      <div data-reminder hidden style="flex:none;margin-top:6px;height:46px;box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:20px;display:flex;align-items:center">
         <a data-reminder-link data-press style="flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:10px;padding:0 6px 0 14px">
           <span aria-hidden="true" style="display:flex;flex:none">${ICON.info}</span>
           <span data-reminder-text style="flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
@@ -57,16 +57,16 @@ export function renderInicio() {
       <div data-tiles style="margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:1 1 0;min-height:0"></div>
 
       <div style="display:flex;gap:12px;margin-top:12px;flex:none">
-        <a href="#/por-revisar" data-press style="flex:1;min-width:0;height:min(64px,7.6dvh);box-sizing:border-box;border:1.5px dashed rgba(27,27,31,.4);border-radius:24px;display:flex;align-items:center;gap:14px;padding:0 16px">
+        <a href="#/por-revisar" data-press style="flex:1;min-width:0;height:min(64px,7.6dvh);box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:24px;display:flex;align-items:center;gap:14px;padding:0 16px">
           <span aria-hidden="true" style="display:flex;padding-left:8px">
             ${dots(24, { outline: true, colors: ["#FFC93C", "#CDB6FF", "#98EBC6"] })}
           </span>
           <span style="display:block;min-width:0">
             <span data-pending style="display:block;font-size:17px;font-weight:800"></span>
-            <span data-pending-sub style="display:block;font-size:13px;font-weight:500;color:#5A5470"></span>
+            <span data-pending-sub style="display:block;font-size:13px;font-weight:500;color:var(--muted)"></span>
           </span>
         </a>
-        <a href="#/nuevo-gasto" data-press aria-label="Añadir gasto" style="flex:none;width:min(64px,7.6dvh);height:min(64px,7.6dvh);box-sizing:border-box;border-radius:50%;border:1.5px solid rgba(27,27,31,.22);background:#CDF56B;display:flex;align-items:center;justify-content:center">
+        <a href="#/nuevo-gasto" data-press class="papel" aria-label="Añadir gasto" style="flex:none;width:min(64px,7.6dvh);height:min(64px,7.6dvh);box-sizing:border-box;border-radius:50%;border:1.5px solid var(--line);background:#CDF56B;display:flex;align-items:center;justify-content:center">
           ${iconSize(ICON.plus, 28)}
         </a>
       </div>
@@ -84,7 +84,7 @@ export function renderInicio() {
     const lit = budget > 0 ? Math.min(20, Math.round((spent / budget) * 20)) : 0;
     return Array.from({ length: 20 }, (_, i) => {
       const s = document.createElement("span");
-      s.style.cssText = "flex:1;border-radius:4px;background:" + (i < lit ? "#1B1B1F" : "rgba(27,27,31,.14)");
+      s.style.cssText = "flex:1;border-radius:4px;background:" + (i < lit ? "var(--ink)" : "var(--track)");
       return s;
     });
   }
@@ -112,7 +112,7 @@ export function renderInicio() {
         ? `left .6s cubic-bezier(.3,1.25,.5,1) ${(open ? i : n - 1 - i) * 35}ms, box-shadow .3s`
         : "none";
       a.style.left = (open ? i * (CARD_W + CARD_GAP) : i * PEEK) + "px";
-      a.style.boxShadow = open || i === n - 1 ? "none" : "6px 0 12px rgba(27,27,31,.14)";
+      a.style.boxShadow = open || i === n - 1 ? "none" : "6px 0 12px var(--track)";
       // Plegadas, solo la de encima enseña lo gastado (de las demás asomaría un trozo de la pastilla).
       const pill = a.querySelector("[data-spent]");
       pill.style.transition = "opacity .3s";
@@ -134,7 +134,7 @@ export function renderInicio() {
     if (sorted.length && data.noCardCents) sorted.push({ id: 0, name: "Sin tarjeta", color: "#FFFFFF", spentCents: data.noCardCents });
     cardEls = sorted.map((c, i) => {
       const a = html(`
-        <a data-card style="position:absolute;top:0;width:${CARD_W}px;height:100%;scroll-snap-align:start;box-sizing:border-box;padding:14px;border:1.5px solid rgba(27,27,31,.22);border-radius:20px;display:flex;flex-direction:column;justify-content:space-between">
+        <a data-card style="position:absolute;top:0;width:${CARD_W}px;height:100%;scroll-snap-align:start;box-sizing:border-box;padding:14px;border:1.5px solid var(--line);border-radius:20px;display:flex;flex-direction:column;justify-content:space-between">
           <span style="display:flex;justify-content:space-between;align-items:center">
             <span data-name style="font-size:17px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
             <span aria-hidden="true" style="display:flex;flex:none">
@@ -147,7 +147,7 @@ export function renderInicio() {
               <span aria-hidden="true" style="display:block;width:26px;height:19px;box-sizing:border-box;border-radius:5px;border:2px solid currentColor;margin-bottom:7px"></span>
               <span data-last style="font-size:14px;font-weight:600;letter-spacing:1.5px"></span>
             </span>
-            <span data-spent style="font-size:15px;font-weight:800;padding:4px 10px;border-radius:99px;background:#fff;color:#1B1B1F"></span>
+            <span data-spent style="font-size:15px;font-weight:800;padding:4px 10px;border-radius:99px;background:#FFFFFF;color:#1B1B1F"></span>
           </span>
         </a>
       `);
@@ -173,7 +173,7 @@ export function renderInicio() {
     if (!cardEls.length) {
       // Sin tarjetas: un hueco para añadir la primera (el resto se añade desde Ajustes).
       const add = html(`
-        <a href="#/tarjeta" data-press style="position:absolute;top:0;left:0;width:${CARD_W}px;height:100%;box-sizing:border-box;border:1.5px dashed rgba(27,27,31,.4);border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:700">
+        <a href="#/tarjeta" data-press style="position:absolute;top:0;left:0;width:${CARD_W}px;height:100%;box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:700">
           ${iconSize(ICON.plus, 24)}
           Añadir tu primera tarjeta
         </a>
@@ -256,18 +256,18 @@ export function renderInicio() {
         const spent = t.spentCents;
         const over = t.budgetCents > 0 && spent > t.budgetCents;
         const a = html(`
-          <a data-press style="display:block;position:relative;overflow:hidden;min-height:0;box-sizing:border-box;border:1.5px solid rgba(27,27,31,.1);border-radius:20px;background:#fff">
+          <a data-press class="papel" style="display:block;position:relative;overflow:hidden;min-height:0;box-sizing:border-box;border:1.5px solid var(--line-soft);border-radius:20px;background:var(--tile)">
             <div data-fill class="fill"></div>
             <div style="position:relative;z-index:2;height:100%;box-sizing:border-box;padding:8px 10px;display:flex;flex-direction:column;justify-content:space-between">
               <div data-top style="display:flex;justify-content:space-between;align-items:flex-start">
-                <span data-ic class="ic-circle tile-ic" style="width:32px;height:32px"></span>
-                <span data-over hidden style="flex:none;font-size:12px;font-weight:800;padding:3px 8px;border-radius:99px;background:#1B1B1F;color:#FFC2A1"></span>
+                <span data-ic class="ic-circle tile-ic" style="width:min(32px,3.5dvh);height:min(32px,3.5dvh)"></span>
+                <span data-over hidden style="flex:none;font-size:12px;font-weight:800;padding:3px 8px;border-radius:99px;background:var(--ink);color:#FFC2A1"></span>
               </div>
               <div data-bottom>
                 <div data-name style="font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
                 <div style="display:flex;align-items:baseline;gap:5px">
                   <span data-amount style="font-size:25px;font-weight:800;letter-spacing:-.6px;line-height:1.1"></span>
-                  <span data-of style="font-size:13px;font-weight:600;color:var(--muted)"></span>
+                  <span data-of style="font-size:13px;font-weight:600"></span>
                 </div>
               </div>
             </div>
@@ -291,7 +291,7 @@ export function renderInicio() {
         // El icono va en un círculo de su color: así la categoría tiene color aunque esté vacía.
         const ic = a.querySelector("[data-ic]");
         ic.style.background = t.color;
-        ic.innerHTML = categoryIcon(t.icon, 18);
+        ic.innerHTML = categoryIcon(t.icon, 17);
         a.querySelector("[data-name]").textContent = t.name;
         a.querySelector("[data-amount]").textContent = eurosInt(spent) + " €";
         a.querySelector("[data-of]").textContent = t.budgetCents > 0 ? "de " + eurosInt(t.budgetCents) : "";
@@ -302,7 +302,7 @@ export function renderInicio() {
         } else if (t.state === "near") {
           const pill = a.querySelector("[data-over]");
           pill.hidden = false;
-          pill.style.cssText += ";background:#fff;color:#1B1B1F";
+          pill.style.cssText += ";background:var(--surface);color:var(--ink)";
           pill.textContent = "quedan " + eurosInt(leftShown(t.budgetCents, spent)) + " €";
         }
         return a;
@@ -478,7 +478,7 @@ function maybeAskFaceId(screen) {
           ${dots(26)}
         </span>
         <div id="faceid-title" style="font-size:28px;font-weight:800;letter-spacing:-.8px;line-height:1.05">¿Entrar con Face ID la próxima vez?</div>
-        <div style="margin-top:8px;font-size:16px;font-weight:500;line-height:1.35;color:#5A5470">Así no tendrás que escribir la contraseña.</div>
+        <div style="margin-top:8px;font-size:16px;font-weight:500;line-height:1.35;color:var(--muted)">Así no tendrás que escribir la contraseña.</div>
         <div class="error" role="alert" style="margin-top:10px"></div>
         <button type="button" data-yes class="btn btn-lima" style="margin-top:18px">Activar</button>
         <button type="button" data-no class="btn btn-white" style="margin-top:10px">Ahora no</button>

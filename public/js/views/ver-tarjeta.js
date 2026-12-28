@@ -32,9 +32,9 @@ export function renderVerTarjeta(params) {
 
       const top = html(`
         <div>
-          <div class="card-in" data-card style="position:relative;overflow:hidden;width:100%;height:164px;box-sizing:border-box;padding:16px 18px;border:1.5px solid rgba(27,27,31,.22);border-radius:28px;display:flex;flex-direction:column;justify-content:space-between">
+          <div class="card-in" data-card style="position:relative;overflow:hidden;width:100%;height:164px;box-sizing:border-box;padding:16px 18px;border:1.5px solid var(--line);border-radius:28px;display:flex;flex-direction:column;justify-content:space-between">
             <span aria-hidden="true" style="position:absolute;right:-56px;top:-56px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.28)"></span>
-            <span aria-hidden="true" style="position:absolute;left:-40px;bottom:-70px;width:150px;height:150px;border-radius:50%;background:rgba(27,27,31,.07)"></span>
+            <span aria-hidden="true" style="position:absolute;left:-40px;bottom:-70px;width:150px;height:150px;border-radius:50%;background:var(--line-soft)"></span>
             <span style="position:relative;display:flex;justify-content:space-between;align-items:center">
               <span data-name style="font-size:26px;font-weight:800;letter-spacing:-.5px"></span>
               <span aria-hidden="true" style="display:flex">
@@ -47,14 +47,14 @@ export function renderVerTarjeta(params) {
                 <span aria-hidden="true" style="display:block;width:36px;height:26px;box-sizing:border-box;border-radius:7px;border:2.5px solid currentColor;margin-bottom:10px"></span>
                 <span data-last style="font-size:24px;font-weight:700;letter-spacing:3px"></span>
               </span>
-              <span data-ap hidden style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:6px 11px;border-radius:99px;background:#fff;color:#1B1B1F">
+              <span data-ap hidden style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:6px 11px;border-radius:99px;background:#FFFFFF;color:#1B1B1F">
                 ${iconSize(ICON.check, 14)}
                 Apple Pay activo
               </span>
             </span>
           </div>
           <div style="margin-top:14px">
-            <div data-label style="font-size:15px;font-weight:600;color:#5A5470"></div>
+            <div data-label style="font-size:15px;font-weight:600;color:var(--muted)"></div>
             <div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">
               <span data-spent style="font-size:64px;font-weight:800;line-height:1;letter-spacing:-2.5px"></span>
               <span style="font-size:28px;font-weight:700">€</span>
@@ -86,7 +86,7 @@ export function renderVerTarjeta(params) {
         ...tiles.map((t) => {
           const amount = byCat.get(t.id);
           const tile = html(`
-            <div style="flex:none;position:relative;overflow:hidden;width:112px;height:96px;box-sizing:border-box;border:1.5px solid rgba(27,27,31,.22);border-radius:20px;background:#fff">
+            <div style="flex:none;position:relative;overflow:hidden;width:112px;height:96px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:20px;background:var(--surface)">
               <div data-fill class="fill"></div>
               <div style="position:relative;z-index:2;height:100%;box-sizing:border-box;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between">
                 <div data-name style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>

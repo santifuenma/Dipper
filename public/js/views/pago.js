@@ -22,7 +22,7 @@ export function renderPago(params) {
         <div data-card class="card-box" style="border-radius:28px;padding:16px 18px" hidden>
           <div data-amount-box></div>
           <div data-merchant style="margin-top:10px"></div>
-          <div data-sub style="margin-top:8px;font-size:14px;font-weight:600;color:#5A5470"></div>
+          <div data-sub style="margin-top:8px;font-size:14px;font-weight:600;color:var(--muted)"></div>
         </div>
         <div data-cats-wrap hidden style="margin-top:14px">
           <div class="label">Categoría</div>
@@ -40,7 +40,7 @@ export function renderPago(params) {
         </div>
         <div data-date-wrap hidden style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:12px">
           <div class="label">Fecha</div>
-          <label data-date-pill style="position:relative;height:38px;box-sizing:border-box;padding:0 14px;border-radius:99px;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;background:#fff;border:1.5px solid rgba(27,27,31,.22)">${ICON.calendar}<span data-date-txt></span></label>
+          <label data-date-pill style="position:relative;height:38px;box-sizing:border-box;padding:0 14px;border-radius:99px;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;background:var(--surface);border:1.5px solid var(--line)">${ICON.calendar}<span data-date-txt></span></label>
         </div>
         <div class="error" role="alert" style="margin-top:8px"></div>
       </div>

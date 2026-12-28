@@ -19,7 +19,7 @@ export function renderPresupuesto() {
 
       <div style="flex:none;margin-top:8px" class="card-box" data-total-card>
         <div style="padding:12px 16px">
-          <div style="font-size:14px;font-weight:600;color:#5A5470;text-align:center">Total del mes</div>
+          <div style="font-size:14px;font-weight:600;color:var(--muted);text-align:center">Total del mes</div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
             <button type="button" data-mdown class="round-btn" aria-label="Bajar 50 euros" style="${ROUND};width:48px;height:48px">${iconSize(ICON.minus, 22)}</button>
             <div style="display:flex;align-items:baseline;gap:6px">
@@ -30,19 +30,19 @@ export function renderPresupuesto() {
           </div>
           <div data-segs style="display:flex;gap:3px;height:14px;margin-top:12px"></div>
           <div style="display:flex;justify-content:center;margin-top:10px">
-            <span data-free style="font-size:15px;font-weight:800;padding:5px 14px;border-radius:99px;border:1.5px solid rgba(27,27,31,.22);transition:background .2s"></span>
+            <span data-free class="papel" style="font-size:15px;font-weight:800;padding:5px 14px;border-radius:99px;border:1.5px solid var(--line);transition:background .2s"></span>
           </div>
         </div>
       </div>
 
       <div style="flex:none;margin-top:14px;display:flex;justify-content:space-between;align-items:baseline">
         <span style="font-size:17px;font-weight:800">Por categoría</span>
-        <span style="font-size:13px;font-weight:600;color:#5A5470">de 10 en 10 €</span>
+        <span style="font-size:13px;font-weight:600;color:var(--muted)">de 10 en 10 €</span>
       </div>
 
       <div data-rows class="noscroll" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:8px -20px 0;padding:0 20px 4px;display:flex;flex-direction:column;gap:7px"></div>
 
-      <div style="flex:none;margin-top:8px;font-size:13px;font-weight:500;line-height:1.35;color:#5A5470">Los meses siguientes copian este reparto. Los anteriores no cambian.</div>
+      <div style="flex:none;margin-top:8px;font-size:13px;font-weight:500;line-height:1.35;color:var(--muted)">Los meses siguientes copian este reparto. Los anteriores no cambian.</div>
       <div class="error" role="alert"></div>
       <button type="button" data-save class="btn btn-lima" style="flex:none;margin-top:10px">Guardar presupuesto</button>
     </div>
@@ -59,13 +59,13 @@ export function renderPresupuesto() {
     q("[data-segs]").replaceChildren(
       ...Array.from({ length: 20 }, (_, i) => {
         const s = document.createElement("span");
-        s.style.cssText = "flex:1;border-radius:4px;transition:background .25s;background:" + (i < lit ? (over ? "#FF6B4A" : "#1B1B1F") : "rgba(27,27,31,.14)");
+        s.style.cssText = "flex:1;border-radius:4px;transition:background .25s;background:" + (i < lit ? (over ? "#FF6B4A" : "var(--ink)") : "var(--track)");
         return s;
       })
     );
     const freeEl = q("[data-free]");
     freeEl.textContent = over ? `Te pasas ${eurosInt(-free)} € del total` : free === 0 ? "Todo asignado" : `${eurosInt(free)} € sin asignar`;
-    freeEl.style.background = over ? "#FFC2A1" : free === 0 ? "#CDF56B" : "#fff";
+    freeEl.style.background = over ? "#FFC2A1" : free === 0 ? "#CDF56B" : "var(--surface)";
   }
 
   const rowFor = (c) =>

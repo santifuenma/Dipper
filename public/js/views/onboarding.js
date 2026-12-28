@@ -26,10 +26,10 @@ const standalone = () => window.navigator.standalone === true || window.matchMed
 function numbered(n, color, title, body) {
   const c = html(`
     <div class="card-box" style="padding:11px 14px;display:flex;gap:12px;align-items:flex-start">
-      <span data-badge style="flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800"></span>
+      <span data-badge class="papel" style="flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800"></span>
       <span style="flex:1;min-width:0">
         <span data-title style="display:block;font-size:17px;font-weight:800;letter-spacing:-.2px"></span>
-        <span data-body style="display:block;margin-top:2px;font-size:14px;font-weight:500;line-height:1.35;color:#5A5470"></span>
+        <span data-body style="display:block;margin-top:2px;font-size:14px;font-weight:500;line-height:1.35;color:var(--muted)"></span>
       </span>
     </div>
   `);
@@ -44,7 +44,7 @@ function numbered(n, color, title, body) {
 
 // Recuadro punteado con una nota (como el de Conectar Apple Pay).
 function note(text) {
-  const n = html(`<div style="margin-top:10px;display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1.5px dashed rgba(27,27,31,.4);border-radius:16px">${ICON.info}<span data-t style="font-size:14px;font-weight:600;line-height:1.35"></span></div>`);
+  const n = html(`<div style="margin-top:10px;display:flex;gap:12px;align-items:center;padding:12px 14px;border:1.5px dashed var(--line-dash);border-radius:16px"><span aria-hidden="true" style="flex:none;display:flex">${ICON.info}</span><span data-t style="font-size:14px;font-weight:600;line-height:1.35"></span></div>`);
   n.querySelector("[data-t]").textContent = text;
   return n;
 }
@@ -64,7 +64,7 @@ export function renderOnboarding() {
       </div>
       <div style="flex:none;margin-top:8px">
         <h1 data-title style="margin:0;font-size:32px;font-weight:800;letter-spacing:-1.2px;line-height:1.04"></h1>
-        <div data-sub style="margin-top:6px;font-size:15px;font-weight:500;line-height:1.3;color:#5A5470"></div>
+        <div data-sub style="margin-top:6px;font-size:15px;font-weight:500;line-height:1.3;color:var(--muted)"></div>
       </div>
       <div data-body style="flex:1;min-height:0;margin-top:12px;display:flex;flex-direction:column"></div>
       <div class="error" role="alert"></div>
@@ -111,7 +111,7 @@ export function renderOnboarding() {
     q("[data-progress]").replaceChildren(
       ...STEPS.map((_, i) => {
         const s = document.createElement("span");
-        s.style.cssText = `flex:1;height:8px;border-radius:4px;background:${i <= step ? "#1B1B1F" : "rgba(27,27,31,.14)"};transition:background .25s`;
+        s.style.cssText = `flex:1;height:8px;border-radius:4px;background:${i <= step ? "var(--ink)" : "var(--track)"};transition:background .25s`;
         return s;
       })
     );
@@ -163,7 +163,7 @@ export function renderOnboarding() {
     });
     const card = html(`
       <div class="card-box" style="padding:18px 16px">
-        <div style="font-size:14px;font-weight:600;color:#5A5470;text-align:center">Total del mes</div>
+        <div style="font-size:14px;font-weight:600;color:var(--muted);text-align:center">Total del mes</div>
         <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
           <button type="button" data-down class="round-btn" aria-label="Bajar 50 euros" style="${ROUND};width:52px;height:52px">${iconSize(ICON.minus, 22)}</button>
           <div style="display:flex;align-items:baseline;gap:6px">
@@ -172,7 +172,7 @@ export function renderOnboarding() {
           </div>
           <button type="button" data-up class="round-btn" aria-label="Subir 50 euros" style="${ROUND};width:52px;height:52px">${iconSize(ICON.plus, 22)}</button>
         </div>
-        <div style="margin-top:12px;font-size:13px;font-weight:500;line-height:1.35;color:#5A5470;text-align:center">Toca el importe para escribirlo. Con − y + sube de 50 en 50 €.</div>
+        <div style="margin-top:12px;font-size:13px;font-weight:500;line-height:1.35;color:var(--muted);text-align:center">Toca el importe para escribirlo. Con − y + sube de 50 en 50 €.</div>
       </div>
     `);
     const draw = () => (card.querySelector("[data-amount]").textContent = eurosInt(data.monthly));
@@ -224,14 +224,14 @@ export function renderOnboarding() {
         }
       },
     });
-    const pill = html(`<div style="flex:none;display:flex;justify-content:center"><span data-free style="font-size:15px;font-weight:800;padding:5px 14px;border-radius:99px;border:1.5px solid rgba(27,27,31,.22);transition:background .2s"></span></div>`);
+    const pill = html(`<div style="flex:none;display:flex;justify-content:center"><span data-free class="papel" style="font-size:15px;font-weight:800;padding:5px 14px;border-radius:99px;border:1.5px solid var(--line);transition:background .2s"></span></div>`);
     const rows = html(`<div class="noscroll" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:10px -20px 0;padding:0 20px 4px;display:flex;flex-direction:column;gap:7px"></div>`);
-    const hint = html(`<div style="flex:none;margin-top:8px;font-size:13px;font-weight:500;line-height:1.35;color:#5A5470">Añadir, quitar o cambiar categorías: Ajustes → Categorías.</div>`);
+    const hint = html(`<div style="flex:none;margin-top:8px;font-size:13px;font-weight:500;line-height:1.35;color:var(--muted)">Añadir, quitar o cambiar categorías: Ajustes → Categorías.</div>`);
     const drawFree = () => {
       const free = data.monthly - [...data.bud.values()].reduce((a, b) => a + b, 0);
       const f = pill.querySelector("[data-free]");
       f.textContent = free < 0 ? `Te pasas ${eurosInt(-free)} € de ${eurosInt(data.monthly)} €` : free === 0 ? "Todo asignado" : `${eurosInt(free)} € sin asignar de ${eurosInt(data.monthly)} €`;
-      f.style.background = free < 0 ? "#FFC2A1" : free === 0 ? "#CDF56B" : "#fff";
+      f.style.background = free < 0 ? "#FFC2A1" : free === 0 ? "#CDF56B" : "var(--surface)";
     };
     body.replaceChildren(pill, rows, hint);
     const my = ++token;
@@ -252,7 +252,7 @@ export function renderOnboarding() {
     frame("Tus tarjetas", "Dipper reconoce con cuál pagaste por el nombre que aparece en Apple Wallet.", { mainLabel: "Continuar", onMain: next });
     const list = html(`<div style="display:flex;flex-direction:column;gap:8px"></div>`);
     const add = html(`
-      <a href="#/tarjeta" data-press style="margin-top:2px;height:56px;box-sizing:border-box;border:1.5px dashed rgba(27,27,31,.4);border-radius:20px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:700">
+      <a href="#/tarjeta" data-press style="margin-top:8px;height:56px;box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:20px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:700">
         ${ICON.plus}
         <span data-t>Añadir tarjeta</span>
       </a>
@@ -269,7 +269,7 @@ export function renderOnboarding() {
               <div class="card-box" style="padding:10px 14px;display:flex;align-items:center;gap:12px">
                 <span data-dot style="flex:none;width:34px;height:24px;box-sizing:border-box;border-radius:7px;border:1.5px solid"></span>
                 <span data-n style="flex:1;min-width:0;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
-                <span data-l style="flex:none;font-size:14px;font-weight:600;letter-spacing:1.5px;color:#5A5470"></span>
+                <span data-l style="flex:none;font-size:14px;font-weight:600;letter-spacing:1.5px;color:var(--muted)"></span>
               </div>
             `);
             const dot = row.querySelector("[data-dot]");
@@ -378,7 +378,7 @@ export function renderOnboarding() {
     frame("Todo listo", "Así se usa Dipper cada día:", { mainLabel: "Ir al inicio", onMain: next, skip: false, prev: false });
     const list = html(`<div style="display:flex;flex-direction:column;gap:8px"></div>`);
     list.append(
-      numbered(`<span aria-hidden="true" style="display:flex">${dots(14, { outline: true, colors: ["#FFC93C", "#CDB6FF", "#98EBC6"] })}</span>`, "#fff", "Revisa tus pagos", "Cuando llegue un pago, elige su categoría. Dipper la recordará para ese comercio."),
+      numbered(`<span aria-hidden="true" style="display:flex">${dots(14, { outline: true, colors: ["#FFC93C", "#CDB6FF", "#98EBC6"] })}</span>`, "var(--surface)", "Revisa tus pagos", "Cuando llegue un pago, elige su categoría. Dipper la recordará para ese comercio."),
       numbered(ICON.plus, "#CDF56B", "Añade lo que no llega solo", "Efectivo, Bizum o recibos: toca el + del Inicio. Puedes ponerle concepto y fecha."),
       numbered(ICON.clock, "#A9D8FF", "Mira el historial", "El reloj del Inicio te lleva a todo lo que se ha registrado, con un toque a cada pago.")
     );

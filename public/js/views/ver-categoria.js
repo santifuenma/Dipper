@@ -37,12 +37,12 @@ export function renderVerCategoria(params) {
 
       const top = html(`
         <div>
-          <div style="position:relative;overflow:hidden;width:100%;height:164px;box-sizing:border-box;border:1.5px solid rgba(27,27,31,.22);border-radius:28px;background:#fff">
+          <div class="papel" style="position:relative;overflow:hidden;width:100%;height:164px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:28px;background:var(--tile)">
             <div data-fill class="fill"></div>
             <div style="position:relative;z-index:2;height:100%;box-sizing:border-box;padding:14px 18px;display:flex;flex-direction:column;justify-content:space-between">
               <div style="display:flex;justify-content:space-between;align-items:flex-start">
                 <span data-ic></span>
-                <span data-pill hidden style="font-size:14px;font-weight:700;padding:5px 12px;border-radius:99px;background:#1B1B1F;color:#fff"></span>
+                <span data-pill hidden style="font-size:14px;font-weight:700;padding:5px 12px;border-radius:99px;background:var(--ink);color:var(--on-ink)"></span>
               </div>
               <div>
                 <div style="display:flex;align-items:baseline;gap:8px">
@@ -53,7 +53,7 @@ export function renderVerCategoria(params) {
               </div>
             </div>
           </div>
-          <div data-hint hidden style="margin-top:10px;display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border:1.5px dashed rgba(27,27,31,.4);border-radius:20px">
+          <div data-hint hidden style="margin-top:10px;display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border:1.5px dashed var(--line-dash);border-radius:20px">
             <span style="flex:none;display:flex;margin-top:1px">${ICON.clock}</span>
             <span data-hint-txt style="font-size:16px;font-weight:600;line-height:1.35"></span>
           </div>
@@ -103,8 +103,8 @@ export function renderVerCategoria(params) {
       top.querySelector("[data-bycard]").replaceChildren(
         ...cardsWith.map((k) => {
           const chip = html(`
-            <span style="display:flex;align-items:center;gap:8px;height:40px;box-sizing:border-box;padding:0 14px 0 10px;border:1.5px solid rgba(27,27,31,.22);border-radius:99px;background:#fff;font-size:15px;font-weight:700">
-              <span data-dot aria-hidden="true" style="width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:1.5px solid rgba(27,27,31,.22)"></span>
+            <span style="display:flex;align-items:center;gap:8px;height:40px;box-sizing:border-box;padding:0 14px 0 10px;border:1.5px solid var(--line);border-radius:99px;background:var(--surface);font-size:15px;font-weight:700">
+              <span data-dot aria-hidden="true" style="width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--line)"></span>
               <span data-txt></span>
             </span>
           `);

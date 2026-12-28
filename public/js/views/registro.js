@@ -28,13 +28,13 @@ export function renderRegistro() {
       <div class="topbar">
         <a href="#/entrar" data-back class="icon-btn" aria-label="Volver">${ICON.back}</a>
         <span aria-hidden="true" style="display:flex;padding-right:8px">
-          ${dots(22, { ring: "#F1EDF9" })}
+          ${dots(22, { ring: "var(--bg)" })}
         </span>
       </div>
 
       <div style="flex:none;margin-top:8px">
         <h1 style="margin:0;font-size:40px;font-weight:800;letter-spacing:-1.5px;line-height:1.02">Crea tu cuenta</h1>
-        <div style="margin-top:10px;font-size:17px;font-weight:500;line-height:1.35;color:#5A5470">Un minuto y listo.</div>
+        <div style="margin-top:10px;font-size:17px;font-weight:500;line-height:1.35;color:var(--muted)">Un minuto y listo.</div>
       </div>
 
       <form novalidate style="flex:1;min-height:0;margin-top:20px;display:flex;flex-direction:column;gap:12px">
@@ -55,12 +55,12 @@ export function renderRegistro() {
           <div data-segs style="display:flex;gap:4px;margin-top:10px">
             <span></span><span></span><span></span><span></span>
           </div>
-          <div data-strength style="margin-top:6px;font-size:13px;font-weight:600;color:#5A5470;min-height:16px"></div>
+          <div data-strength style="margin-top:6px;font-size:13px;font-weight:600;color:var(--muted);min-height:16px"></div>
         </div>
 
-        <label style="display:flex;align-items:flex-start;gap:12px;padding:2px 0;font-size:14px;font-weight:500;line-height:1.35;color:#5A5470;cursor:pointer">
-          <input name="terms" type="checkbox" style="flex:none;width:22px;height:22px;margin:0;accent-color:#1B1B1F">
-          <span>He leído y acepto la <a href="/privacidad" target="_blank" rel="noopener" style="font-weight:700;color:var(--ink);text-decoration:underline">política de privacidad</a></span>
+        <label style="display:flex;align-items:flex-start;gap:12px;padding:2px 0;font-size:14px;font-weight:500;line-height:1.35;color:var(--muted);cursor:pointer">
+          <input name="terms" type="checkbox" style="flex:none;width:22px;height:22px;margin:0;accent-color:var(--ink)">
+          <span>He leído y acepto la <a href="/privacidad" class="hit" target="_blank" rel="noopener" style="font-weight:700;color:var(--ink);text-decoration:underline">política de privacidad</a></span>
         </label>
 
         <div class="error" role="alert"></div>
@@ -68,7 +68,7 @@ export function renderRegistro() {
         <button type="submit" class="btn btn-lima" style="margin-top:auto;margin-bottom:16px" disabled>Crear cuenta</button>
 
         <div style="text-align:center;font-size:16px;font-weight:600;padding-bottom:6px">
-          ¿Ya tienes cuenta? <a href="#/entrar" style="font-weight:800;text-decoration:underline">Entrar</a>
+          ¿Ya tienes cuenta? <a href="#/entrar" class="hit" style="font-weight:800;text-decoration:underline">Entrar</a>
         </div>
       </form>
     </div>
@@ -81,14 +81,14 @@ export function renderRegistro() {
   const strength = el.querySelector("[data-strength]");
   passwordToggle(el);
 
-  segs.forEach((s) => (s.style.cssText = "flex:1;height:8px;border-radius:4px;transition:background .25s;background:rgba(27,27,31,.14)"));
+  segs.forEach((s) => (s.style.cssText = "flex:1;height:8px;border-radius:4px;transition:background .25s;background:var(--track)"));
 
   function update() {
     error.textContent = "";
     const pw = form.password.value;
     const sc = score(pw);
     segs.forEach((s, i) => {
-      s.style.background = i < sc ? STRENGTH_COLORS[Math.max(0, sc - 1)] : "rgba(27,27,31,.14)";
+      s.style.background = i < sc ? STRENGTH_COLORS[Math.max(0, sc - 1)] : "var(--track)";
     });
     strength.textContent = pw.length === 0 ? "" : STRENGTH_LABELS[sc];
     const ok =

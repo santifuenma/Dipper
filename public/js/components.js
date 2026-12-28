@@ -1,7 +1,7 @@
 // Piezas compartidas entre Inicio, Tarjeta, Categoría y Movimientos.
 import { api, prefetch } from "./api.js";
 import { busy, html, ICON, iconSize } from "./dom.js";
-import { dayKey, dayTitle, euros, eurosInt, paidOn, timeOf } from "./format.js";
+import { dayKey, dayTitle, euros, eurosInt, leftShown, paidOn, timeOf } from "./format.js";
 import { cardBorder, cardFg, CATEGORY_COLORS, CATEGORY_ICONS, categoryIcon } from "./icons.js";
 
 // Agrupa pagos (ya ordenados del más reciente al más antiguo) por día.
@@ -30,7 +30,7 @@ export function movementGroups(charges, { cats, cards, mode = "category" }) {
     const group = html(`
       <div style="margin-top:10px">
         <div data-label class="label" style="margin:0 0 6px 4px"></div>
-        <div data-rows style="border:1.5px solid rgba(27,27,31,.22);border-radius:20px;background:#fff;overflow:hidden"></div>
+        <div data-rows style="border:1.5px solid var(--line);border-radius:20px;background:var(--surface);overflow:hidden"></div>
       </div>
     `);
     group.querySelector("[data-label]").textContent = g.label;
@@ -43,14 +43,14 @@ export function movementGroups(charges, { cats, cards, mode = "category" }) {
           <span data-lead></span>
           <span style="flex:1;min-width:0">
             <span data-merchant style="display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
-            <span data-sub style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:#5A5470"></span>
+            <span data-sub style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--muted)"></span>
           </span>
           <span data-amount style="font-size:17px;font-weight:800;white-space:nowrap"></span>
         </a>
       `);
       row.href = "#/pago?id=" + c.id;
       row.addEventListener("pointerdown", () => prefetch("/charges/" + c.id), { passive: true }); // la pantalla Pago ya tiene sus datos al entrar
-      if (i < g.rows.length - 1) row.style.borderBottom = "1px solid rgba(27,27,31,.08)";
+      if (i < g.rows.length - 1) row.style.borderBottom = "1px solid var(--line-soft)";
       const lead = row.querySelector("[data-lead]");
       const sub = row.querySelector("[data-sub]");
       if (mode === "category" || history) {
@@ -60,12 +60,12 @@ export function movementGroups(charges, { cats, cards, mode = "category" }) {
           lead.style.background = cat.color;
           lead.innerHTML = categoryIcon(cat.icon, 20);
         } else {
-          lead.style.border = "1.5px dashed rgba(27,27,31,.5)";
+          lead.style.border = "1.5px dashed var(--line-dash)";
           lead.innerHTML = ICON.alert;
         }
         if (history) {
-          const where = card ? card.name + " ···· " + card.last4 : c.walletCard || "Efectivo";
-          sub.style.cssText = "display:block;font-size:13px;font-weight:500;color:#5A5470;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+          const where = card ? card.name : c.walletCard || "Efectivo";
+          sub.style.cssText = "display:block;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
           sub.textContent = `${cat ? cat.name : "Por revisar"} · ${where} · ${timeOf(c.createdAt)}`;
           if (dayKey(c.occurredAt) !== dayKey(c.createdAt)) {
             const when = document.createElement("span");
@@ -80,8 +80,8 @@ export function movementGroups(charges, { cats, cards, mode = "category" }) {
         lead.remove();
         const dot = document.createElement("span");
         dot.setAttribute("aria-hidden", "true");
-        dot.style.cssText = "flex:none;width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:1px solid rgba(27,27,31,.3)";
-        dot.style.background = card ? card.color : "#fff";
+        dot.style.cssText = "flex:none;width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:1px solid var(--line)";
+        dot.style.background = card ? card.color : "var(--surface)";
         const txt = document.createElement("span");
         txt.textContent = timeOf(c.occurredAt) + (card ? " · ···· " + card.last4 : c.walletCard ? " · " + c.walletCard : "");
         sub.append(dot, txt);
@@ -106,7 +106,7 @@ export function movementGroups(charges, { cats, cards, mode = "category" }) {
 export function cardChips(cards, selectedId, onPick, firstId, { cash = true } = {}) {
   const opts = [
     ...cards.map((k) => ({ id: k.id, name: k.name, sub: "···· " + k.last4, bg: k.color, fg: cardFg(k.color) })),
-    ...(cash ? [{ id: null, name: "Efectivo", sub: "Otros", bg: "#fff", fg: "#1B1B1F" }] : []),
+    ...(cash ? [{ id: null, name: "Efectivo", sub: "Otros", bg: "#FFFFFF", fg: "#1B1B1F" }] : []),
   ];
   if (firstId !== undefined) {
     const i = opts.findIndex((o) => o.id === firstId);
@@ -115,7 +115,7 @@ export function cardChips(cards, selectedId, onPick, firstId, { cash = true } = 
   return opts.map((o) => {
     const on = selectedId === o.id;
     const b = html(`
-      <button type="button" style="flex:none;width:128px;height:56px;box-sizing:border-box;padding:0 12px;border:1.5px solid rgba(27,27,31,.22);border-radius:16px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1),opacity .2s,box-shadow .2s">
+      <button type="button" style="flex:none;width:128px;height:56px;box-sizing:border-box;padding:0 12px;border:1.5px solid var(--line);border-radius:16px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1),opacity .2s,box-shadow .2s">
         <span data-n style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%"></span>
         <span data-s style="font-size:12px;font-weight:600;letter-spacing:1.2px"></span>
       </button>
@@ -124,9 +124,9 @@ export function cardChips(cards, selectedId, onPick, firstId, { cash = true } = 
     b.style.background = o.bg;
     b.style.color = o.fg;
     b.style.borderColor = cardBorder(o.bg);
-    b.style.opacity = on ? "1" : ".55";
+    b.style.opacity = on ? "1" : ".75";
     b.style.transform = on ? "translateY(-2px)" : "none";
-    b.style.boxShadow = on ? "0 0 0 2px #F1EDF9,0 0 0 4px #1B1B1F" : "none";
+    b.style.boxShadow = on ? "0 0 0 2px var(--bg),0 0 0 4px var(--ink)" : "none";
     b.querySelector("[data-n]").textContent = o.name;
     b.querySelector("[data-s]").textContent = o.sub;
     b.addEventListener("click", () => onPick(o.id));
@@ -163,7 +163,7 @@ export function seeAllLink(href) {
 
 export function emptyNote(text) {
   const d = document.createElement("div");
-  d.style.cssText = "margin-top:10px;padding:16px;border:1.5px dashed rgba(27,27,31,.4);border-radius:20px;font-size:15px;font-weight:600;color:#5A5470;text-align:center";
+  d.style.cssText = "margin-top:10px;padding:16px;border:1.5px dashed var(--line-dash);border-radius:20px;font-size:15px;font-weight:600;color:var(--muted);text-align:center";
   d.textContent = text;
   return d;
 }
@@ -247,6 +247,7 @@ export function newCategorySheet(onCreated) {
           draw();
         });
         b.innerHTML = categoryIcon(ic, 20);
+        b.classList.toggle("papel", ic === st.icon);
         if (ic === st.icon) b.style.background = st.color;
         return b;
       })
@@ -301,7 +302,7 @@ export function merchantEditor({ value, raw, merchants, categories, max = 8, not
         <button type="submit" class="toggle" style="text-decoration:underline">Listo</button>
       </form>
       <div data-raw></div>
-      <div data-note style="margin-top:4px;font-size:12px;font-weight:600;color:#5A5470"></div>
+      <div data-note style="margin-top:4px;font-size:12px;font-weight:600;color:var(--muted)"></div>
       <div data-label class="label" style="margin-top:12px">Tus comercios</div>
       <div data-chips style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"></div>
     </div>
@@ -330,11 +331,11 @@ export function merchantEditor({ value, raw, merchants, categories, max = 8, not
         b.setAttribute("aria-pressed", on ? "true" : "false");
         const dot = b.firstElementChild;
         if (on) {
-          b.style.background = cat ? cat.color : "#fff";
-          dot.style.background = "#1B1B1F";
+          b.style.background = cat ? cat.color : "var(--surface)";
+          dot.style.background = "currentColor";
         } else {
-          dot.style.background = cat ? cat.color : "#fff";
-          dot.style.border = "1px solid rgba(27,27,31,.3)";
+          dot.style.background = cat ? cat.color : "var(--surface)";
+          dot.style.border = "1px solid var(--line)";
         }
         b.querySelector("[data-n]").textContent = m.name;
         b.addEventListener("click", () => {
@@ -503,7 +504,7 @@ export function listScreen(title, addHref, addLabel) {
       </div>
       <div data-list style="margin-top:8px;display:flex;flex-direction:column;gap:10px"></div>
       <div class="error" role="alert" style="margin-top:10px"></div>
-      <a href="${addHref}" style="margin-top:12px;height:64px;box-sizing:border-box;border:1.5px dashed rgba(27,27,31,.4);border-radius:20px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:700" data-press>
+      <a href="${addHref}" style="margin-top:12px;height:64px;box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:20px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:700" data-press>
         ${ICON.plus}
         ${addLabel}
       </a>
@@ -522,8 +523,8 @@ export function swipeList(el, list) {
 
 // Tres bolitas de color que suben y bajan: la "firma" de Dipper (cuenta, registro, éxito, Por revisar).
 // ring: anillo del color del fondo que las separa; outline: borde fino en lugar de anillo (recuadro del Inicio).
-export function dots(size, { ring = "#fff", outline = false, colors = ["#FFC93C", "#FFA8D2", "#98EBC6"] } = {}) {
-  const edge = outline ? "box-sizing:border-box;border:1.5px solid rgba(27,27,31,.4)" : `box-shadow:0 0 0 2px ${ring}`;
+export function dots(size, { ring = "var(--surface)", outline = false, colors = ["#FFC93C", "#FFA8D2", "#98EBC6"] } = {}) {
+  const edge = outline ? "box-sizing:border-box;border:1.5px solid var(--line-dash)" : `box-shadow:0 0 0 2px ${ring}`;
   return colors
     .map(
       (c, i) =>
@@ -537,7 +538,7 @@ export function bigAmount(label = "importe", extra = null) {
   const el = html(`
     <div style="flex:none">
       <div data-head style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <div data-label style="font-size:14px;font-weight:600;color:#5A5470"></div>
+        <div data-label style="font-size:14px;font-weight:600;color:var(--muted)"></div>
       </div>
       <div style="display:flex;align-items:baseline;gap:6px">
         <span data-amount style="font-size:min(72px,8.6dvh);font-weight:800;line-height:1;letter-spacing:-3px"></span>
@@ -551,7 +552,7 @@ export function bigAmount(label = "importe", extra = null) {
   const amount = el.querySelector("[data-amount]");
   el.show = (value) => {
     amount.textContent = value === "" ? "0" : value;
-    amount.style.color = value === "" ? "rgba(27,27,31,.28)" : "#1B1B1F";
+    amount.style.color = value === "" ? "var(--line-dash)" : "var(--ink)";
   };
   el.show("");
   return el;
@@ -587,7 +588,7 @@ export function keypad({ decimals = true, maxLength = 7, style = "", onChange })
       const b = document.createElement("button");
       b.type = "button";
       b.setAttribute("aria-label", k === "del" ? "Borrar" : k === "," ? "Coma decimal" : k);
-      b.style.cssText = "min-height:0;border:1.5px solid rgba(27,27,31,.22);border-radius:16px;background:#fff;color:#1B1B1F;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer";
+      b.style.cssText = "min-height:0;border:1.5px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer";
       b.setAttribute("data-press", "");
       if (k === "del") b.innerHTML = ICON.keyDelete;
       else b.textContent = k;
@@ -742,7 +743,7 @@ export function makeReorderable(grid, { columns = 2, hold = 350, onOrder }) {
 // ── Presupuesto: piezas compartidas con la bienvenida ─────────────────────────────────────────────
 
 // Botón redondo de ± (mismas medidas que el resto de botones redondos de Presupuesto).
-export const ROUND = "flex:none;border-radius:50%;border:1.5px solid rgba(27,27,31,.22);background:#F1EDF9;color:#1B1B1F;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0";
+export const ROUND = "flex:none;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0";
 
 // Hoja con el teclado de Nuevo gasto (sin decimales) para escribir un importe en euros al mes.
 // Empieza vacía: lo que se escriba sustituye al importe; si no se escribe nada, no cambia.
@@ -807,7 +808,7 @@ export function budgetRow(c, { get, set, spent = null, onChange }) {
         <span data-spent style="display:block;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
       </span>
       <button type="button" data-down class="round-btn" style="${ROUND};width:38px;height:38px">${iconSize(ICON.minus, 18)}</button>
-      <span data-amount data-press role="button" tabindex="0" style="flex:none;width:58px;text-align:center;font-size:18px;font-weight:800;cursor:pointer"></span>
+      <span data-amount data-press class="hit" role="button" tabindex="0" style="flex:none;width:58px;text-align:center;font-size:18px;font-weight:800;cursor:pointer"></span>
       <button type="button" data-up class="round-btn" style="${ROUND};width:38px;height:38px">${iconSize(ICON.plus, 18)}</button>
     </div>
   `);
@@ -823,8 +824,8 @@ export function budgetRow(c, { get, set, spent = null, onChange }) {
     const b = get();
     if (spent !== null) {
       const over = spent > b;
-      spentEl.textContent = `gastado ${eurosInt(spent)} €` + (over ? " · te pasas" : "");
-      spentEl.style.color = over ? "#B3261E" : "#5A5470";
+      spentEl.textContent = over ? `te pasas ${eurosInt(-leftShown(b, spent))} €` : `gastado ${eurosInt(spent)} €`;
+      spentEl.style.color = over ? "var(--danger)" : "var(--muted)";
       spentEl.style.fontWeight = over ? "700" : "500";
     }
     r.querySelector("[data-amount]").textContent = eurosInt(b) + " €";
@@ -849,15 +850,15 @@ export function guidedTour(steps, onDone) {
   let i = 0;
   const bg = html(`
     <div style="position:absolute;inset:0;z-index:40;touch-action:none">
-      <div data-ring style="position:absolute;box-sizing:border-box;border-radius:22px;border:2px solid #fff;box-shadow:0 0 0 100vmax rgba(27,27,31,.58);transition:left .35s cubic-bezier(.3,1.1,.5,1),top .35s cubic-bezier(.3,1.1,.5,1),width .35s,height .35s"></div>
+      <div data-ring style="position:absolute;box-sizing:border-box;border-radius:22px;border:2px solid #FFFFFF;box-shadow:0 0 0 100vmax rgba(27,27,31,.58);transition:left .35s cubic-bezier(.3,1.1,.5,1),top .35s cubic-bezier(.3,1.1,.5,1),width .35s,height .35s"></div>
       <div data-bubble class="card-box" style="position:absolute;left:20px;right:20px;padding:14px 16px;transition:top .35s cubic-bezier(.3,1.1,.5,1)">
         <div data-title style="font-size:19px;font-weight:800;letter-spacing:-.3px"></div>
-        <div data-text style="margin-top:4px;font-size:14px;font-weight:500;line-height:1.35;color:#5A5470"></div>
+        <div data-text style="margin-top:4px;font-size:14px;font-weight:500;line-height:1.35;color:var(--muted)"></div>
         <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px">
           <span data-dots style="display:flex;gap:6px"></span>
           <span style="display:flex;align-items:center;gap:12px">
             <button type="button" data-skip class="link-u" style="font-size:14px">Saltar</button>
-            <button type="button" data-next data-press style="height:40px;padding:0 18px;border:1.5px solid rgba(27,27,31,.22);border-radius:99px;background:#CDF56B;font-size:15px;font-weight:800;color:#1B1B1F;cursor:pointer"></button>
+            <button type="button" data-next data-press class="papel" style="height:40px;padding:0 18px;border:1.5px solid var(--line);border-radius:99px;background:#CDF56B;font-size:15px;font-weight:800;color:var(--ink);cursor:pointer"></button>
           </span>
         </div>
       </div>
@@ -884,7 +885,7 @@ export function guidedTour(steps, onDone) {
     q("[data-dots]").replaceChildren(
       ...steps.map((_, k) => {
         const d = document.createElement("span");
-        d.style.cssText = `width:8px;height:8px;border-radius:50%;background:${k === i ? "#1B1B1F" : "rgba(27,27,31,.2)"}`;
+        d.style.cssText = `width:8px;height:8px;border-radius:50%;background:${k === i ? "var(--ink)" : "var(--track)"}`;
         return d;
       })
     );

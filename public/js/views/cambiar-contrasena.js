@@ -18,7 +18,7 @@ export function renderCambiarContrasena() {
 
       <div style="flex:none;margin-top:8px">
         <h1 style="margin:0;font-size:34px;font-weight:800;letter-spacing:-1.2px;line-height:1.04">Cambia tu contraseña</h1>
-        <div data-intro style="margin-top:8px;font-size:16px;font-weight:500;line-height:1.35;color:#5A5470"></div>
+        <div data-intro style="margin-top:8px;font-size:16px;font-weight:500;line-height:1.35;color:var(--muted)"></div>
       </div>
 
       <form novalidate style="flex:1;min-height:0;margin-top:18px;display:flex;flex-direction:column;gap:12px">
@@ -36,10 +36,10 @@ export function renderCambiarContrasena() {
           <div data-segs style="display:flex;gap:4px;margin-top:10px">
             <span></span><span></span><span></span><span></span>
           </div>
-          <div data-strength style="margin-top:6px;font-size:13px;font-weight:600;color:#5A5470;min-height:16px"></div>
+          <div data-strength style="margin-top:6px;font-size:13px;font-weight:600;color:var(--muted);min-height:16px"></div>
         </div>
         <div class="error" role="alert"></div>
-        <div data-ok style="font-size:15px;font-weight:700;color:#1B1B1F"></div>
+        <div data-ok style="font-size:15px;font-weight:700;color:var(--ink)"></div>
         <button type="submit" class="btn btn-lima" style="margin-top:auto" disabled>Guardar contraseña</button>
       </form>
     </div>
@@ -55,13 +55,13 @@ export function renderCambiarContrasena() {
   const segs = [...el.querySelectorAll("[data-segs] span")];
   const strength = el.querySelector("[data-strength]");
   passwordToggle(el);
-  segs.forEach((s) => (s.style.cssText = "flex:1;height:8px;border-radius:4px;transition:background .25s;background:rgba(27,27,31,.14)"));
+  segs.forEach((s) => (s.style.cssText = "flex:1;height:8px;border-radius:4px;transition:background .25s;background:var(--track)"));
 
   form.addEventListener("input", () => {
     error.textContent = "";
     const pw = form.next.value;
     const sc = score(pw);
-    segs.forEach((s, i) => (s.style.background = i < sc ? STRENGTH_COLORS[Math.max(0, sc - 1)] : "rgba(27,27,31,.14)"));
+    segs.forEach((s, i) => (s.style.background = i < sc ? STRENGTH_COLORS[Math.max(0, sc - 1)] : "var(--track)"));
     strength.textContent = pw.length === 0 ? "" : STRENGTH_LABELS[sc];
     submit.disabled = pw.length < 8 || (!faceId && !form.current.value);
   });

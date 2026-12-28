@@ -1,4 +1,4 @@
-// Dipper: arranque, rutas y bloqueo de zoom.
+// Dipper: arranque y rutas.
 import { api, forgetData } from "./api.js";
 import { go } from "./nav.js";
 import { startNav } from "./nav.js";
@@ -74,18 +74,16 @@ const ROUTES = {
   "/tarjetas": { view: renderTarjetas, auth: true },
 };
 
-function blockZoom() {
-  const stop = (e) => e.preventDefault();
-  for (const ev of ["gesturestart", "gesturechange", "gestureend"]) {
-    document.addEventListener(ev, stop, { passive: false });
-  }
-  document.addEventListener("touchmove", (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+async function boot() {
   // Necesario para que :active funcione en iOS (efecto al pulsar).
   document.addEventListener("touchstart", () => {}, { passive: true });
-}
-
-async function boot() {
-  blockZoom();
+  // Filas y cifras que hacen de botón: también con teclado (Intro o espacio).
+  document.addEventListener("keydown", (e) => {
+    const b = e.target;
+    if ((e.key !== "Enter" && e.key !== " ") || b.tagName === "BUTTON" || b.getAttribute?.("role") !== "button" || e.defaultPrevented) return;
+    e.preventDefault();
+    b.click();
+  });
   let remembered = null;
   try {
     remembered = JSON.parse(localStorage.getItem(USER_KEY) || "null");

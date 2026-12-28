@@ -12,7 +12,7 @@ export function renderHistorial() {
         <span style="width:44px"></span>
       </div>
       <div style="padding:8px 0 max(16px, env(safe-area-inset-bottom))">
-        <div style="margin:0 4px;font-size:13px;font-weight:600;color:#5A5470">Todos los pagos, por orden de llegada</div>
+        <div style="margin:0 4px;font-size:13px;font-weight:600;color:var(--muted)">Todos los pagos, por orden de llegada</div>
         <div data-list></div>
         <button type="button" data-more class="btn btn-white" style="margin-top:14px" hidden>Ver más antiguos</button>
         <div class="error" role="alert"></div>

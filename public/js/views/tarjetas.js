@@ -14,7 +14,7 @@ export function renderTarjetas() {
     .then(({ cards }) => {
       rows.push(...cards.map((c) => {
         const a = html(`
-          <a data-press style="height:96px;box-sizing:border-box;padding:14px;border:1.5px solid rgba(27,27,31,.22);border-radius:20px;display:flex;flex-direction:column;justify-content:space-between">
+          <a data-press style="height:96px;box-sizing:border-box;padding:14px;border:1.5px solid var(--line);border-radius:20px;display:flex;flex-direction:column;justify-content:space-between">
             <span data-name style="font-size:17px;font-weight:800;letter-spacing:-.2px"></span>
             <span data-last style="font-size:14px;font-weight:600;letter-spacing:1.5px"></span>
           </a>

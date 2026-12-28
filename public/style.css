@@ -1,22 +1,44 @@
 /* Dipper: estilos base portados del diseño (dipper-diseno.zip). Reglas de uso en DISENO.md */
-:root {
-  --bg: #F1EDF9;
+/* .papel: piezas de color pastel o blancas en los dos modos; dentro, la tinta y las líneas son siempre las claras */
+:root, .papel, .btn-lima:not(:disabled), .chip[style*="background"]:not([style*="transparent"]), .ic-circle[style*="background"] {
   --ink: #1B1B1F;
-  --muted: #5A5470;
+  --on-ink: #FFFFFF;
+  --muted: #4F4966;
   --line: rgba(27, 27, 31, .22);
   --line-soft: rgba(27, 27, 31, .1);
   --line-dash: rgba(27, 27, 31, .4);
   --surface: #FFFFFF;
   --surface-2: #FAF8FD;
-  --faint: #8A83A3;
-  --lima: #CDF56B;
+  --faint: #6B6485;
+  --track: rgba(27, 27, 31, .14);
   --danger: #B3261E;
+}
+:root { color-scheme: light dark; --bg: #F1EDF9; --tile: #FFFFFF; --lima: #CDF56B; --danger-fill: #B3261E; }
+.papel, .btn-lima:not(:disabled), .chip[style*="background"]:not([style*="transparent"]), .ic-circle[style*="background"] { color: var(--ink); }
+
+/* Modo oscuro: sigue al del iPhone. Cambian el fondo, las superficies y la tinta; los pasteles se quedan igual */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17161C;
+    --ink: #F4F1FA;
+    --on-ink: #17161C;
+    --muted: #B9B3CB;
+    --line: rgba(244, 241, 250, .2);
+    --line-soft: rgba(244, 241, 250, .1);
+    --line-dash: rgba(244, 241, 250, .42);
+    --surface: #232229;
+    --surface-2: #1E1D24;
+    --faint: #9A94AF;
+    --track: rgba(244, 241, 250, .18);
+    --tile: #E4DFEF;
+    --danger: #FF9C94;
+  }
 }
 
 * { -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 
-/* Sensación de app: sin zoom, sin rebote de página, sin selección de texto ni menú al mantener pulsado */
+/* Sensación de app: sin rebote de página, sin selección de texto ni menú al mantener pulsado */
 html, body {
   margin: 0;
   height: 100%;
@@ -75,7 +97,7 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 .icon-btn { width: 44px; height: 44px; margin-left: -12px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--ink); }
 
 /* Campos */
-.field { display: flex; align-items: center; gap: 10px; height: 54px; box-sizing: border-box; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 16px; background: #fff; color: var(--muted); }
+.field { display: flex; align-items: center; gap: 10px; height: 54px; box-sizing: border-box; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--muted); }
 .field.has-btn { padding: 0 8px 0 16px; }
 .field input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 17px; font-weight: 600; color: var(--ink); }
 .field input:focus { outline: none; }
@@ -86,17 +108,17 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 /* Todos los botones anchos miden y pesan lo mismo; solo cambia el color */
 .btn { flex: none; height: 56px; box-sizing: border-box; border-radius: 28px; border: 1.5px solid var(--line); font-size: 18px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: pointer; width: 100%; color: var(--ink); }
 .btn-lima { background: var(--lima); }
-.btn-dark { background: var(--ink); border-color: var(--ink); color: #fff; }
-.btn-white { background: #fff; }
-.btn:disabled { background: rgba(27, 27, 31, .08); color: rgba(27, 27, 31, .4); cursor: default; }
+.btn-dark { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.btn-white { background: var(--surface); }
+.btn:disabled { background: var(--line-soft); color: var(--faint); cursor: default; }
 
 /* Botón redondo de la cabecera para borrar; en rojo cuando pide confirmación */
-.round-btn { width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.round-btn { width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
 .round-btn.sm { width: 30px; height: 30px; flex: none; }
 .round-btn.sm svg { width: 14px; height: 14px; }
 /* Punteado: Ajustes y papelera. Al pedir confirmación la papelera se rellena de rojo y su punteado se aclara */
 .round-btn.dash { border-style: dashed; border-color: var(--line-dash); }
-.round-btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.round-btn.danger { background: var(--danger-fill); border-color: var(--danger-fill); color: #fff; }
 .round-btn.dash.danger { border-color: #E8928C; }
 .hint-danger { font-size: 14px; font-weight: 700; color: var(--danger); }
 .hint-danger:empty { display: none; }
@@ -107,7 +129,7 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 .btn.busy { opacity: .6; pointer-events: none; }
 
 .divider { margin: 12px 0; display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 700; }
-.divider span { flex: 1; height: 1px; background: rgba(27, 27, 31, .15); }
+.divider span { flex: 1; height: 1px; background: var(--line); }
 
 .error { font-size: 14px; font-weight: 700; color: var(--danger); min-height: 0; }
 .error:empty { display: none; }
@@ -130,7 +152,7 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 /* Hoja que sube desde abajo (pregunta de Face ID) */
 .sheet-bg { position: absolute; inset: 0; z-index: 20; background: rgba(27, 27, 31, .35); display: flex; align-items: flex-end; animation: fadein .3s ease both; }
 /* Hoja flotante: misma separación a los lados y abajo, esquinas concéntricas con las de la pantalla del iPhone */
-.sheet { width: 100%; box-sizing: border-box; margin: 0 8px 8px; padding: 26px 22px max(22px, calc(env(safe-area-inset-bottom) + 4px)); border-radius: 30px 30px 48px 48px; background: #fff; border: 1.5px solid var(--line); animation: sheetup .5s cubic-bezier(.32, .72, 0, 1) both; }
+.sheet { flex: 1; min-width: 0; box-sizing: border-box; margin: 0 8px 8px; padding: 26px 22px max(22px, calc(env(safe-area-inset-bottom) + 4px)); border-radius: 30px 30px 48px 48px; background: var(--surface); border: 1.5px solid var(--line); animation: sheetup .5s cubic-bezier(.32, .72, 0, 1) both; }
 @keyframes fadein { from { opacity: 0; } }
 @keyframes sheetup { from { transform: translateY(110%); } }
 
@@ -156,25 +178,30 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 @keyframes stick { from { transform: scale(.9) translateY(-10px); opacity: .3; } }
 
 /* Chips y tarjetas comunes */
-.chip { flex: none; height: 38px; box-sizing: border-box; padding: 0 14px; border-radius: 99px; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; background: #fff; border: 1.5px solid var(--line); transition: background .2s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
-.chip.sug { border: 1.5px dashed rgba(27, 27, 31, .4); }
+.chip { flex: none; height: 38px; box-sizing: border-box; padding: 0 14px; border-radius: 99px; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; background: var(--surface); border: 1.5px solid var(--line); transition: background .2s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+.chip.sug { border: 1.5px dashed var(--line-dash); }
 .chip.on { border: 1.5px solid var(--ink); transform: translateY(-2px); }
 /* Fichas de categoría: rejilla de dos columnas iguales, sin huecos sueltos */
 .chips-fill { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .chips-fill > .chip { min-width: 0; padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.card-box { box-sizing: border-box; border: 1.5px solid var(--line); border-radius: 24px; background: #fff; }
+.card-box { box-sizing: border-box; border: 1.5px solid var(--line); border-radius: 24px; background: var(--surface); }
+
+/* Lo que se ve pequeño se toca grande: 8 px más de zona por cada lado, sin cambiar el dibujo */
+.round-btn.sm, .link-u, .hit { position: relative; }
+.round-btn.sm::after, .link-u::after, .hit::after { content: ""; position: absolute; inset: -8px; }
+.hit::after { inset: -11px 0; }
 
 /* Elegir icono o color: círculo de 44; el elegido, con anillo */
-.pick { flex: none; width: 44px; height: 44px; box-sizing: border-box; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: box-shadow .2s; }
-.pick[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); }
+.pick { flex: none; width: 44px; height: 44px; box-sizing: border-box; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: box-shadow .2s; }
+.pick[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
 
 /* Textos y piezas que se repiten en varias pantallas (ver docs/componentes.md) */
 .title { font-size: 20px; font-weight: 800; letter-spacing: -.3px; }
 .label { display: block; font-size: 13px; font-weight: 700; color: var(--muted); }
-.pill { font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 99px; background: #fff; border: 1.5px solid var(--line); }
+.pill { font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 99px; background: var(--surface); border: 1.5px solid var(--line); }
 .ic-circle { flex: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .tile-ic { outline: 1.5px dashed #fff; outline-offset: 2px; }
-.input { width: 100%; height: 48px; box-sizing: border-box; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 16px; background: #fff; font-size: 17px; font-weight: 600; color: var(--ink); }
+.input { width: 100%; height: 48px; box-sizing: border-box; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--surface); font-size: 17px; font-weight: 600; color: var(--ink); }
 
 /* Solo vertical: en horizontal, en pantallas de móvil, un aviso tapa la app (iOS no deja bloquear la orientación) */
 #rotate { display: none; }
@@ -184,3 +211,11 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Nuevo gasto en móviles bajos (iPhone SE): comercio y concepto en una fila y menos rótulos, para que las teclas sigan siendo cómodas */
+.campos { flex: none; display: flex; flex-direction: column; gap: 8px; }
+@media (max-height: 720px) {
+  .campos { flex-direction: row; }
+  .campos .field { flex: 1 !important; padding: 0 12px; gap: 8px; }
+  .solo-alto { display: none; }
+}

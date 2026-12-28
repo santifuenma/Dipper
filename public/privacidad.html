@@ -3,15 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#F1EDF9">
+  <meta name="theme-color" content="#F1EDF9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#17161C" media="(prefers-color-scheme: dark)">
   <title>Privacidad · Dipper</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap">
   <style>
-    body{margin:0;background:#F1EDF9;color:#1B1B1F;font:16px/1.5 -apple-system,system-ui,sans-serif}
-    main{max-width:640px;margin:0 auto;padding:32px 20px 64px}
-    h1{font-size:34px;letter-spacing:-.8px;margin:0 0 4px}
-    h2{font-size:20px;margin:28px 0 6px}
-    p,li{color:#3b3650}
-    .note{background:#fff;border:1.5px dashed rgba(27,27,31,.4);border-radius:16px;padding:12px 14px;color:#5A5470;font-size:14px}
+    :root{color-scheme:light dark;--bg:#F1EDF9;--ink:#1B1B1F;--muted:#4F4966;--surface:#FFFFFF;--line-dash:rgba(27,27,31,.4)}
+    @media (prefers-color-scheme:dark){:root{--bg:#17161C;--ink:#F4F1FA;--muted:#B9B3CB;--surface:#232229;--line-dash:rgba(244,241,250,.42)}}
+    body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+    main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 32px) 20px 64px}
+    h1{font-size:28px;font-weight:800;letter-spacing:-.6px;margin:0 0 4px}
+    h2{font-size:20px;font-weight:800;margin:28px 0 6px}
+    p,li{color:var(--muted)}
+    b{color:var(--ink)}
+    ul{padding-left:20px}
+    li+li{margin-top:6px}
+    a{color:var(--ink);font-weight:700}
+    .note{background:var(--surface);border:1.5px dashed var(--line-dash);border-radius:16px;padding:12px 14px;font-size:14px}
   </style>
 </head>
 <body>

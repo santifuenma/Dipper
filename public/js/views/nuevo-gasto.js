@@ -9,6 +9,7 @@ import { bigAmount, cardChips, keypad, newCategoryChip } from "../components.js"
 // Con ?fijo=ID edita un gasto fijo: el mismo formulario, con el día del mes en lugar de la fecha.
 export function renderNuevoGasto(params) {
   const fixedId = Number(params.get("fijo")) || null;
+  const low = matchMedia("(max-height: 720px)").matches; // los dos campos van en una fila (.campos)
   const st = { refund: false, repeat: params.get("repetir") === "1", picked: false, merchants: [], amount: "", cat: null, card: null, date: "hoy", other: null, cats: [], cards: [], saving: false };
 
   const el = html(`
@@ -22,18 +23,20 @@ export function renderNuevoGasto(params) {
 
       <div data-amount-box></div>
 
-      <div style="flex:none;position:relative;z-index:3">
+      <div class="campos">
+      <div style="flex:1;min-width:0;position:relative;z-index:3">
         <label class="field" style="height:44px">
           <span style="display:flex;color:var(--muted)">${ICON.store}</span>
-          <input name="merchant" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Comercio o nota" placeholder="¿Dónde? Mercadona…">
+          <input name="merchant" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Comercio o nota" placeholder="${low ? "¿Dónde?" : "¿Dónde? Mercadona…"}">
         </label>
         <div data-matches class="card-box" style="position:absolute;top:50px;left:0;right:0;border-radius:16px;overflow:hidden;box-shadow:0 14px 30px rgba(27,27,31,.18)" hidden></div>
       </div>
 
-      <label class="field" style="flex:none;height:44px">
+      <label class="field" style="flex:1 0 auto;min-width:0;height:44px">
         <span style="display:flex;color:var(--muted)">${ICON.edit}</span>
-        <input name="concept" type="text" maxlength="80" autocomplete="off" aria-label="Concepto" placeholder="Concepto (opcional)">
+        <input name="concept" type="text" maxlength="80" autocomplete="off" aria-label="Concepto" placeholder="${low ? "Concepto" : "Concepto (opcional)"}">
       </label>
+      </div>
 
       <div style="flex:none">
         <div data-cat-label class="label" style="margin-bottom:6px">Categoría</div>
@@ -41,12 +44,12 @@ export function renderNuevoGasto(params) {
       </div>
 
       <div style="flex:none">
-        <div class="label" style="margin-bottom:6px">Tarjeta</div>
+        <div class="label solo-alto" style="margin-bottom:6px">Tarjeta</div>
         <div data-cards class="noscroll" style="display:flex;gap:8px;overflow-x:auto;margin:-4px -20px 0;padding:8px 20px"></div>
       </div>
 
       <div style="flex:none">
-        <div class="label" style="margin-bottom:6px">${fixedId ? "Día del mes" : "Fecha"}</div>
+        <div class="label solo-alto" style="margin-bottom:6px">${fixedId ? "Día del mes" : "Fecha"}</div>
         <div data-dates style="display:flex;gap:8px"></div>
       </div>
 
@@ -130,7 +133,7 @@ export function renderNuevoGasto(params) {
     matches.replaceChildren(
       ...list.map((m, i) => {
         const cat = st.cats.find((c) => c.id === m.categoryId);
-        const b = html(`<button type="button" style="width:100%;height:46px;padding:0 14px;border:0;background:transparent;color:var(--ink);display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;text-align:left;cursor:pointer"><span data-dot aria-hidden="true" style="flex:none;width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:1px solid rgba(27,27,31,.3)"></span><span data-n style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></button>`);
+        const b = html(`<button type="button" style="width:100%;height:46px;padding:0 14px;border:0;background:transparent;color:var(--ink);display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;text-align:left;cursor:pointer"><span data-dot aria-hidden="true" style="flex:none;width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:1px solid var(--line)"></span><span data-n style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></button>`);
         if (i) b.style.borderTop = "1.5px solid var(--line-soft)";
         if (cat) b.querySelector("[data-dot]").style.background = cat.color;
         b.querySelector("[data-n]").textContent = m.name;
@@ -166,10 +169,11 @@ export function renderNuevoGasto(params) {
     q("[data-cats]").replaceChildren(
       ...st.cats.map((c) => {
         const on = st.cat === c.id;
-        const b = html(`<button type="button" style="flex:none;height:44px;box-sizing:border-box;padding:0 14px 0 12px;border-radius:99px;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:#1B1B1F;cursor:pointer;white-space:nowrap;transition:background .2s,transform .3s cubic-bezier(.3,1.6,.5,1)"></button>`);
+        const b = html(`<button type="button" style="flex:none;height:44px;box-sizing:border-box;padding:0 14px 0 12px;border-radius:99px;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap;transition:background .2s,transform .3s cubic-bezier(.3,1.6,.5,1)"></button>`);
         b.setAttribute("aria-pressed", on ? "true" : "false");
-        b.style.background = on ? c.color : "#fff";
-        b.style.border = on ? "1.5px solid #1B1B1F" : "1.5px solid rgba(27,27,31,.22)";
+        b.classList.toggle("papel", on);
+        b.style.background = on ? c.color : "var(--surface)";
+        b.style.border = on ? "1.5px solid var(--ink)" : "1.5px solid var(--line)";
         b.style.transform = on ? "translateY(-2px)" : "none";
         b.innerHTML = categoryIcon(c.icon, 20);
         b.append(c.name);
@@ -191,7 +195,7 @@ export function renderNuevoGasto(params) {
       ...cardChips(st.cards, st.card, (id) => {
         st.card = id;
         drawCards();
-      })
+      }, st.firstCard)
     );
   }
 
@@ -233,9 +237,9 @@ export function renderNuevoGasto(params) {
   function updateDates() {
     for (const [id, b] of Object.entries(datePills)) {
       const on = st.date === id;
-      b.style.background = on ? "#1B1B1F" : "#fff";
-      b.style.color = on ? "#fff" : "#1B1B1F";
-      b.style.border = on ? "1.5px solid #1B1B1F" : "1.5px solid rgba(27,27,31,.22)";
+      b.style.background = on ? "var(--ink)" : "var(--surface)";
+      b.style.color = on ? "var(--on-ink)" : "var(--ink)";
+      b.style.border = on ? "1.5px solid var(--ink)" : "1.5px solid var(--line)";
       if (b.tagName === "BUTTON") b.setAttribute("aria-pressed", on ? "true" : "false");
     }
     datePills.otra.querySelector("[data-otra-txt]").textContent = st.date === "otra" && st.other ? (fixedId ? `Día ${dayOf()}` : dayLabel(st.other)) : "Otra fecha";
@@ -257,16 +261,16 @@ export function renderNuevoGasto(params) {
     const cat = st.cats.find((c) => c.id === st.cat);
     const card = st.cards.find((k) => k.id === st.card);
     const done = html(`
-      <div style="position:absolute;inset:0;z-index:10;background:#F1EDF9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:32px;text-align:center">
+      <div style="position:absolute;inset:0;z-index:10;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:32px;text-align:center">
         <div style="position:relative;width:200px;height:200px;margin-bottom:12px">
-          <div class="plop" style="position:absolute;inset:0;box-sizing:border-box;border-radius:56px;border:1.5px solid rgba(27,27,31,.22);background:#fff;overflow:hidden">
+          <div class="plop papel" style="position:absolute;inset:0;box-sizing:border-box;border-radius:56px;border:1.5px solid var(--line);background:var(--surface);overflow:hidden">
             <div data-fill style="position:absolute;left:0;right:0;bottom:0;height:62%"></div>
           </div>
-          <span class="plop" style="position:absolute;left:68px;top:68px;display:flex;color:var(--ink)">${iconSize(ICON.check, 64)}</span>
+          <span class="plop papel" style="position:absolute;left:68px;top:68px;display:flex">${iconSize(ICON.check, 64)}</span>
         </div>
         <div data-title style="font-size:30px;font-weight:800;letter-spacing:-.8px"></div>
-        <div data-sub style="font-size:16px;font-weight:600;color:#5A5470"></div>
-        <span data-left class="pill pop" style="visibility:hidden">·</span>
+        <div data-sub style="font-size:16px;font-weight:600;color:var(--muted)"></div>
+        <span data-left class="pill pop papel" style="visibility:hidden">·</span>
         <button type="button" data-again class="btn btn-lima" style="margin-top:18px">Añadir otro</button>
         <button type="button" data-home class="btn btn-white">Volver al inicio</button>
       </div>
@@ -364,9 +368,11 @@ export function renderNuevoGasto(params) {
         q("[name=concept]").value = f.concept || "";
         refundChip.paint();
         keys.setValue((Math.abs(f.amountCents) / 100).toFixed(2).replace(/\.?0+$/, "").replace(".", ","));
+        st.firstCard = f.cardId;
         drawCats();
         drawCards();
         updateDates();
+        q("[data-cats]").querySelector("[aria-pressed=true]")?.scrollIntoView({ inline: "center", block: "nearest" });
       })
       .catch((err) => (q(".error").textContent = err.message));
     return el;
@@ -377,7 +383,7 @@ export function renderNuevoGasto(params) {
       st.cats = data.categories;
       st.cards = data.cards;
       st.merchants = data.merchants;
-      st.card = data.cardId; // la del último gasto a mano
+      st.firstCard = st.card = data.cardId; // la del último gasto a mano
       drawCats();
       drawCards();
     })

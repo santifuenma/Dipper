@@ -45,14 +45,14 @@ export function renderMovimientos(params) {
   function chips(data) {
     const opts = [{ id: "", label: "Todo" }];
     for (const k of data.cards) if (k.spentCents) opts.push({ id: "tarjeta=" + k.id, label: k.name, cents: k.spentCents, color: k.color });
-    if (data.noCardCents) opts.push({ id: "tarjeta=0", label: "Sin tarjeta", cents: data.noCardCents, color: "#fff" });
+    if (data.noCardCents) opts.push({ id: "tarjeta=0", label: "Sin tarjeta", cents: data.noCardCents, color: "var(--surface)" });
     if (data.pendingCents) opts.push({ id: "categoria=0", label: "Por revisar", cents: data.pendingCents, dash: true });
     // Con un solo grupo no hay nada que elegir (salvo que ya se esté filtrando).
     q("[data-chips]").hidden = oneCategory || (opts.length < 3 && !filter);
     q("[data-chips]").replaceChildren(
       ...opts.map((o) => {
         const on = o.id === filter;
-        const b = html(`<button type="button" class="chip" style="display:flex;align-items:center;gap:7px"><span data-dot aria-hidden="true" style="flex:none;width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:1px solid rgba(27,27,31,.3)"></span><span data-t></span></button>`);
+        const b = html(`<button type="button" class="chip" style="display:flex;align-items:center;gap:7px"><span data-dot aria-hidden="true" style="flex:none;width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:1px solid var(--line)"></span><span data-t></span></button>`);
         const dot = b.querySelector("[data-dot]");
         if (!o.color) dot.remove();
         else dot.style.background = o.color;

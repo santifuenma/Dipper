@@ -17,7 +17,7 @@ export function renderCategoriaForm(params) {
       </div>
 
       <div style="flex:1;min-height:0;padding:8px 0 4px;display:flex;flex-direction:column">
-        <div style="flex:none;position:relative;overflow:hidden;width:100%;height:min(164px,16dvh);box-sizing:border-box;border:1.5px solid rgba(27,27,31,.22);border-radius:28px;background:#fff">
+        <div class="papel" style="flex:none;position:relative;overflow:hidden;width:100%;height:min(164px,16dvh);box-sizing:border-box;border:1.5px solid var(--line);border-radius:28px;background:var(--tile)">
           <div data-fill class="fill" style="height:62%"></div>
           <div style="position:relative;z-index:2;height:100%;box-sizing:border-box;padding:14px 18px;display:flex;flex-direction:column;justify-content:space-between">
             <span data-picon></span>
@@ -61,7 +61,7 @@ export function renderCategoriaForm(params) {
   const delHint = el.querySelector("[data-delete-hint]");
   const error = el.querySelector(".error");
 
-  const ring = (on) => (on ? "0 0 0 3px #F1EDF9,0 0 0 5px #1B1B1F" : "none");
+  const ring = (on) => (on ? "0 0 0 3px var(--bg),0 0 0 5px var(--ink)" : "none");
 
   // De serie se ven los 6 iconos y los 6 colores de siempre; el resto está tras un botón. Si el elegido es de los extras, se ve igualmente.
   const BASE_ICONS = CATEGORY_ICONS.slice(0, 6);
@@ -76,7 +76,7 @@ export function renderCategoriaForm(params) {
     b.type = "button";
     b.setAttribute("aria-expanded", open ? "true" : "false");
     b.textContent = open ? "Menos" : kind === "icons" ? "Más iconos" : "Más colores";
-    b.style.cssText = "height:44px;padding:0 16px;border-radius:99px;border:1.5px dashed rgba(27,27,31,.4);background:transparent;color:#1B1B1F;font:700 14px/1 inherit;font-family:inherit;cursor:pointer";
+    b.style.cssText = "height:44px;padding:0 16px;border-radius:99px;border:1.5px dashed var(--line-dash);background:transparent;color:var(--ink);font:700 14px/1 inherit;font-family:inherit;cursor:pointer";
     b.addEventListener("click", () => {
       if (kind === "icons") st.moreIcons = !st.moreIcons;
       else st.moreColors = !st.moreColors;
@@ -98,7 +98,7 @@ export function renderCategoriaForm(params) {
       const on = c === st.color;
       b.setAttribute("aria-pressed", on ? "true" : "false");
       b.setAttribute("aria-label", "Color " + c);
-      b.style.cssText = `aspect-ratio:1;padding:0;border-radius:50%;border:1.5px solid rgba(27,27,31,.22);cursor:pointer;background:${c};transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;transform:${on ? "scale(1.15)" : "none"};box-shadow:${on ? "0 0 0 2px #F1EDF9,0 0 0 4px #1B1B1F" : "none"}`;
+      b.style.cssText = `aspect-ratio:1;padding:0;border-radius:50%;border:1.5px solid var(--line);cursor:pointer;background:${c};transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;transform:${on ? "scale(1.15)" : "none"};box-shadow:${on ? "0 0 0 2px var(--bg),0 0 0 4px var(--ink)" : "none"}`;
       if (st.anim === "colors") {
         b.classList.add("pop");
         b.style.animationDelay = i * 12 + "ms";
@@ -125,7 +125,8 @@ export function renderCategoriaForm(params) {
         const on = ic === st.icon;
         b.setAttribute("aria-pressed", on ? "true" : "false");
         b.setAttribute("aria-label", "Icono " + ic);
-        b.style.cssText = `width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(27,27,31,.22);color:#1B1B1F;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;background:${on ? st.color : "#fff"};transform:${on ? "scale(1.1)" : "none"};box-shadow:${ring(on)}`;
+        b.style.cssText = `width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;background:${on ? st.color : "var(--surface)"};transform:${on ? "scale(1.1)" : "none"};box-shadow:${ring(on)}`;
+        b.classList.toggle("papel", on);
         b.innerHTML = categoryIcon(ic, 20);
         if (st.anim === "icons" && !BASE_ICONS.includes(ic)) {
           b.classList.add("pop");
@@ -147,7 +148,7 @@ export function renderCategoriaForm(params) {
         const on = c === st.color;
         b.setAttribute("aria-pressed", on ? "true" : "false");
         b.setAttribute("aria-label", "Color " + c);
-        b.style.cssText = `width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(27,27,31,.22);cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;background:${c};transform:${on ? "scale(1.1)" : "none"};box-shadow:${ring(on)}`;
+        b.style.cssText = `width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;background:${c};transform:${on ? "scale(1.1)" : "none"};box-shadow:${ring(on)}`;
         b.addEventListener("click", () => {
           st.color = c;
           draw();

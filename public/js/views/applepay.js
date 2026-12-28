@@ -58,18 +58,18 @@ export function applePayGuide({ onChange = () => {}, onError = () => {} } = {}) 
   const el = html(`
     <div class="card-box" style="border-radius:28px;padding:16px 18px;display:flex;flex-direction:column;gap:10px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-        <span data-part style="font-size:13px;font-weight:800;padding:5px 12px;border-radius:99px;border:1.5px solid rgba(27,27,31,.22);white-space:nowrap"></span>
+        <span data-part class="papel" style="font-size:13px;font-weight:800;padding:5px 12px;border-radius:99px;border:1.5px solid var(--line);white-space:nowrap"></span>
         <span data-dots role="img" style="display:flex;gap:5px"></span>
       </div>
       <div data-title style="font-size:24px;font-weight:800;letter-spacing:-.6px;line-height:1.1"></div>
-      <div data-body style="font-size:15px;font-weight:500;line-height:1.4;color:#5A5470"></div>
+      <div data-body style="font-size:15px;font-weight:500;line-height:1.4;color:var(--muted)"></div>
       <div data-extra style="display:flex;align-items:center;gap:8px"></div>
     </div>
   `);
   const q = (s) => el.querySelector(s);
 
   const pillButton = (label, onClick) => {
-    const b = html(`<button type="button" data-press style="flex:none;height:38px;box-sizing:border-box;padding:0 16px;border:1.5px solid rgba(27,27,31,.22);border-radius:99px;background:#fff;font-size:14px;font-weight:800;color:#1B1B1F;cursor:pointer"></button>`);
+    const b = html(`<button type="button" data-press class="papel" style="flex:none;height:38px;box-sizing:border-box;padding:0 16px;border:1.5px solid var(--line);border-radius:99px;background:var(--surface);font-size:14px;font-weight:800;color:var(--ink);cursor:pointer"></button>`);
     b.textContent = label;
     b.addEventListener("click", () => onClick(b));
     return b;
@@ -87,12 +87,12 @@ export function applePayGuide({ onChange = () => {}, onError = () => {} } = {}) 
     button.style.background = "#CDF56B";
     setTimeout(() => {
       button.textContent = label;
-      button.style.background = "#fff";
+      button.style.background = "var(--surface)";
     }, 1600);
   }
 
   function box(text, mono) {
-    const b = html(`<span style="flex:1;min-width:0;box-sizing:border-box;padding:9px 12px;border:1.5px dashed rgba(27,27,31,.4);border-radius:16px;background:#F1EDF9;font-size:${mono ? 12.5 : 14}px;font-weight:700;letter-spacing:${mono ? 0 : 0.4}px;line-height:1.35;overflow-wrap:anywhere"></span>`);
+    const b = html(`<span style="flex:1;min-width:0;box-sizing:border-box;padding:9px 12px;border:1.5px dashed var(--line-dash);border-radius:16px;background:var(--bg);font-size:${mono ? 12.5 : 14}px;font-weight:700;letter-spacing:${mono ? 0 : 0.4}px;line-height:1.35;overflow-wrap:anywhere"></span>`);
     b.textContent = text;
     return b;
   }
@@ -106,7 +106,7 @@ export function applePayGuide({ onChange = () => {}, onError = () => {} } = {}) 
     q("[data-dots]").replaceChildren(
       ...STEPS.map((_, k) => {
         const d = document.createElement("span");
-        d.style.cssText = `width:7px;height:7px;border-radius:50%;background:${k === i ? "#1B1B1F" : k < i ? "rgba(27,27,31,.45)" : "rgba(27,27,31,.16)"}`;
+        d.style.cssText = `width:7px;height:7px;border-radius:50%;background:${k === i ? "var(--ink)" : k < i ? "var(--line-dash)" : "var(--track)"}`;
         return d;
       })
     );
