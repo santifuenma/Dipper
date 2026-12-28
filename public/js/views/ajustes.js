@@ -3,12 +3,13 @@ import { dots } from "../components.js";
 import { api } from "../api.js";
 import { go, session } from "../app.js";
 import { busy, html, ICON, passwordToggle } from "../dom.js";
-import { disablePush, enablePush, pushEnabledHere, pushSupported, testPush } from "../push.js";
+import { resetApplePayGuide } from "./applepay.js";
+import { appVersion, disablePush, enablePush, pushEnabledHere, pushSupported, testPush } from "../push.js";
 import { enableFaceId, faceIdEnabledHere, faceIdError, passkeySupported } from "../passkey.js";
 
 function row(icon, color, title, sub) {
   const r = html(`
-    <a data-press class="card-box" style="padding:10px 12px;display:flex;align-items:center;gap:12px">
+    <a data-press class="card-box" style="flex:none;padding:10px 12px;display:flex;align-items:center;gap:12px">
       <span class="ic-circle" style="background:${color}">${icon}</span>
       <span style="flex:1;min-width:0">
         <span data-title style="display:block;font-size:16px;font-weight:700"></span>
@@ -41,14 +42,22 @@ export function renderAjustes() {
             <span data-email style="display:block;font-size:14px;font-weight:500;color:#5A5470;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
           </span>
         </div>
-        <div data-rows style="display:flex;flex-direction:column;gap:8px"></div>
+        <div data-rows class="noscroll" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -20px;padding:0 20px 4px;display:flex;flex-direction:column;gap:8px"></div>
         <div class="error" role="alert"></div>
       </div>
 
       <button type="button" data-logout class="btn btn-white" style="flex:none;margin-top:10px;color:#B3261E">Salir</button>
+      <div data-version hidden style="flex:none;text-align:center;margin-top:4px;font-size:12px;font-weight:600;color:var(--faint)"></div>
       <button type="button" data-delete-account class="link-u" style="flex:none;align-self:center;margin-top:6px;font-size:14px;color:var(--danger)">Borrar cuenta</button>
     </div>
   `);
+
+  appVersion().then((v) => {
+    if (!v) return;
+    const d = el.querySelector("[data-version]");
+    d.textContent = "Versión " + v;
+    d.hidden = false;
+  });
 
   el.querySelector("[data-name]").textContent = session.user.name;
   el.querySelector("[data-email]").textContent = session.user.email;
@@ -64,6 +73,25 @@ export function renderAjustes() {
   const cardsRow = row(ICON.card, "#A9D8FF", "Tarjetas", "Añadir, editar y borrar");
   cardsRow.href = "#/tarjetas";
   rows.append(cardsRow, cats, pay, pass);
+
+  // Volver a ver la guía de bienvenida (vuelve al primer paso y a enseñar los globos del Inicio).
+  const guide = row(ICON.info, "#FFA8D2", "Guía de bienvenida", "Volver a ver cómo se usa Dipper");
+  guide.setAttribute("role", "button");
+  guide.addEventListener("click", async (e) => {
+    e.preventDefault();
+    busy(guide, true);
+    try {
+      resetApplePayGuide();
+      const ob = await api("/onboarding", { restart: true });
+      session.user = { ...session.user, onboarding: { step: ob.step, tour: ob.tour, reminder: ob.reminder } };
+      go("/bienvenida");
+    } catch (err) {
+      error.textContent = err.message;
+    } finally {
+      busy(guide, false);
+    }
+  });
+  rows.append(guide);
 
   if (passkeySupported()) {
     const face = row(ICON.faceId, "#98EBC6", "Face ID", "");
