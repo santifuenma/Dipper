@@ -38,8 +38,9 @@ async function relink(env, userId, card) {
     })
     .map((r) => r.id);
   if (!ids.length) return;
-  await env.DB.prepare(`UPDATE charges SET card_id = ? WHERE id IN (${ids.map(() => "?").join(",")})`)
-    .bind(card.id, ...ids)
+  // Los ids van en un solo parámetro: D1 admite como mucho 100 por consulta y puede haber más pagos.
+  await env.DB.prepare("UPDATE charges SET card_id = ? WHERE id IN (SELECT value FROM json_each(?))")
+    .bind(card.id, JSON.stringify(ids))
     .run();
 }
 

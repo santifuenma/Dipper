@@ -1,5 +1,5 @@
 // Pantalla "Tap en tarjeta" (Tarjeta.dc.html).
-import { swr } from "../api.js";
+import { onReturn, swr } from "../api.js";
 import { emptyNote, fitMovements, movementGroups, seeAllLink } from "../components.js";
 import { html, ICON, iconSize } from "../dom.js";
 import { eurosInt, monthLabel } from "../format.js";
@@ -22,7 +22,7 @@ export function renderVerTarjeta(params) {
   `);
   const body = el.querySelector("[data-body]");
 
-  swr(`/month?month=${view.month || ""}&tarjeta=${id}`, (data) => {
+  const load = () => swr(`/month?month=${view.month || ""}&tarjeta=${id}`, (data) => {
       const card = data.cards.find((c) => c.id === id);
       if (!card) {
         el.querySelector(".error").textContent = "Esa tarjeta ya no existe.";
@@ -111,5 +111,7 @@ export function renderVerTarjeta(params) {
     })
     .catch((err) => (el.querySelector(".error").textContent = err.message));
 
+  load();
+  onReturn(el, load);
   return el;
 }

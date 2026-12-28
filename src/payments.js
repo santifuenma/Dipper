@@ -3,24 +3,9 @@ import { categoriesStmt } from "./categories.js";
 import { merchantInfo } from "./merchants.js";
 import { notifyUser } from "./push.js";
 import { json, randomToken, readJson, sha256 } from "./util.js";
+import { foreignCurrency, parseAmount } from "../public/js/importe.js";
 
-// "12,50 €", "€12.50", "1.234,56", "1,234.56", "-3" -> número
-export function parseAmount(raw) {
-  if (typeof raw === "number") return raw;
-  // Atajos puede escribir el menos como "−" (U+2212) o con guion largo: se trata como un "-" normal.
-  let s = String(raw ?? "").replace(/[−–—]/g, "-").replace(/[^\d.,-]/g, "");
-  if (!s) return NaN;
-  const lastComma = s.lastIndexOf(",");
-  const lastDot = s.lastIndexOf(".");
-  if (lastComma > -1 && lastDot > -1) {
-    const dec = lastComma > lastDot ? "," : ".";
-    const thou = dec === "," ? "." : ",";
-    s = s.split(thou).join("").replace(dec, ".");
-  } else if (lastComma > -1) {
-    s = s.replace(",", ".");
-  }
-  return parseFloat(s);
-}
+export { parseAmount };
 
 // Un salto de línea o tabulador sin escapar dentro de un texto (p. ej. un comercio con dos líneas)
 // rompe el JSON entero y el pago se perdía en silencio: se escapan antes de leer.
@@ -202,6 +187,7 @@ async function ingestFor(request, env, user, via, ctx, origin) {
   const { results: cards } = await env.DB.prepare("SELECT id, wallet_name, last4 FROM cards WHERE user_id = ?").bind(user.id).all();
   let received = 0;
   let added = 0;
+  let unread = 0; // guardados en Por revisar sin importe
   let failed = 0;
   const fieldNames = new Set();
   const badAmounts = [];
@@ -221,16 +207,20 @@ async function ingestFor(request, env, user, via, ctx, origin) {
     for (const k of Object.keys(body)) fieldNames.add(k.slice(0, 30));
     const amountRaw = pick(body, "importe", "amount", "cantidad", "monto", "total", "precio", "price");
     const amount = parseAmount(amountRaw);
-    if (!Number.isFinite(amount) || amount === 0) {
+    const readable = Number.isFinite(amount) && amount !== 0;
+    const raw = String(pick(body, "comercio", "merchant", "tienda", "establecimiento", "store") ?? "").trim().slice(0, 120) || "Desconocido";
+    if (!readable) {
       // Queda en los registros qué llegó y por qué no valió (solo nombres de campo, sin datos del pago).
       console.log("ingest descartado", { via, campos: Object.keys(body), importe: typeof amountRaw === "string" ? amountRaw.slice(0, 30) : amountRaw });
       // Para el registro: cómo venía el importe que no se pudo leer (vacío, sin cifras…).
       if (badAmounts.length < 3) badAmounts.push(amountRaw === undefined ? "sin campo" : JSON.stringify(amountRaw).slice(0, 24));
-      continue;
-    }
-    received++;
+      // Un cargo de 0 € no es un gasto, y sin importe ni comercio no hay pago que guardar.
+      if (amount === 0 || raw === "Desconocido") continue;
+    } else received++;
+    // Importe ilegible o en otra moneda: el pago se guarda, pero espera en Por revisar a que se escriba en euros
+    // (el atajo ya ha vaciado su cola: si no se guardara aquí, se perdería).
+    const amountNote = !readable || foreignCurrency(amountRaw) ? String(amountRaw ?? "").trim().slice(0, 40) : null;
 
-    const raw = String(pick(body, "comercio", "merchant", "tienda", "establecimiento", "store") ?? "").trim().slice(0, 120) || "Desconocido";
     const walletCard = String(pick(body, "tarjeta", "card", "card or pass", "tarjeta o pase") ?? "").trim().slice(0, 80);
     const fecha = pick(body, "fecha", "date", "current date", "fecha actual");
     let date = new Date(fecha || Date.now());
@@ -249,20 +239,20 @@ async function ingestFor(request, env, user, via, ctx, origin) {
       .bind(user.id, m.key)
       .first();
     // Con dos tarjetas que se llaman igual, el pago no se coloca solo aunque el comercio esté recordado.
-    const autoCat = rule && !cardCheck ? rule.category_id : null;
+    const autoCat = rule && !cardCheck && amountNote === null ? rule.category_id : null;
 
     let res;
     try {
       // Solo el repetido se ignora; antes "OR IGNORE" tragaba cualquier otro error y el pago se perdía sin avisar.
       res = await env.DB.prepare(
         `INSERT INTO charges (user_id, amount_cents, merchant_raw, merchant_key, merchant_name, card_id, wallet_card,
-           category_id, status, source, occurred_at, created_at, ingest_key, card_check)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'applepay', ?, ?, ?, ?)
+           category_id, status, source, occurred_at, created_at, ingest_key, card_check, amount_raw)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'applepay', ?, ?, ?, ?, ?)
          ON CONFLICT(user_id, ingest_key) DO NOTHING`
       )
         .bind(
           user.id,
-          Math.round(amount * 100),
+          readable ? Math.round(amount * 100) : 0,
           raw,
           m.key,
           own ? own.name : m.name,
@@ -273,7 +263,8 @@ async function ingestFor(request, env, user, via, ctx, origin) {
           date.getTime(),
           Date.now(),
           key,
-          cardCheck ? 1 : 0
+          cardCheck ? 1 : 0,
+          amountNote
         )
         .run();
     } catch (err) {
@@ -281,18 +272,19 @@ async function ingestFor(request, env, user, via, ctx, origin) {
       console.error("ingest fallo al guardar", String(err));
       continue;
     }
-    added += res.meta.changes;
+    if (readable) added += res.meta.changes;
+    else unread += res.meta.changes;
   }
 
   // Cada pago nuevo (categorizado solo o por revisar) avisa a los dispositivos con los avisos activados
   // (sin retrasar la respuesta).
-  if (added) {
+  if (added || unread) {
     const job = notifyUser(env, user.id, origin).catch((err) => console.log("push", String(err)));
     if (ctx) ctx.waitUntil(job);
   }
 
   // Si no se pudo guardar nada, error visible en el atajo (no un "bien" falso).
-  if (failed && !added) {
+  if (failed && !added && !unread) {
     await note(500, "no se pudo guardar");
     return json({ error: "No se pudo guardar el pago." }, 500);
   }
@@ -305,12 +297,12 @@ async function ingestFor(request, env, user, via, ctx, origin) {
   if (!received) {
     console.log("ingest sin importe", { via, objetos: payments.length });
     await note(400, payments.length ? "importe ilegible: " + badAmounts.join(" | ") : "sin objetos legibles");
-    return json({ error: "Falta el importe." }, 400);
+    return json({ error: unread ? "No se pudo leer el importe. El pago está en Por revisar para escribirlo." : "Falta el importe." }, 400);
   }
   // Si parte de la cola no se pudo leer, queda constancia aunque el resto haya entrado.
   const lost = payments.length - received;
   await note(201, (added ? "ok" : "repetido") + (lost ? `; ${lost} con importe ilegible: ${badAmounts.join(" | ")}` : ""));
-  return json({ ok: true, recibidos: received, nuevos: added }, 201);
+  return json({ ok: true, recibidos: received, nuevos: added, ...(unread ? { sinImporte: unread } : {}) }, 201);
 }
 
 // Nombre que escribe el usuario para un comercio: vacío o demasiado largo no vale.
@@ -355,7 +347,7 @@ async function pending(env, user) {
   const [catsRes, pendingRes, cardsRes, rulesRes, merchantsRes] = await env.DB.batch([
     categoriesStmt(env, user.id),
     env.DB.prepare(
-      `SELECT ch.id, ch.amount_cents, ch.merchant_raw, ch.merchant_key, ch.merchant_name, ch.wallet_card, ch.occurred_at,
+      `SELECT ch.id, ch.amount_cents, ch.merchant_raw, ch.merchant_key, ch.merchant_name, ch.wallet_card, ch.occurred_at, ch.amount_raw,
               ch.card_id, ch.card_check, ca.name AS card_name, ca.last4 AS card_last4, ca.color AS card_color
        FROM charges ch LEFT JOIN cards ca ON ca.id = ch.card_id
        WHERE ch.user_id = ? AND ch.status = 'pending'
@@ -379,6 +371,8 @@ async function pending(env, user) {
     return {
       id: r.id,
       amountCents: r.amount_cents,
+      // Texto original si hay que escribir el importe en euros (otra moneda, o ilegible con amountCents = 0).
+      amountRaw: r.amount_raw,
       merchantRaw: r.merchant_raw,
       merchant: r.merchant_name,
       occurredAt: r.occurred_at,
@@ -399,11 +393,12 @@ async function pending(env, user) {
 async function confirm(request, env, user, id) {
   const { categoryId, remember, name, cardId } = await readJson(request);
   const charge = await env.DB.prepare(
-    "SELECT id, merchant_key, merchant_name, card_check FROM charges WHERE id = ? AND user_id = ? AND status = 'pending'"
+    "SELECT id, amount_cents, merchant_key, merchant_name, card_check FROM charges WHERE id = ? AND user_id = ? AND status = 'pending'"
   )
     .bind(id, user.id)
     .first();
   if (!charge) return json({ error: "Ese pago ya no está pendiente." }, 404);
+  if (!charge.amount_cents) return json({ error: "Escribe antes el importe de este pago." }, 400);
   const cat = await env.DB.prepare("SELECT id FROM categories WHERE id = ? AND user_id = ?").bind(Number.isInteger(categoryId) ? categoryId : -1, user.id).first();
   if (!cat) return json({ error: "Elige una categoría." }, 400);
   const newName = name === undefined ? null : cleanMerchantName(name);
@@ -428,9 +423,9 @@ async function confirm(request, env, user, id) {
     await env.DB.prepare("INSERT OR REPLACE INTO merchant_rules (user_id, merchant_key, category_id, created_at) VALUES (?, ?, ?, ?)")
       .bind(user.id, charge.merchant_key, cat.id, Date.now())
       .run();
-    // Los otros pagos pendientes del mismo comercio se colocan solos (menos los que esperan tarjeta).
+    // Los otros pagos pendientes del mismo comercio se colocan solos (menos los que esperan tarjeta o importe).
     const { results } = await env.DB.prepare(
-      "UPDATE charges SET status = 'done', category_id = ? WHERE user_id = ? AND status = 'pending' AND merchant_key = ? AND card_check = 0 RETURNING id"
+      "UPDATE charges SET status = 'done', category_id = ? WHERE user_id = ? AND status = 'pending' AND merchant_key = ? AND card_check = 0 AND amount_raw IS NULL RETURNING id"
     )
       .bind(cat.id, user.id, charge.merchant_key)
       .all();
@@ -447,11 +442,10 @@ async function undo(request, env, user, id) {
   if (!charge) return json({ error: "No encontrado." }, 404);
 
   const ids = [charge.id, ...(Array.isArray(appliedIds) ? appliedIds.filter(Number.isInteger) : [])];
-  const marks = ids.map(() => "?").join(",");
   await env.DB.prepare(
-    `UPDATE charges SET status = 'pending', category_id = NULL WHERE user_id = ? AND merchant_key = ? AND id IN (${marks})`
+    `UPDATE charges SET status = 'pending', category_id = NULL WHERE user_id = ? AND merchant_key = ? AND id IN (SELECT value FROM json_each(?))`
   )
-    .bind(user.id, charge.merchant_key, ...ids)
+    .bind(user.id, charge.merchant_key, JSON.stringify(ids))
     .run();
   if (forgetRule) {
     await env.DB.prepare("DELETE FROM merchant_rules WHERE user_id = ? AND merchant_key = ? AND category_id = ?")

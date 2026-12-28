@@ -1,11 +1,10 @@
 // Movimientos: datos de un mes (Inicio, tarjeta, categoría, lista) y cambiar o borrar un pago.
+import { applyBudgets, budgetsStmt } from "./budget.js";
 import { categoriesStmt } from "./categories.js";
 import { normalize } from "./merchants.js";
 import { cleanMerchantName, merchantsStmt, renameMerchantStmts, toMerchants } from "./payments.js";
-import { json, readJson } from "./util.js";
+import { json, monthKey, readJson } from "./util.js";
 
-const monthKeyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit" });
-export const monthKey = (ts) => monthKeyFmt.format(ts).slice(0, 7); // "2026-10"
 const dayKeyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" });
 
 // Días que quedan del mes después de hoy, en hora de Madrid (para "tocan X € al día").
@@ -60,7 +59,8 @@ export function monthSummary({ month, current, charges, cards, categories, month
 
 const CHARGE_COLS = `ch.id, ch.amount_cents AS amountCents, ch.merchant_name AS merchant, ch.merchant_raw AS merchantRaw,
   ch.card_id AS cardId, ch.wallet_card AS walletCard, ch.category_id AS categoryId, ch.status, ch.source,
-  ch.occurred_at AS occurredAt, ch.created_at AS createdAt, ch.concept AS concept`;
+  ch.occurred_at AS occurredAt, ch.created_at AS createdAt, ch.concept AS concept,
+  ch.amount_raw AS amountRaw, ch.merchant_key = '' AS noMerchant`;
 
 // Concepto: nota propia del pago; vacío = sin concepto, y más de 80 caracteres no vale.
 const cleanConcept = (s) => (typeof s === "string" ? s.trim().replace(/\s+/g, " ") : "");
@@ -77,7 +77,7 @@ async function month(env, url, user) {
   const from = Date.UTC(y, mo - 1, 1) - 86400000;
   const to = Date.UTC(y, mo, 1) + 86400000;
   // Todo lo que necesita la pantalla en un solo viaje a la base (cada consulta suelta cuesta una ida y vuelta).
-  const [monthRes, cardsRes, catsRes, userRes, pendingRes, lastRes] = await env.DB.batch([
+  const [monthRes, cardsRes, catsRes, userRes, pendingRes, lastRes, budgetsRes] = await env.DB.batch([
     env.DB.prepare(
       `SELECT ${CHARGE_COLS} FROM charges ch WHERE ch.user_id = ? AND ch.occurred_at >= ? AND ch.occurred_at < ? ORDER BY ch.occurred_at DESC`
     ).bind(user.id, from, to),
@@ -87,17 +87,18 @@ async function month(env, url, user) {
     env.DB.prepare("SELECT COUNT(*) AS c FROM charges WHERE user_id = ? AND status = 'pending'").bind(user.id),
     // Último mes con pagos (puede ser futuro): hasta ahí se puede avanzar en el Inicio.
     env.DB.prepare("SELECT MAX(occurred_at) AS t FROM charges WHERE user_id = ?").bind(user.id),
+    budgetsStmt(env, user.id, m),
   ]);
   const all = monthRes.results.filter((c) => monthKey(c.occurredAt) === m);
   const cards = cardsRes.results;
-  const categories = catsRes.results;
-  const u = userRes.results[0];
+  // El presupuesto que valía en ese mes, no el de hoy.
+  const { categories, monthly } = applyBudgets(budgetsRes.results, catsRes.results, userRes.results[0].b);
   const pendingCount = pendingRes.results[0].c;
   const last = lastRes.results[0];
 
   const current = monthKey(Date.now());
   const latest = last && last.t ? monthKey(last.t) : current;
-  const summary = monthSummary({ month: m, current, charges: all, cards, categories, monthlyBudgetCents: u.b });
+  const summary = monthSummary({ month: m, current, charges: all, cards, categories, monthlyBudgetCents: monthly });
 
   // ?tarjeta= o ?categoria= dejan solo esos pagos en la lista (los totales siguen siendo del mes).
   const cardId = Number(url.searchParams.get("tarjeta")) || null;
@@ -110,7 +111,7 @@ async function month(env, url, user) {
     latest: latest > current ? latest : current,
     charges,
     chargesTotalCents: charges.reduce((a, c) => a + c.amountCents, 0),
-    monthlyBudgetCents: u.b,
+    monthlyBudgetCents: monthly,
     pendingCount,
     ...summary,
   });
@@ -144,21 +145,36 @@ async function history(env, user) {
 // El nombre se cambia en todos los pagos de ese comercio y se recuerda para los que lleguen.
 async function update(request, env, user, id) {
   const body = await readJson(request);
-  const charge = await env.DB.prepare("SELECT id, merchant_key FROM charges WHERE id = ? AND user_id = ?").bind(id, user.id).first();
+  const charge = await env.DB.prepare("SELECT id, merchant_key, amount_cents, category_id, source FROM charges WHERE id = ? AND user_id = ?").bind(id, user.id).first();
   if (!charge) return json({ error: "Ese pago ya no existe." }, 404);
 
   const stmts = [];
   if ("merchant" in body) {
     const name = cleanMerchantName(body.merchant);
     if (!name) return json({ error: "Escribe el nombre del comercio." }, 400);
-    stmts.push(...renameMerchantStmts(env, user.id, charge.merchant_key, name));
+    if (charge.merchant_key) stmts.push(...renameMerchantStmts(env, user.id, charge.merchant_key, name));
+    // Gasto a mano sin comercio: el nombre es solo suyo y desde ahora pertenece a ese comercio.
+    else stmts.push(env.DB.prepare("UPDATE charges SET merchant_name = ?, merchant_key = ? WHERE id = ?").bind(name, normalize(name), id));
   }
   if ("categoryId" in body) {
+    // Llegó con el importe ilegible: no puede darse por revisado a 0 €.
+    if (!charge.amount_cents && !("amountCents" in body)) return json({ error: "Escribe un importe." }, 400);
     const cat = await env.DB.prepare("SELECT id FROM categories WHERE id = ? AND user_id = ?")
       .bind(Number.isInteger(body.categoryId) ? body.categoryId : -1, user.id)
       .first();
     if (!cat) return json({ error: "Elige una categoría." }, 400);
     stmts.push(env.DB.prepare("UPDATE charges SET category_id = ?, status = 'done' WHERE id = ?").bind(cat.id, id));
+    // Si el comercio estaba recordado en la categoría que se corrige, se recuerda la nueva: los próximos entran bien.
+    if (charge.source === "applepay" && charge.category_id && charge.category_id !== cat.id) {
+      stmts.push(
+        env.DB.prepare("UPDATE merchant_rules SET category_id = ? WHERE user_id = ? AND merchant_key = ? AND category_id = ?").bind(
+          cat.id,
+          user.id,
+          charge.merchant_key,
+          charge.category_id
+        )
+      );
+    }
   }
   if ("cardId" in body) {
     let cardId = null;
@@ -179,7 +195,7 @@ async function update(request, env, user, id) {
   if ("amountCents" in body) {
     const amount = Math.round(Number(body.amountCents));
     if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 100000000) return json({ error: "Escribe un importe." }, 400);
-    stmts.push(env.DB.prepare("UPDATE charges SET amount_cents = ? WHERE id = ?").bind(amount, id));
+    stmts.push(env.DB.prepare("UPDATE charges SET amount_cents = ?, amount_raw = NULL WHERE id = ?").bind(amount, id));
   }
   if ("date" in body) {
     const when = Number(body.date);
@@ -205,16 +221,18 @@ async function createManual(request, env, user) {
     if (!card) return json({ error: "Esa tarjeta ya no existe." }, 400);
   }
   const now = Date.now();
-  let when = Number(date) || now;
-  if (!validDate(when, now)) when = now;
+  const when = date === undefined || date === null ? now : Number(date);
+  if (!validDate(when, now)) return json({ error: "Esa fecha no vale: elige una de los últimos 13 meses o del próximo año." }, 400);
 
-  const name = String(merchant || "").trim().slice(0, 80) || cat.name;
+  // Sin comercio se enseña el nombre de la categoría, pero sin clave: no es el mismo "comercio" que los demás.
+  const typed = String(merchant || "").trim().slice(0, 80);
+  const name = typed || cat.name;
   const res = await env.DB.prepare(
     `INSERT INTO charges (user_id, amount_cents, merchant_raw, merchant_key, merchant_name, card_id, wallet_card,
        category_id, status, source, occurred_at, created_at, concept)
      VALUES (?, ?, ?, ?, ?, ?, NULL, ?, 'done', 'manual', ?, ?, ?)`
   )
-    .bind(user.id, amount, name, normalize(name) || "MANUAL", name, card ? card.id : null, cat.id, when, now, concept || null)
+    .bind(user.id, amount, name, normalize(typed), name, card ? card.id : null, cat.id, when, now, concept || null)
     .run();
   return json({ id: res.meta.last_row_id }, 201);
 }

@@ -15,6 +15,9 @@ export function euros(cents) {
 // 128450 -> "1.285" (euros redondeados, como en el diseño)
 export const eurosInt = (cents) => (cents < 0 ? "-" : "") + thousands(Math.round(Math.abs(cents) / 100));
 
+// Lo que queda, restado de las cifras redondeadas que se ven: así gastado + queda siempre suma el presupuesto.
+export const leftShown = (budgetCents, spentCents) => (Math.round(budgetCents / 100) - Math.round(spentCents / 100)) * 100;
+
 export const dayKey = (ts) => dayKeyFmt.format(ts);
 export const monthKey = (ts) => dayKey(ts).slice(0, 7);
 export const timeOf = (ts) => time.format(ts);
@@ -26,6 +29,12 @@ export function dayLabel(ts) {
   if (d === dayKey(Date.now() - 86400000)) return "ayer";
   return shortDay.format(ts).replace(/\./g, "").replace(",", "");
 }
+
+// "Pago de hoy", "Pago de ayer" o "Pago del 12 nov 2026"
+export const paidOn = (ts) => {
+  const l = dayLabel(ts);
+  return l === "hoy" || l === "ayer" ? "Pago de " + l : "Pago del " + dayFull(ts);
+};
 
 // "hoy", "ayer" o "12 nov 2026" (siempre con día y año si no es hoy/ayer)
 const fullDay = new Intl.DateTimeFormat("es-ES", { timeZone: TZ, day: "numeric", month: "short", year: "numeric" });

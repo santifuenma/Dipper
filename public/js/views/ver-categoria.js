@@ -1,8 +1,8 @@
 // Pantalla "Tap en categoría" (Categoria.dc.html). El botón de arriba abre "Editar categoría".
-import { swr } from "../api.js";
+import { onReturn, swr } from "../api.js";
 import { emptyNote, fitMovements, movementGroups, seeAllLink } from "../components.js";
 import { html, ICON } from "../dom.js";
-import { euros, eurosInt, monthLabel } from "../format.js";
+import { euros, eurosInt, leftShown, monthLabel } from "../format.js";
 import { categoryIcon } from "../icons.js";
 import { view } from "./inicio.js";
 
@@ -22,7 +22,7 @@ export function renderVerCategoria(params) {
   `);
   const body = el.querySelector("[data-body]");
 
-  swr(`/month?month=${view.month || ""}&categoria=${id}`, (data) => {
+  const load = () => swr(`/month?month=${view.month || ""}&categoria=${id}`, (data) => {
       const cat = data.categories.find((c) => c.id === id);
       if (!cat) {
         el.querySelector(".error").textContent = "Esa categoría ya no existe.";
@@ -32,7 +32,7 @@ export function renderVerCategoria(params) {
       const mine = data.charges; // ya vienen solo los de esta categoría
       const spent = cat.spentCents;
       const budget = cat.budgetCents;
-      const left = cat.leftCents;
+      const left = budget > 0 ? leftShown(budget, spent) : cat.leftCents;
       const isCurrent = data.month === data.current;
 
       const top = html(`
@@ -122,5 +122,7 @@ export function renderVerCategoria(params) {
     })
     .catch((err) => (el.querySelector(".error").textContent = err.message));
 
+  load();
+  onReturn(el, load);
   return el;
 }

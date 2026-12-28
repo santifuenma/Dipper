@@ -3,6 +3,7 @@ import { api, load } from "../api.js";
 import { back } from "../nav.js";
 import { busy, html, ICON } from "../dom.js";
 import { dayFull, dayKey, euros, when } from "../format.js";
+import { parseAmount } from "../importe.js";
 import { cardChips, merchantEditor, penButton, rawLine } from "../components.js";
 
 export function renderPago(params) {
@@ -69,9 +70,9 @@ export function renderPago(params) {
         </form>
       `);
       const input = form.querySelector("[data-input]");
-      input.value = (st.amount / 100).toFixed(2).replace(".", ",");
+      input.value = st.amount ? (st.amount / 100).toFixed(2).replace(".", ",") : "";
       const read = () => {
-        const v = Math.round(parseFloat(input.value.replace(",", ".").replace(/[^\d.-]/g, "")) * 100);
+        const v = Math.round(parseAmount(input.value) * 100);
         return Number.isFinite(v) && v !== 0 ? v : null;
       };
       input.addEventListener("input", () => {
@@ -119,7 +120,7 @@ export function renderPago(params) {
           merchants: st.merchants,
           categories: st.categories,
           max: 6,
-          note: "Se cambia en todos los pagos de este comercio.",
+          note: c.noMerchant ? undefined : "Se cambia en todos los pagos de este comercio.",
           fits: () => q("[data-cards-wrap]").getBoundingClientRect().bottom <= save.getBoundingClientRect().top - 8,
           onInput: (text) => {
             st.draft = text.replace(/\s+/g, " ");
@@ -150,7 +151,7 @@ export function renderPago(params) {
       })
     );
     box.replaceChildren(row);
-    if (raw) box.append(rawLine(raw));
+    if (raw) box.append(rawLine(raw, c.amountRaw));
   }
 
   function drawSub() {
@@ -270,6 +271,8 @@ export function renderPago(params) {
       st.originalConcept = charge.concept || "";
       q("[data-concept]").value = st.originalConcept;
       q("[data-concept-wrap]").hidden = false;
+      // Llegó sin importe legible o en otra moneda: se abre ya para escribirlo en euros.
+      st.editingAmount = charge.amountRaw !== null;
       drawAmount();
       drawMerchant();
       draw();

@@ -1,5 +1,5 @@
 // Pantalla "Por revisar" (Pendientes.dc.html): pagos de Apple Pay sin categoría.
-import { api } from "../api.js";
+import { api, onReturn } from "../api.js";
 import { go } from "../app.js";
 import { html, ICON, iconSize } from "../dom.js";
 import { euros, when } from "../format.js";
@@ -43,6 +43,10 @@ export function renderPorRevisar() {
           ${iconSize(ICON.plus, 20)}
           <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Tarjeta nueva · Guardarla en Dipper</span>
         </a>
+        <a data-fixamount data-press hidden style="margin:0 16px 14px;height:44px;box-sizing:border-box;padding:0 14px;border:1.5px dashed rgba(27,27,31,.4);border-radius:16px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700">
+          ${iconSize(ICON.edit, 20)}
+          <span data-fixtxt style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
+        </a>
         <div data-cardpick hidden style="padding:0 16px 10px">
           <div class="label">Tienes varias tarjetas con este nombre. ¿Con cuál pagaste?</div>
           <div data-cardchips class="noscroll" style="display:flex;gap:8px;overflow-x:auto;margin:2px -16px 0;padding:8px 16px"></div>
@@ -64,7 +68,7 @@ export function renderPorRevisar() {
     `);
 
     const head = card.querySelector("[data-head]");
-    const amount = euros(it.amountCents);
+    const amount = it.amountCents ? euros(it.amountCents) : "— €";
     const hint = card.querySelector("[data-hint]");
     const sug = catById(it.suggestedCategoryId);
     const drawHint = () => {
@@ -128,7 +132,7 @@ export function renderPorRevisar() {
           draw();
         })
       );
-      top.querySelector("[data-raw]").replaceWith(rawLine(it.merchantRaw));
+      top.querySelector("[data-raw]").replaceWith(rawLine(it.merchantRaw, it.amountRaw));
       // Con tarjetas que se llaman igual, la línea enseña la elegida aquí.
       const shown = it.cardCheck ? it.cardOptions.find((k) => k.id === st.card) || null : it.card;
       top.querySelector("[data-dot]").style.background = shown ? shown.color : "#fff";
@@ -136,6 +140,13 @@ export function renderPorRevisar() {
       top.querySelector("[data-sub]").textContent = `${when(it.occurredAt)} · ${cardTxt}`;
       top.querySelector("[data-amount]").textContent = amount;
       head.append(top);
+      // Importe ilegible o en otra moneda: se escribe en euros en Pago.
+      if (it.amountRaw !== null) {
+        const fix = card.querySelector("[data-fixamount]");
+        fix.hidden = false;
+        fix.href = "#/pago?id=" + it.id;
+        fix.querySelector("[data-fixtxt]").textContent = it.amountCents ? `Llegó como ${it.amountRaw} · Poner euros` : "Importe sin leer · Escribirlo";
+      }
       // Pago de una tarjeta de Wallet que aún no está en Dipper: ofrecer guardarla ya rellenada.
       if (!it.card && it.walletCard && !it.cardCheck) {
         const nc = card.querySelector("[data-newcard]");
@@ -181,7 +192,7 @@ export function renderPorRevisar() {
           return chip;
         })
       );
-      confirmBtn.disabled = !st.sel || st.saving || (it.cardCheck && !st.card);
+      confirmBtn.disabled = !st.sel || !it.amountCents || st.saving || (it.cardCheck && !st.card);
     }
     drawCats();
 
@@ -300,6 +311,20 @@ export function renderPorRevisar() {
       draw();
     })
     .catch((err) => (error.textContent = err.message));
+
+  // Al volver a la app (p. ej. desde un aviso) se añaden los pagos nuevos sin tocar lo que haya a medias.
+  onReturn(el, () => {
+    if (!loaded || [...state.values()].some((s) => s.editing || s.saving)) return;
+    api("/pending")
+      .then((data) => {
+        const fresh = data.items.filter((it) => !state.has(it.id));
+        if (!fresh.length) return;
+        for (const it of fresh) state.set(it.id, { sel: it.suggestedCategoryId, rem: true, card: it.cardId, name: it.merchant, done: false });
+        items = [...fresh, ...items];
+        draw();
+      })
+      .catch(() => {});
+  });
 
   return el;
 }

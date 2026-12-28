@@ -1,5 +1,5 @@
 // Pantalla "Historial": los pagos en el orden en que se registraron, con dónde quedaron. Tocar uno abre su Pago.
-import { swr } from "../api.js";
+import { onReturn, swr } from "../api.js";
 import { emptyNote, movementGroups } from "../components.js";
 import { html, ICON } from "../dom.js";
 
@@ -19,7 +19,7 @@ export function renderHistorial() {
     </div>
   `);
 
-  swr("/history", (data) => {
+  const load = () => swr("/history", (data) => {
       el.querySelector("[data-list]").replaceChildren(
         data.charges.length
           ? movementGroups(data.charges, { cats: data.categories, cards: data.cards, mode: "history" })
@@ -28,5 +28,7 @@ export function renderHistorial() {
     })
     .catch((err) => (el.querySelector(".error").textContent = err.message));
 
+  load();
+  onReturn(el, load);
   return el;
 }

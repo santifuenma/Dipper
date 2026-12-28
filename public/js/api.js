@@ -19,13 +19,16 @@ function fetchJson(path, body) {
     method: body === undefined ? "GET" : "POST",
     headers: body === undefined ? {} : { "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
+  }).catch(() => {
+    // Sin red, el navegador da un error técnico en inglés.
+    throw new Error("No hay conexión. Inténtalo de nuevo.");
   }).then(async (res) => {
     let data = {};
     try {
       data = await res.json();
     } catch {}
     if (!res.ok) {
-      const err = new Error(data.error || "No hay conexión. Inténtalo de nuevo.");
+      const err = new Error(data.error || "Algo ha fallado. Inténtalo de nuevo.");
       err.status = res.status;
       throw err;
     }
@@ -100,6 +103,16 @@ export function swr(path, cb) {
     .catch((err) => {
       if (!hit) throw err;
     });
+}
+
+// Al volver a la app desde otra (p. ej. tras pagar), repite fn mientras la pantalla siga abierta.
+export function onReturn(el, fn) {
+  const check = () => {
+    if (document.visibilityState !== "visible") return;
+    if (el.isConnected) fn();
+    else document.removeEventListener("visibilitychange", check);
+  };
+  document.addEventListener("visibilitychange", check);
 }
 
 // Una sola respuesta (sin repintar después): la que ya se precargó o, si no, la que llegue. Para pantallas con

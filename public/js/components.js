@@ -1,7 +1,7 @@
 // Piezas compartidas entre Inicio, Tarjeta, Categoría y Movimientos.
 import { prefetch } from "./api.js";
 import { html, ICON } from "./dom.js";
-import { dayFull, dayKey, dayTitle, euros, timeOf } from "./format.js";
+import { dayKey, dayTitle, euros, paidOn, timeOf } from "./format.js";
 import { cardBorder, cardFg, categoryIcon } from "./icons.js";
 
 // Agrupa pagos (ya ordenados del más reciente al más antiguo) por día.
@@ -70,7 +70,7 @@ export function movementGroups(charges, { cats, cards, mode = "category" }) {
           if (dayKey(c.occurredAt) !== dayKey(c.createdAt)) {
             const when = document.createElement("span");
             when.style.cssText = "display:block;font-size:12px;font-weight:700;color:var(--ink)";
-            when.textContent = "Pago del " + dayFull(c.occurredAt);
+            when.textContent = paidOn(c.occurredAt);
             sub.after(when);
           }
         } else {
@@ -178,10 +178,10 @@ export function penButton(onClick) {
 }
 
 // Línea gris con el nombre tal cual lo mandó Apple Pay.
-export function rawLine(raw) {
+export function rawLine(raw, amountRaw) {
   const d = document.createElement("div");
   d.style.cssText = "margin-top:2px;font-size:12px;font-weight:600;color:var(--faint);overflow-wrap:anywhere";
-  d.textContent = "Apple Pay: " + raw;
+  d.textContent = "Apple Pay: " + raw + (amountRaw ? " · " + amountRaw : "");
   return d;
 }
 

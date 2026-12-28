@@ -58,7 +58,7 @@ tarjeta y por categoría.
 | **Tarjetas iguales** | Si el nombre que manda Wallet coincide con varias tarjetas guardadas, el pago siempre pasa por Por revisar para elegir con cuál se pagó (viene marcada la última usada en ese comercio). |
 | **Pago** | Cambiar categoría, tarjeta o nombre del comercio (se aplica a todos sus pagos), o borrar el pago. |
 | **Nuevo gasto** | Gastos a mano (efectivo, Bizum, recibos) con importe, categoría, tarjeta y fecha. |
-| **Presupuesto** | Total mensual y reparto por categoría, válido para todos los meses. |
+| **Presupuesto** | Total mensual y reparto por categoría, válido desde el mes en que se guarda. |
 | **Tarjetas y categorías** | Crear, editar y borrar. En las listas de Ajustes, deslizar una fila a la izquierda muestra Editar y Borrar. Seis categorías de partida, todas editables. |
 | **Acceso** | Correo y contraseña, Face ID (passkeys) y cambio de contraseña desde Ajustes. |
 

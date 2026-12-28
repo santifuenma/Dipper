@@ -127,8 +127,8 @@ describe("llegada de pagos", () => {
   it("acepta campos con espacios alrededor y anota los pagos ilegibles de una cola", async () => {
     const a = await cuenta();
     const cola = '{"importe ":"3,50"," Comercio":"BAR"}\n{"importe":"","comercio":"X"}';
-    expect(await a.ingest({ "cola ": cola })).toEqual({ status: 201, data: { ok: true, recibidos: 1, nuevos: 1 } });
-    expect((await a.call("/pending")).data.items[0]).toMatchObject({ amountCents: 350, merchantRaw: "BAR" });
+    expect(await a.ingest({ "cola ": cola })).toEqual({ status: 201, data: { ok: true, recibidos: 1, nuevos: 1, sinImporte: 1 } });
+    expect((await a.call("/pending")).data.items.find((i) => i.amountCents)).toMatchObject({ amountCents: 350, merchantRaw: "BAR" });
     const row = await env.DB.prepare("SELECT reason FROM ingest_log ORDER BY id DESC LIMIT 1").first();
     expect(row.reason).toBe('ok; 1 con importe ilegible: ""');
   });

@@ -41,3 +41,7 @@ export async function readJson(request) {
     return {};
   }
 }
+
+// Mes de un instante en hora de Madrid: "2026-10"
+const monthKeyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit" });
+export const monthKey = (ts) => monthKeyFmt.format(ts).slice(0, 7); // "2026-10"

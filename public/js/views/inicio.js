@@ -1,9 +1,9 @@
 // Pantalla "Inicio" (Inicio.dc.html).
 import { dots, makeReorderable } from "../components.js";
-import { api, keepWarm, prefetch, swr } from "../api.js";
+import { api, keepWarm, onReturn, prefetch, swr } from "../api.js";
 import { session } from "../app.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
-import { eurosInt, monthLabel, shiftMonth } from "../format.js";
+import { eurosInt, leftShown, monthLabel, shiftMonth } from "../format.js";
 import { cardBorder, cardFg, categoryIcon } from "../icons.js";
 import { setBadge } from "../push.js";
 import { enableFaceId, faceIdEnabledHere, faceIdError, passkeySupported } from "../passkey.js";
@@ -284,7 +284,7 @@ export function renderInicio() {
         if (over) {
           const pill = a.querySelector("[data-over]");
           pill.hidden = false;
-          pill.textContent = "+" + eurosInt(spent - t.budgetCents) + " €";
+          pill.textContent = "+" + eurosInt(-leftShown(t.budgetCents, spent)) + " €";
         }
         return a;
       })
@@ -335,7 +335,8 @@ export function renderInicio() {
 
     // Las cifras vienen calculadas del servidor; aquí solo se ponen en pantalla.
     q("[data-total]").textContent = eurosInt(data.totalCents);
-    q("[data-sub]").textContent = data.leftCents >= 0 ? `quedan ${eurosInt(data.leftCents)} € de aire` : `te pasaste ${eurosInt(-data.leftCents)} €`;
+    const left = leftShown(data.monthlyBudgetCents, data.totalCents);
+    q("[data-sub]").textContent = left >= 0 ? `quedan ${eurosInt(left)} € de aire` : `te pasaste ${eurosInt(-left)} €`;
     q("[data-segs]").replaceChildren(...segs(data.totalCents, data.monthlyBudgetCents));
     if (!view.month || view.month === data.current) setBadge(data.pendingCount);
     q("[data-pending]").textContent = data.pendingCount ? `${data.pendingCount} por revisar` : "Nada por revisar";
@@ -376,6 +377,11 @@ export function renderInicio() {
 
   draw();
   load();
+  onReturn(el, () => {
+    // Si se estaba viendo el mes actual, se sigue en el actual aunque haya cambiado de mes entretanto.
+    if (view.month === view.current) view.month = null;
+    load();
+  });
   maybeAskFaceId(el);
   return el;
 }

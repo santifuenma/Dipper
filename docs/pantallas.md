@@ -159,6 +159,8 @@ Movimientos y Presupuesto.
   - Comercio con lápiz, línea de Apple Pay, punto de la tarjeta + "hoy · 12:30 · Tarjeta" e importe 26/800.
   - Si la tarjeta de Wallet no está guardada: recuadro punteado **"Tarjeta nueva · Guardarla en
     Dipper"** → Nueva tarjeta rellenada.
+  - Si el importe no se pudo leer o llegó en otra moneda: recuadro punteado con lápiz **"Importe sin leer · Escribirlo"** o
+    **"Llegó como $50.00 · Poner euros"** → Pago, con el importe ya abierto.
   - Si hay **varias tarjetas con ese nombre**: "Tienes varias tarjetas con este nombre. ¿Con cuál
     pagaste?" y sus fichas de tarjeta (sin Efectivo), con la adivinada marcada.
   - Franja `--surface-2` con "Sugerida: Súper" (o "¿En qué categoría va?") y la rejilla de
@@ -187,12 +189,12 @@ Movimientos y Presupuesto.
 - **Muestra**: caja "Total del mes" con contador de 50 en 50 €, barra de 20 segmentos (asignado ÷
   total; en tomate si se pasa) y pastilla "350 € sin asignar" / "Todo asignado" / "Te pasas 40 € del
   total"; "Por categoría · de 10 en 10 €" con una fila por categoría (con scroll propio); nota "Los
-  meses siguientes copian este reparto."; botón **Guardar presupuesto**.
+  meses siguientes copian este reparto. Los anteriores no cambian."; botón **Guardar presupuesto**.
 - **Escribir un importe**: tocar el total o el importe de una categoría abre una hoja con el título
   (y el icono de la categoría), el importe grande "al mes" vacío, el teclado de Nuevo gasto sin
   decimales (máximo 6 cifras) y **Listo**. Lo escrito sustituye al importe; tocar fuera o Listo sin
   escribir no cambia nada. Se guarda, como siempre, con **Guardar presupuesto**.
-- **Reglas**: el presupuesto vale para todos los meses; nada baja de 0.
+- **Reglas**: vale desde el mes que se está viendo; nada baja de 0.
 - **API**: `GET /api/month`, `POST /api/budget`.
 
 ## Ajustes

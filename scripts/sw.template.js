@@ -91,13 +91,14 @@ async function mostrar() {
   if (last && !last.pending) {
     // Pago registrado y categorizado solo: se dice dónde ha ido, y si queda algo por revisar.
     title = `${last.merchant} · ${euros(last.amountCents)}`;
-    body = `Registrado en ${last.icon ? last.icon + " " : ""}${last.category || "su categoría"}.`;
+    body = `Registrado en ${last.category || "su categoría"}.`;
     if (n > 0) body += ` Tienes ${n} ${n === 1 ? "pago" : "pagos"} por revisar.`;
     else path = "/";
   } else if (items && n === 0) body = "No tienes pagos por revisar.";
   else if (n === 1) {
-    title = `${items[0].merchant} · ${euros(items[0].amountCents)}`;
-    body = "¿En qué categoría lo ponemos?";
+    const p = items[0];
+    title = p.amountCents ? `${p.merchant} · ${euros(p.amountCents)}` : p.merchant;
+    body = p.amountCents ? "¿En qué categoría lo ponemos?" : "No pudimos leer el importe. Tócalo para escribirlo.";
   } else if (n > 1) {
     title = `${n} pagos por revisar`;
     body = items.slice(0, 3).map((p) => `${p.merchant} ${euros(p.amountCents)}`).join(", ") + (n > 3 ? "…" : "");

@@ -55,10 +55,12 @@ flowchart LR
 | Regla | Detalle |
 |---|---|
 | Formato | Acepta un objeto, una lista, varios objetos seguidos o `{"cola": "…"}`. Campos sin distinguir mayúsculas ni espacios alrededor: `importe`/`amount`/`cantidad`, `comercio`/`merchant`, `tarjeta`/`card`, `fecha`/`date`. Máximo 200 pagos por envío. |
-| Importe | Admite "12,50 €", "€12.50", "1.234,56" o "1,234.56". Positivo = gasto, negativo = devolución; 0 o vacío se descarta. Se guarda en céntimos. |
+| Importe | Admite "12,50 €", "€12.50", "1.234,56" o "1,234.56". "1.234" son miles, no decimales. La regla está en `public/js/importe.js` y la usan el servidor y Pago. Positivo = gasto, negativo = devolución; 0 se descarta. Se guarda en céntimos. |
+| Importe ilegible | Si trae comercio, el pago se guarda en Por revisar con 0 € y el texto original en `amount_raw`; no se puede confirmar hasta escribir el importe en Pago. |
+| Otra moneda | "$50.00" o "50 USD" se guarda con esa cifra, siempre en Por revisar (aunque el comercio esté recordado), para escribirla en euros. Dipper no convierte divisas. |
 | Fecha | ISO 8601. Sin fecha o con una más de un día en el futuro: ahora. |
 | Repetidos | Con fecha, se calcula una huella `sha256(fecha\|importe\|comercio\|tarjeta)` y el mismo pago no entra dos veces. |
-| Respuesta | `201 {recibidos, nuevos}`; cola vacía: `200` (sirve para un envío nocturno programado); sin importe: `400`. |
+| Respuesta | `201 {recibidos, nuevos}`; cola vacía: `200` (sirve para un envío nocturno programado); sin ningún importe legible: `400` (si traía comercio, el pago queda en Por revisar); `sinImporte` cuenta los ilegibles de un envío con otros buenos. |
 | Registro de intentos | Cada envío (también los rechazados: enlace desconocido, sin importe…) deja un renglón en `ingest_log` con resultado, motivo y nombres de campo, sin importes ni comercios; se borra a los 60 días. Para diagnosticar un atajo que no llega. |
 | Enlace | `dpr_` + 18 bytes aleatorios, creado la primera vez que se pide. Identifica la cuenta sin sesión. |
 
@@ -109,6 +111,7 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 | Fuentes | La fuente de Google no bloquea el pintado (se cambia al llegar) y queda guardada en el dispositivo. |
 | Arranque | Si ya entraste en este dispositivo, la app abre el Inicio al momento con lo último que se vio (`dipper_user` y `dipper_cold` en el almacenamiento local) y confirma la sesión por detrás; solo un 401 te lleva a Entrar. Salir de la cuenta lo borra todo. |
 | Datos de pantalla | `swr()` enseña lo último que se sabe y lo actualiza al llegar (sin repintar si no cambió). Las consultas iguales que van en camino se comparten. Tocar una tarjeta, categoría o pago precarga su pantalla. |
+| Al volver a la app | Inicio, Ver tarjeta, Ver categoría, Historial y Por revisar piden sus datos otra vez al volver a primer plano (`onReturn()`), sin perder lo que haya a medias. |
 | Tras un cambio | Cualquier cambio (POST) vacía lo guardado y vuelve a pedir el Inicio: nunca se enseña algo anterior a tu propio cambio. |
 | Servidor | Cada pantalla hace **una sola ida a la base** (`DB.batch`), no una por consulta; hay índices por categoría y tarjeta (migración 0010) y Smart Placement acerca el Worker a la base. |
 | Para Swift | La idea se traslada: caché local de la última respuesta, mostrar al abrir y actualizar por detrás. |
@@ -129,13 +132,15 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 
 - Se puede cambiar categoría, tarjeta (o Efectivo), nombre del comercio (afecta a todos sus pagos)
   o borrarlo (con confirmación). Elegir una categoría deja el pago como resuelto.
+- Si el comercio estaba recordado en la categoría que se corrige, se recuerda la nueva y los próximos pagos entran bien.
+- Un gasto a mano sin comercio no comparte nombre con los demás (`merchant_key` vacía): ponerle nombre solo lo cambia a él.
 
 ## Gasto a mano
 
 | Regla | Detalle |
 |---|---|
 | Datos | Importe > 0 (hasta 1.000.000 €), categoría obligatoria, tarjeta opcional (Efectivo), comercio opcional (si falta, el nombre de la categoría), fecha Hoy / Ayer / Otra. |
-| Fecha | Entre 400 días atrás y mañana; si no, ahora. "Otra fecha" se guarda a las 12:00. |
+| Fecha | Entre 400 días atrás y un año por delante; si no, error (nunca se guarda con otra fecha). "Otra fecha" se guarda a las 12:00. |
 | Estado | Entra ya resuelto. |
 
 ## Tarjetas y categorías
@@ -155,5 +160,5 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 | Mes | Se calcula en hora de Madrid. El servidor devuelve los pagos del mes, tarjetas, categorías, presupuesto y pendientes. Con `?tarjeta=` o `?categoria=` la lista de pagos viene filtrada (y su total en `chargesTotalCents`), pero los totales siguen siendo del mes entero. | `charges.js` |
 | Totales | `totalCents` del mes; por tarjeta `spentCents`, `percentOfTotal` (redondeado) y su reparto por categoría; por categoría `spentCents`, `leftCents` y su reparto por tarjeta. | `monthSummary()` en `charges.js` |
 | "Tocan X al día" | `perDayCents` = lo que queda del presupuesto de la categoría ÷ `daysLeft` (días que quedan del mes sin contar hoy), redondeado hacia abajo. Solo en el mes actual, con presupuesto, sin pasarse y si quedan días; si no, `null`. | `monthSummary()` en `charges.js` |
-| Presupuesto | Total mensual y uno por categoría, iguales para todos los meses. Se ajustan de 50 en 50 € (total) y de 10 en 10 € (categoría); nunca por debajo de 0 ni por encima de 1.000.000 €. | `budget.js`, `presupuesto.js` |
+| Presupuesto | Total mensual y uno por categoría. Se guardan con el mes desde el que valen (tabla `budgets`): los siguientes copian el reparto y los anteriores conservan el suyo. La app manda el mes que se está viendo; sin mes, el actual. Se ajustan de 50 en 50 € (total) y de 10 en 10 € (categoría); nunca por debajo de 0 ni por encima de 1.000.000 €. | `budget.js`, `presupuesto.js` |
 | Aire | `leftCents` = presupuesto del mes − total. Positivo: "quedan X € de aire"; negativo: "te pasaste X €". | `monthSummary()` en `charges.js` |
