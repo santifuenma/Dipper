@@ -54,7 +54,8 @@ dentro de las tarjetas (chip, círculos) usan `currentColor`. Las tarjetas negra
 | `16px` | Piezas pequeñas: fichas de tarjeta, campos de una línea, teclado |
 | `20px` | Tarjetas de pago y recuadros de categoría |
 | `24px` | Tarjetas blancas de contenido (`.card-box`) y filas de Ajustes |
-| `28px` | Tarjeta grande de cabecera (detalle de tarjeta o de pago) |
+| `28px` | Tarjeta grande de cabecera (detalle de tarjeta o de pago) y recuadro de "Todo al día" |
+| `30px` / `48px` | Hojas: arriba / abajo, concéntricas con la pantalla del iPhone |
 
 ## Botones
 
@@ -118,6 +119,10 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
 - **Teclado**: toda fila o cifra que hace de botón lleva `role="button"` y `tabindex="0"`; Intro y espacio la pulsan.
 - **Interruptor**: pista blanca con borde, encendido en lima.
 
+- **Nada tapado**: una pantalla con el botón abajo crece y se desliza si no cabe; el botón nunca se monta sobre un campo.
+- **Pantalla vacía**: sin contadores a cero ni instrucciones que no aplican. El aviso empieza a la altura de la primera fila.
+- **Elegido y sin elegir**: lo elegido lleva anillo o borde de tinta. Lo demás no se atenúa, para que se siga leyendo.
+
 ## Movimiento
 
 - Solo se animan `transform`, `translate`, `scale`, `rotate` y `opacity`: los mueve la GPU a los hercios de la pantalla.
@@ -133,3 +138,6 @@ Bricolage Grotesque. Pesos: 800 títulos, importes y botones · 700 etiquetas y 
 secundarios · 500 párrafos. Tamaños: 12 (notas) · 13 (etiquetas) · 14–15 (secundario) · 16–17 (texto y
 nombres) · 18 (botones anchos) · 20 (título de pantalla) · 28 (titular) y los importes grandes de cada
 pantalla, que vienen del diseño original.
+
+- Ninguna línea acaba en una palabra suelta (`text-wrap: pretty`; `balance` en los avisos centrados).
+- Los importes negativos llevan el signo menos (−), no un guion.

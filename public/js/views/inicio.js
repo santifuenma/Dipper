@@ -117,6 +117,15 @@ export function renderInicio() {
       const pill = a.querySelector("[data-spent]");
       pill.style.transition = "opacity .3s";
       pill.style.opacity = open || i === 0 ? "1" : "0";
+      // Los textos de una tarjeta de detrás se corren hasta la parte que asoma; si no caben, no se ven a medias.
+      const behind = !open && i > 0;
+      const fitsText = PEEK >= 120;
+      a.querySelectorAll("[data-name], [data-low]").forEach((t) => {
+        t.style.transition = animate ? "translate .6s cubic-bezier(.3,1.25,.5,1), opacity .3s" : "none";
+        t.style.translate = behind && fitsText ? `${CARD_W - PEEK}px 0` : "none";
+        t.style.opacity = behind && !fitsText ? "0" : "1";
+      });
+      a.querySelector("[data-name]").style.maxWidth = behind && fitsText ? PEEK - (a.dataset.nologo ? 28 : 64) + "px" : "";
     });
   }
 
@@ -143,11 +152,11 @@ export function renderInicio() {
             </span>
           </span>
           <span style="display:flex;justify-content:space-between;align-items:flex-end">
-            <span>
+            <span data-low>
               <span aria-hidden="true" style="display:block;width:26px;height:19px;box-sizing:border-box;border-radius:5px;border:2px solid currentColor;margin-bottom:7px"></span>
               <span data-last style="font-size:14px;font-weight:600;letter-spacing:1.5px"></span>
             </span>
-            <span data-spent style="font-size:15px;font-weight:800;padding:4px 10px;border-radius:99px;background:#FFFFFF;color:#1B1B1F"></span>
+            <span data-spent style="flex:none;white-space:nowrap;font-size:15px;font-weight:800;padding:4px 10px;border-radius:99px;background:#FFFFFF;color:#1B1B1F"></span>
           </span>
         </a>
       `);
@@ -159,6 +168,8 @@ export function renderInicio() {
       a.style.borderColor = cardBorder(c.color);
       a.querySelector("[data-name]").textContent = c.name;
       a.querySelector("[data-last]").textContent = c.id ? "···· " + c.last4 : "Efectivo y otros";
+      if (!c.id) a.querySelector("[data-last]").style.cssText = "display:block;font-size:14px;font-weight:600;line-height:1.2;text-wrap:balance";
+      if (!c.id) a.dataset.nologo = "1";
       if (!c.id) a.querySelectorAll("[aria-hidden]").forEach((d) => (d.style.visibility = "hidden"));
       a.querySelector("[data-spent]").textContent = eurosInt(c.spentCents) + " €";
       a.addEventListener("click", (e) => {

@@ -92,7 +92,7 @@ export function applePayGuide({ onChange = () => {}, onError = () => {} } = {}) 
   }
 
   function box(text, mono) {
-    const b = html(`<span style="flex:1;min-width:0;box-sizing:border-box;padding:9px 12px;border:1.5px dashed var(--line-dash);border-radius:16px;background:var(--bg);font-size:${mono ? 12.5 : 14}px;font-weight:700;letter-spacing:${mono ? 0 : 0.4}px;line-height:1.35;overflow-wrap:anywhere"></span>`);
+    const b = html(`<span style="flex:1;min-width:0;box-sizing:border-box;padding:9px 12px;border:1.5px dashed var(--line-dash);border-radius:16px;background:var(--bg);font-size:${mono ? 13 : 14}px;font-weight:700;letter-spacing:${mono ? 0 : 0.4}px;line-height:1.35;overflow-wrap:anywhere"></span>`);
     b.textContent = text;
     return b;
   }
@@ -111,7 +111,8 @@ export function applePayGuide({ onChange = () => {}, onError = () => {} } = {}) 
       })
     );
     q("[data-title]").textContent = s.title;
-    q("[data-body]").textContent = s.body;
+    // El nombre del archivo no se parte en dos líneas.
+    q("[data-body]").innerHTML = s.body.replace("dipper-cola.txt", `<span style="white-space:nowrap">$&</span>`);
     const extra = q("[data-extra]");
     extra.replaceChildren();
     if (s.kind === "link") {

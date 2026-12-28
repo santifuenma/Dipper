@@ -18,7 +18,7 @@ export function renderLogin() {
 
       <div style="position:relative;z-index:2;flex:none;margin-top:96px;padding:0 4px">
         <h1 style="margin:0;font-size:84px;font-weight:800;letter-spacing:-3.5px;line-height:1">Dipper</h1>
-        <div style="margin-top:8px;font-size:18px;font-weight:600;line-height:1.3;max-width:220px">Tus gastos del mes, a la vista.</div>
+        <div style="margin-top:8px;font-size:18px;font-weight:600;line-height:1.3;max-width:220px;text-wrap:balance">Tus gastos del mes, a la vista.</div>
       </div>
 
       <form novalidate class="papel" style="position:relative;z-index:2;flex:1;min-height:0;margin-top:110px;display:flex;flex-direction:column;gap:12px">

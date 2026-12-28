@@ -17,7 +17,7 @@ export function renderCambiarContrasena() {
       </div>
 
       <div style="flex:none;margin-top:8px">
-        <h1 style="margin:0;font-size:34px;font-weight:800;letter-spacing:-1.2px;line-height:1.04">Cambia tu contraseña</h1>
+        <h1 style="margin:0;font-size:28px;font-weight:800;letter-spacing:-.8px;line-height:1.04">Cambia tu contraseña</h1>
         <div data-intro style="margin-top:8px;font-size:16px;font-weight:500;line-height:1.35;color:var(--muted)"></div>
       </div>
 

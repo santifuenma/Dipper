@@ -61,7 +61,7 @@ Etiquetas de sección (13/700 `--muted`): clase `.label`.
 | **Rejilla de fichas** | Dos columnas iguales con hueco 8; el texto que no cabe se corta con "…". Para elegir categoría en Por revisar y Pago. | `.chips-fill` |
 | **Ficha de comercio** | Ficha con un punto de 8 del color de la categoría del comercio a la izquierda. Elegida: fondo del color de la categoría y punto en `--ink`. | `merchantEditor` |
 | **Ficha de categoría con icono** | 44 de alto, padding 0 14 0 12, icono de categoría 20 + nombre 15/700. En una fila que se desliza en horizontal. Elegida: fondo del color de la categoría, borde `--ink`, sube 2. | Nuevo gasto |
-| **Ficha de tarjeta** | 128×56, radio 16, borde `--line` (o `#6A6A74` si es negra), fondo del color de la tarjeta. Nombre 15/800 y "···· 1234" 12/600 con interletra 1,2. No elegida: opacidad 0,55. Elegida: anillo de 2 en `--bg` + 2 en `--ink` y sube 2. Opcionalmente termina con **Efectivo / Otros** (blanca). Fila con deslizamiento horizontal. En Pago, la tarjeta usada va la primera. | `cardChips()` |
+| **Ficha de tarjeta** | 128×56, radio 16, borde `--line` (o `#6A6A74` si es negra), fondo del color de la tarjeta. Nombre 15/800 y "···· 1234" 12/600 con interletra 1,2. No elegida: igual, sin atenuar. Elegida: anillo de 2 en `--bg` + 2 en `--ink` y sube 2. Opcionalmente termina con **Efectivo / Otros** (blanca). Fila con deslizamiento horizontal. En Pago, la tarjeta usada va la primera. | `cardChips()` |
 
 ## Pastillas
 
@@ -91,7 +91,8 @@ otro relleno, en el color del texto). Abajo: un chip (rectángulo hueco) y "··
 
 **Comportamiento del abanico:** plegadas, la de más gasto del mes va a la izquierda y delante y las
 demás asoman por la derecha repartidas hasta el borde (mínimo 26 cada una), con sombra
-`6px 0 12px rgba(27,27,31,.14)`. El primer toque las despliega en una fila deslizable (hueco 12, se
+`6px 0 12px rgba(27,27,31,.14)`. Con dos tarjetas, los textos de la de detrás se corren a la parte que
+asoma; con más no caben y se ocultan hasta desplegarlas, para que nunca se lean a medias. El primer toque las despliega en una fila deslizable (hueco 12, se
 encajan de una en una); desplegadas, tocar una abre su detalle; tocar fuera las pliega. La animación
 es escalonada (35 ms por tarjeta, 600 ms, curva con rebote). Sin tarjetas: hueco punteado "Añadir tu
 primera tarjeta".

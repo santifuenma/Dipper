@@ -51,6 +51,7 @@ html, body {
 body {
   font-family: 'Bricolage Grotesque', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  text-wrap: pretty; /* sin una palabra suelta en la última línea */
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -128,7 +129,7 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 .btn.busy { opacity: .6; pointer-events: none; }
 
 .divider { margin: 12px 0; display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 700; }
-.divider span { flex: 1; height: 1px; background: var(--line); }
+.divider span { flex: 1; height: 1.5px; background: var(--line); }
 
 .error { font-size: 14px; font-weight: 700; color: var(--danger); min-height: 0; }
 .error:empty { display: none; }
@@ -189,6 +190,11 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 .chips-fill > .chip { min-width: 0; padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card-box { box-sizing: border-box; border: 1.5px solid var(--line); border-radius: 24px; background: var(--surface); }
 
+/* Lista vacía de Ajustes: el aviso o "Añadir" empiezan a la misma altura que la primera fila */
+.lista > .empty-note { margin-top: 0 !important; }
+.lista:empty { display: none !important; }
+.lista:empty + .error:empty + a { margin-top: 8px !important; }
+
 /* Lo que se ve pequeño se toca grande: 8 px más de zona por cada lado, sin cambiar el dibujo */
 .round-btn.sm, .link-u, .hit { position: relative; }
 .round-btn.sm::after, .link-u::after, .hit::after { content: ""; position: absolute; inset: -8px; }
@@ -221,4 +227,7 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
   .campos { flex-direction: row; }
   .campos .field { flex: 1 !important; padding: 0 12px; gap: 8px; }
   .solo-alto { display: none; }
+  /* Pago: los bloques se juntan para que Guardar quepa sin deslizar */
+  .pago { padding: 4px 0 0 !important; }
+  .pago > div:not(:first-child) { margin-top: 8px !important; }
 }

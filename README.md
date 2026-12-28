@@ -314,7 +314,7 @@ y una base D1 local que se crea con las migraciones y se vacía antes de cada pr
 | [`test/unidad.test.js`](test/unidad.test.js) | 21 | Lectura de importes en sus distintos formatos, colas de Atajos, normalización de comercios y las cifras del resumen del mes |
 | [`test/api.test.js`](test/api.test.js) | 33 | La API de punta a punta: una sola cuenta, bloqueo tras 5 fallos, cola sin duplicados, recordar y deshacer, nombre propio, reconocimiento de tarjetas y tarjetas iguales, borrar tarjetas y categorías, gastos a mano, resumen y filtros del mes orden de las categorías y presupuesto |
 | [`test/app-store.test.js`](test/app-store.test.js) | 13 | Lo que pide la app nativa y el App Store: sesión por token, registro abierto o cerrado, borrar la cuenta y recibir pagos con la sesión |
-| [`test/arreglos.test.js`](test/arreglos.test.js) | 23 | Fallos corregidos, para que no vuelvan: importes ilegibles y en otra moneda, presupuesto por meses, fechas y comercios |
+| [`test/arreglos.test.js`](test/arreglos.test.js) | 24 | Fallos corregidos, para que no vuelvan: importes ilegibles y en otra moneda, presupuesto por meses, fechas y comercios |
 | [`test/mejoras.test.js`](test/mejoras.test.js) | 15 | Estado de Apple Pay, código de recuperación, búsqueda, comparación, historial, CSV, comercios recordados, gastos fijos, devoluciones y avisos de presupuesto |
 
 Cubren las reglas de [`docs/flujos.md`](docs/flujos.md) que viven en el servidor: si un cambio para la

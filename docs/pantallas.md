@@ -188,7 +188,7 @@ Movimientos y Presupuesto.
 
 ## Por revisar
 
-- **Barra**: volver, "Por revisar", contador de pendientes (pastilla oscura).
+- **Barra**: volver, "Por revisar", contador de pendientes (pastilla oscura; no sale si no queda ninguno).
 - **Muestra**: "Pagos de Apple Pay que llegaron solos. Confirma la categoría y Dipper la recordará
   para ese comercio." y una tarjeta por pago (con scroll):
   - Comercio con lápiz, línea de Apple Pay, punto de la tarjeta + "hoy · 12:30 · Tarjeta" e importe 26/800.

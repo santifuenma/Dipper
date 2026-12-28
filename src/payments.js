@@ -315,7 +315,7 @@ export function cleanMerchantName(name) {
 export const merchantsStmt = (env, userId) =>
   env.DB.prepare(
     `SELECT merchant_name AS name, category_id AS categoryId, MAX(occurred_at) AS last, COUNT(*) AS n
-     FROM charges WHERE user_id = ? AND status = 'done' GROUP BY merchant_name ORDER BY n DESC, last DESC LIMIT 60`
+     FROM charges WHERE user_id = ? AND status = 'done' GROUP BY merchant_name COLLATE NOCASE ORDER BY n DESC, last DESC LIMIT 60`
   ).bind(userId);
 export const toMerchants = (results) => results.map((r) => ({ name: r.name, categoryId: r.categoryId }));
 

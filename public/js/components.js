@@ -50,7 +50,7 @@ export function movementGroups(charges, { cats, cards, mode = "category" }) {
       `);
       row.href = "#/pago?id=" + c.id;
       row.addEventListener("pointerdown", () => prefetch("/charges/" + c.id), { passive: true }); // la pantalla Pago ya tiene sus datos al entrar
-      if (i < g.rows.length - 1) row.style.borderBottom = "1px solid var(--line-soft)";
+      if (i < g.rows.length - 1) row.style.borderBottom = "1.5px solid var(--line-soft)";
       const lead = row.querySelector("[data-lead]");
       const sub = row.querySelector("[data-sub]");
       if (mode === "category" || history) {
@@ -115,7 +115,7 @@ export function cardChips(cards, selectedId, onPick, firstId, { cash = true } = 
   return opts.map((o) => {
     const on = selectedId === o.id;
     const b = html(`
-      <button type="button" style="flex:none;width:128px;height:56px;box-sizing:border-box;padding:0 12px;border:1.5px solid var(--line);border-radius:16px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1),opacity .2s,box-shadow .2s">
+      <button type="button" style="flex:none;width:128px;height:56px;box-sizing:border-box;padding:0 12px;border:1.5px solid var(--line);border-radius:16px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s">
         <span data-n style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%"></span>
         <span data-s style="font-size:12px;font-weight:600;letter-spacing:1.2px"></span>
       </button>
@@ -124,7 +124,6 @@ export function cardChips(cards, selectedId, onPick, firstId, { cash = true } = 
     b.style.background = o.bg;
     b.style.color = o.fg;
     b.style.borderColor = cardBorder(o.bg);
-    b.style.opacity = on ? "1" : ".75";
     b.style.transform = on ? "translateY(-2px)" : "none";
     b.style.boxShadow = on ? "0 0 0 2px var(--bg),0 0 0 4px var(--ink)" : "none";
     b.querySelector("[data-n]").textContent = o.name;
@@ -163,7 +162,8 @@ export function seeAllLink(href) {
 
 export function emptyNote(text) {
   const d = document.createElement("div");
-  d.style.cssText = "margin-top:10px;padding:16px;border:1.5px dashed var(--line-dash);border-radius:20px;font-size:15px;font-weight:600;color:var(--muted);text-align:center";
+  d.className = "empty-note";
+  d.style.cssText = "margin-top:10px;padding:16px;border:1.5px dashed var(--line-dash);border-radius:20px;font-size:15px;font-weight:600;line-height:1.35;color:var(--muted);text-align:center;text-wrap:balance";
   d.textContent = text;
   return d;
 }
@@ -511,7 +511,7 @@ export function listScreen(title, addHref, addLabel) {
         <span class="title">${title}</span>
         <span style="width:44px"></span>
       </div>
-      <div data-list style="margin-top:8px;display:flex;flex-direction:column;gap:10px"></div>
+      <div data-list class="lista" style="margin-top:8px;display:flex;flex-direction:column;gap:10px"></div>
       <div class="error" role="alert" style="margin-top:10px"></div>
       <a href="${addHref}" style="margin-top:12px;height:64px;box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:20px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:700" data-press>
         ${ICON.plus}
@@ -806,7 +806,7 @@ export function askAmount(title, cat, done) {
 // sin spent la fila enseña solo el nombre (bienvenida). onChange avisa tras cada cambio.
 export function budgetRow(c, { get, set, spent = null, onChange }) {
   const r = html(`
-    <div class="card-box" style="padding:8px 10px 8px 12px;display:flex;align-items:center;gap:10px">
+    <div class="card-box" style="padding:8px 8px 8px 10px;display:flex;align-items:center;gap:8px">
       <span data-ic class="ic-circle" style="width:38px;height:38px"></span>
       <span style="flex:1;min-width:0">
         <span data-name style="display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
@@ -857,7 +857,7 @@ export function guidedTour(steps, onDone) {
     <div style="position:absolute;inset:0;z-index:40;touch-action:none">
       <div data-ring style="position:absolute;box-sizing:border-box;border-radius:22px;border:2px solid #FFFFFF;box-shadow:0 0 0 100vmax rgba(27,27,31,.58);transition:left .35s cubic-bezier(.3,1.1,.5,1),top .35s cubic-bezier(.3,1.1,.5,1),width .35s,height .35s"></div>
       <div data-bubble class="card-box" style="position:absolute;left:20px;right:20px;padding:14px 16px;transition:top .35s cubic-bezier(.3,1.1,.5,1)">
-        <div data-title style="font-size:19px;font-weight:800;letter-spacing:-.3px"></div>
+        <div data-title style="font-size:20px;font-weight:800;letter-spacing:-.3px"></div>
         <div data-text style="margin-top:4px;font-size:14px;font-weight:500;line-height:1.35;color:var(--muted)"></div>
         <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px">
           <span data-dots style="display:flex;gap:6px"></span>

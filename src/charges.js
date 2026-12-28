@@ -397,7 +397,10 @@ async function createManual(request, env, user) {
 
   // Sin comercio se enseña el nombre de la categoría, pero sin clave: no es el mismo "comercio" que los demás.
   const typed = String(merchant || "").trim().slice(0, 80);
-  const name = typed || cat.name;
+  // El mismo comercio con otras mayúsculas ("mercadona") toma el nombre con el que ya sale en la app.
+  const key = normalize(typed);
+  const known = key ? await env.DB.prepare("SELECT merchant_name FROM charges WHERE user_id = ? AND merchant_key = ? ORDER BY occurred_at DESC LIMIT 1").bind(user.id, key).first() : null;
+  const name = known && known.merchant_name.toLowerCase() === typed.toLowerCase() ? known.merchant_name : typed || cat.name;
   const cardUsed = card ? card.id : null;
   const fixedId = repeat === true ? await createFixed(env, user.id, { name, key: normalize(typed), concept: concept || null, amount, categoryId: cat.id, cardId: cardUsed, when }) : null;
   const res = await env.DB.prepare(

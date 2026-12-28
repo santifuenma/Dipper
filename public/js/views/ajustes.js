@@ -170,7 +170,7 @@ export function renderAjustes() {
   });
   const shops = row(ICON.store, "#FFA8D2", "Comercios recordados", "Los que se colocan solos");
   shops.href = "#/comercios";
-  const fixed = row(ICON.repeat, "#CDF56B", "Gastos fijos", "Se apuntan solos cada mes");
+  const fixed = row(ICON.repeat, "#CDB6FF", "Gastos fijos", "Se apuntan solos cada mes");
   fixed.href = "#/fijos";
   // Todos los pagos en un CSV. En el iPhone se ofrece compartirlo (guardar en Archivos, correo…); si no, se descarga.
   const down = row(ICON.download, "#98EBC6", "Descargar mis pagos", "Un archivo para Excel o Numbers");
@@ -199,7 +199,7 @@ export function renderAjustes() {
       busy(down, false);
     }
   });
-  const look = row(ICON.contrast, "#FFC2A1", "Aspecto", "");
+  const look = row(ICON.contrast, "#FFC93C", "Aspecto", "");
   look.setAttribute("role", "button"); look.tabIndex = 0;
   const drawLook = () => (look.querySelector("[data-sub]").textContent = LOOKS.find(([id]) => id === window.aspecto.get())[1]);
   drawLook();
@@ -279,7 +279,7 @@ export function renderAjustes() {
     let on = false;
     let canTest = false; // solo el entorno de pruebas
     const draw = () => {
-      avisos.querySelector("[data-sub]").textContent = on ? "Te avisamos de cada pago por revisar" : "Una notificación por cada pago nuevo";
+      avisos.querySelector("[data-sub]").textContent = on ? "Te avisamos de cada pago por revisar" : "Uno por cada pago nuevo";
       avisos.querySelector("[data-end]").innerHTML = pill(on);
       test.hidden = !(on && canTest);
     };

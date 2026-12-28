@@ -162,3 +162,14 @@ it("una fecha fuera de rango da error en vez de guardarse con la de hoy", async 
   expect(r.status).toBe(400);
   expect((await a.call("/history")).data.charges).toHaveLength(0);
 });
+
+describe("comercios escritos a mano", () => {
+  it("con otras mayúsculas es el mismo comercio y sale una sola vez", async () => {
+    const a = await cuenta();
+    for (const merchant of ["Mercadona", "mercadona"]) {
+      expect((await a.call("/charges", { amountCents: 500, merchant, categoryId: a.cat("Ocio") })).status).toBe(201);
+    }
+    const { merchants } = (await a.call("/charges/new")).data;
+    expect(merchants.filter((m) => m.name.toLowerCase() === "mercadona")).toEqual([{ name: "Mercadona", categoryId: a.cat("Ocio") }]);
+  });
+});

@@ -9,11 +9,11 @@ const thousands = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 // 123450 -> "1.234,50 €"
 export function euros(cents) {
   const abs = Math.abs(Math.round(cents));
-  return (cents < 0 ? "-" : "") + thousands(Math.floor(abs / 100)) + "," + String(abs % 100).padStart(2, "0") + " €";
+  return (cents < 0 ? "−" : "") + thousands(Math.floor(abs / 100)) + "," + String(abs % 100).padStart(2, "0") + " €";
 }
 
 // 128450 -> "1.285" (euros redondeados, como en el diseño)
-export const eurosInt = (cents) => (cents < 0 ? "-" : "") + thousands(Math.round(Math.abs(cents) / 100));
+export const eurosInt = (cents) => (cents < 0 ? "−" : "") + thousands(Math.round(Math.abs(cents) / 100));
 
 // Lo que queda, restado de las cifras redondeadas que se ven: así gastado + queda siempre suma el presupuesto.
 export const leftShown = (budgetCents, spentCents) => (Math.round(budgetCents / 100) - Math.round(spentCents / 100)) * 100;

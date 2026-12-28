@@ -19,10 +19,10 @@ export function renderPorRevisar() {
       <div class="topbar">
         <a href="#/" data-back class="icon-btn" aria-label="Volver">${ICON.back}</a>
         <span class="title">Por revisar</span>
-        <span data-count style="min-width:44px;height:32px;box-sizing:border-box;padding:0 12px;border-radius:99px;background:var(--ink);color:var(--on-ink);font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center">·</span>
+        <span data-count hidden style="min-width:44px;height:32px;box-sizing:border-box;padding:0 12px;border-radius:99px;background:var(--ink);color:var(--on-ink);font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center">·</span>
       </div>
       <div style="flex:1;min-height:0;padding:10px 0 max(24px, env(safe-area-inset-bottom))">
-        <div style="font-size:16px;font-weight:500;line-height:1.4;color:var(--muted);margin-bottom:14px">Pagos de Apple Pay que llegaron solos. Confirma la categoría y Dipper la recordará para ese comercio.</div>
+        <div data-intro hidden style="font-size:16px;font-weight:500;line-height:1.4;color:var(--muted);margin-bottom:14px">Pagos de Apple Pay que llegaron solos. Confirma la categoría y Dipper la recordará para ese comercio.</div>
         <div data-list></div>
         <div class="error" role="alert"></div>
       </div>
@@ -261,8 +261,8 @@ export function renderPorRevisar() {
 
   function allDoneView() {
     return html(`
-      <div style="margin-top:10px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:20px 10px">
-        <div class="stick" style="width:120px;height:120px;border-radius:40px;border:1.5px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:center;margin-bottom:8px">
+      <div style="margin-top:10px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:20px 0">
+        <div class="stick" style="width:120px;height:120px;border-radius:28px;border:1.5px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:center;margin-bottom:8px">
           <span aria-hidden="true" style="display:flex;padding-left:8px">
             ${dots(28)}
           </span>
@@ -282,7 +282,10 @@ export function renderPorRevisar() {
       return st.done ? doneCard(it, st) : openCard(it, st);
     });
     const open = items.filter((it) => !state.get(it.id).done).length;
-    count.textContent = loaded ? String(open) : "·";
+    // Sin nada por revisar no hay contador ni instrucciones: solo "Todo al día".
+    count.textContent = String(open);
+    count.hidden = !loaded || open === 0;
+    el.querySelector("[data-intro]").hidden = !loaded || open === 0;
     if (loaded && open === 0) {
       const empty = allDoneView();
       empty.querySelector("[data-home]").addEventListener("click", () => go("/"));

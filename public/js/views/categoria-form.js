@@ -76,7 +76,7 @@ export function renderCategoriaForm(params) {
     b.type = "button";
     b.setAttribute("aria-expanded", open ? "true" : "false");
     b.textContent = open ? "Menos" : kind === "icons" ? "Más iconos" : "Más colores";
-    b.style.cssText = "height:44px;padding:0 16px;border-radius:99px;border:1.5px dashed var(--line-dash);background:transparent;color:var(--ink);font:700 14px/1 inherit;font-family:inherit;cursor:pointer";
+    b.style.cssText = "height:44px;padding:0 16px;border-radius:99px;border:1.5px dashed var(--line-dash);background:transparent;color:var(--ink);font-size:14px;font-weight:700;cursor:pointer";
     b.addEventListener("click", () => {
       if (kind === "icons") st.moreIcons = !st.moreIcons;
       else st.moreColors = !st.moreColors;

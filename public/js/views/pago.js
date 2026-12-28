@@ -17,7 +17,7 @@ export function renderPago(params) {
         <span class="title">Pago</span>
         <button type="button" data-delete class="round-btn dash" aria-label="Borrar pago" hidden>${ICON.trash}</button>
       </div>
-      <div style="flex:1;min-height:0;padding:8px 0 12px">
+      <div class="pago" style="flex:1 0 auto;padding:8px 0 12px">
         <div data-del-hint class="hint-danger" style="margin-bottom:10px"></div>
         <div data-card class="card-box" style="border-radius:28px;padding:16px 18px" hidden>
           <div data-amount-box></div>
@@ -121,7 +121,7 @@ export function renderPago(params) {
           categories: st.categories,
           max: 6,
           note: c.noMerchant ? undefined : "Se cambia en todos los pagos de este comercio.",
-          fits: () => q("[data-cards-wrap]").getBoundingClientRect().bottom <= save.getBoundingClientRect().top - 8,
+          fits: () => el.scrollHeight <= el.clientHeight + 1,
           onInput: (text) => {
             st.draft = text.replace(/\s+/g, " ");
             save.disabled = !changed();
