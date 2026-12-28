@@ -114,6 +114,8 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
 - Varias filas del mismo tema van en una sola caja con separadores (`.grupo`), no en una caja cada una.
 - "Ver todos" acompaña al título de su lista, y solo si hay más de lo que se ve.
 - En pantallas largas la barra se queda fija arriba (`.topbar.fija`).
+- **Capas**: cada `.screen` va aislada (`isolation: isolate`), así que nada de una pantalla puede tapar una hoja, la
+  guía o el aviso de Face ID. Las hojas se añaden a `#app`, nunca dentro de la pantalla.
 
 ## Patrones
 

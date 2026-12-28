@@ -70,7 +70,9 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 .noscroll { scrollbar-width: none; }
 .noscroll::-webkit-scrollbar { display: none; }
 
+/* isolation: las capas de una pantalla (fichas apiladas, tarjetas) se quedan dentro; las hojas van siempre encima. */
 .screen {
+  isolation: isolate;
   position: absolute;
   top: 0;
   bottom: 0;
