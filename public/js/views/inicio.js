@@ -299,6 +299,11 @@ export function renderInicio() {
           const pill = a.querySelector("[data-over]");
           pill.hidden = false;
           pill.textContent = "+" + eurosInt(-leftShown(t.budgetCents, spent)) + " €";
+        } else if (t.state === "near") {
+          const pill = a.querySelector("[data-over]");
+          pill.hidden = false;
+          pill.style.cssText += ";background:#fff;color:#1B1B1F";
+          pill.textContent = "quedan " + eurosInt(leftShown(t.budgetCents, spent)) + " €";
         }
         return a;
       })

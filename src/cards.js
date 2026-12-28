@@ -87,6 +87,7 @@ async function update(request, env, user, id) {
 async function remove(env, user, id) {
   // Los pagos se conservan; solo pierden la tarjeta.
   await env.DB.prepare("UPDATE charges SET card_id = NULL WHERE card_id = ? AND user_id = ?").bind(id, user.id).run();
+  await env.DB.prepare("UPDATE fixed_expenses SET card_id = NULL WHERE card_id = ? AND user_id = ?").bind(id, user.id).run();
   const res = await env.DB.prepare("DELETE FROM cards WHERE id = ? AND user_id = ?").bind(id, user.id).run();
   if (!res.meta.changes) return json({ error: "Esa tarjeta ya no existe." }, 404);
   return json({ ok: true });

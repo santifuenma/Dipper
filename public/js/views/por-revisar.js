@@ -3,7 +3,7 @@ import { api, onReturn } from "../api.js";
 import { go } from "../app.js";
 import { html, ICON, iconSize } from "../dom.js";
 import { euros, when } from "../format.js";
-import { cardChips, dots, merchantEditor, penButton, rawLine } from "../components.js";
+import { cardChips, dots, merchantEditor, newCategoryChip, penButton, rawLine } from "../components.js";
 
 
 export function renderPorRevisar() {
@@ -56,12 +56,16 @@ export function renderPorRevisar() {
           <div data-cats class="chips-fill" style="margin-top:10px"></div>
         </div>
         <div data-foot style="padding:10px 16px 16px;border-top:1.5px solid rgba(27,27,31,.1)">
-          <button type="button" role="switch" data-rem style="width:100%;display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:6px 0;font-size:14px;font-weight:700;color:#1B1B1F;cursor:pointer;text-align:left">
+          <div style="display:flex;align-items:center;gap:12px">
+          <button type="button" role="switch" data-rem style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:6px 0;font-size:14px;font-weight:700;color:#1B1B1F;cursor:pointer;text-align:left">
             <span aria-hidden="true" data-sw style="position:relative;flex:none;width:44px;height:26px;border-radius:99px;box-sizing:border-box;border:1.5px solid rgba(27,27,31,.22);transition:background .2s">
               <span data-knob style="position:absolute;top:2px;width:18px;height:18px;border-radius:50%;background:#1B1B1F;transition:left .25s cubic-bezier(.3,1.6,.5,1)"></span>
             </span>
             Recordar este comercio
           </button>
+          <button type="button" data-discard class="round-btn dash" style="flex:none" aria-label="Descartar este pago">${ICON.trash}</button>
+          </div>
+          <div data-discard-hint class="hint-danger" style="margin-top:6px"></div>
           <button type="button" data-confirm class="btn btn-lima" style="margin-top:8px">Confirmar</button>
         </div>
       </div>
@@ -190,6 +194,11 @@ export function renderPorRevisar() {
             drawCats();
           });
           return chip;
+        }),
+        newCategoryChip((c) => {
+          categories.push(c);
+          st.sel = c.id;
+          draw();
         })
       );
       confirmBtn.disabled = !st.sel || !it.amountCents || st.saving || (it.cardCheck && !st.card);
@@ -202,6 +211,28 @@ export function renderPorRevisar() {
     card.querySelector("[data-knob]").style.left = st.rem ? "20px" : "2px";
     rem.addEventListener("click", () => {
       st.rem = !st.rem;
+      draw();
+    });
+
+    // Descartar: un pago que no es tuyo o que no quieres contar. Dos toques, como toda papelera.
+    const discard = card.querySelector("[data-discard]");
+    discard.classList.toggle("danger", !!st.discarding);
+    card.querySelector("[data-discard-hint]").textContent = st.discarding ? "Toca otra vez la papelera para borrar este pago." : "";
+    discard.addEventListener("click", async () => {
+      const again = st.discarding;
+      for (const s of state.values()) s.discarding = false;
+      if (!again) {
+        st.discarding = true;
+        return draw();
+      }
+      error.textContent = "";
+      try {
+        await api(`/charges/${it.id}/delete`, {});
+        items = items.filter((x) => x !== it);
+        state.delete(it.id);
+      } catch (err) {
+        error.textContent = err.message;
+      }
       draw();
     });
 

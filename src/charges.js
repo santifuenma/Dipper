@@ -1,15 +1,15 @@
 // Movimientos: datos de un mes (Inicio, tarjeta, categoría, lista) y cambiar o borrar un pago.
+import { eurosInt, leftShown } from "../public/js/format.js";
 import { applyBudgets, budgetsStmt } from "./budget.js";
 import { categoriesStmt } from "./categories.js";
-import { normalize } from "./merchants.js";
+import { applyFixed, createFixed, dueStmt } from "./fixed.js";
+import { merchantInfo, normalize } from "./merchants.js";
 import { cleanMerchantName, merchantsStmt, renameMerchantStmts, toMerchants } from "./payments.js";
-import { json, monthKey, readJson } from "./util.js";
-
-const dayKeyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" });
+import { dateKey, json, monthKey, readJson, shiftMonth } from "./util.js";
 
 // Días que quedan del mes después de hoy, en hora de Madrid (para "tocan X € al día").
 export function daysLeftInMonth(now = Date.now()) {
-  const [y, mo, d] = dayKeyFmt.format(now).split("-").map(Number);
+  const [y, mo, d] = dateKey(now).split("-").map(Number);
   return new Date(Date.UTC(y, mo, 0)).getUTCDate() - d;
 }
 
@@ -53,6 +53,7 @@ export function monthSummary({ month, current, charges, cards, categories, month
         ...t,
         spentCents: spent,
         leftCents: left,
+        state: budgetState(t.budgetCents, spent),
         // "Para llegar a fin de mes, tocan unos X € al día": solo en el mes actual, con presupuesto y aire.
         perDayCents: isCurrent && t.budgetCents > 0 && left > 0 && daysLeft > 0 ? Math.floor(left / daysLeft) : null,
         byCard: [...sumBy(mine, "cardId")].map(([cardId, spentCents]) => ({ cardId, spentCents })),
@@ -64,11 +65,11 @@ export function monthSummary({ month, current, charges, cards, categories, month
 // Lo gastado el mes anterior. Con el mes en marcha, solo hasta el mismo día, para comparar lo mismo con lo mismo.
 // null si no hubo nada (no hay con qué comparar).
 export function previousMonth(rows, month, isCurrent, now = Date.now()) {
-  const today = Number(dayKeyFmt.format(now).slice(8, 10));
+  const today = Number(dateKey(now).slice(8, 10));
   let cents = 0;
   let any = false;
   for (const r of rows) {
-    const day = dayKeyFmt.format(r.at);
+    const day = dateKey(r.at);
     if (day.slice(0, 7) !== month || (isCurrent && Number(day.slice(8, 10)) > today)) continue;
     cents += r.cents;
     any = true;
@@ -76,15 +77,11 @@ export function previousMonth(rows, month, isCurrent, now = Date.now()) {
   return any ? { month, totalCents: cents, sameDay: isCurrent } : null;
 }
 
-const prevKey = (m) => {
-  const [y, mo] = m.split("-").map(Number);
-  return new Date(Date.UTC(y, mo - 2, 1)).toISOString().slice(0, 7);
-};
-
 const CHARGE_COLS = `ch.id, ch.amount_cents AS amountCents, ch.merchant_name AS merchant, ch.merchant_raw AS merchantRaw,
   ch.card_id AS cardId, ch.wallet_card AS walletCard, ch.category_id AS categoryId, ch.status, ch.source,
   ch.occurred_at AS occurredAt, ch.created_at AS createdAt, ch.concept AS concept,
-  ch.amount_raw AS amountRaw, ch.merchant_key = '' AS noMerchant`;
+  ch.amount_raw AS amountRaw, ch.merchant_key = '' AS noMerchant,
+  COALESCE(ch.ingest_key LIKE 'fijo:%', 0) AS fixed`;
 
 // Concepto: nota propia del pago; vacío = sin concepto, y más de 80 caracteres no vale.
 const cleanConcept = (s) => (typeof s === "string" ? s.trim().replace(/\s+/g, " ") : "");
@@ -106,7 +103,7 @@ async function month(env, url, user) {
   const from = Date.UTC(y, mo - 1, 1) - 86400000;
   const to = Date.UTC(y, mo, 1) + 86400000;
   // Todo lo que necesita la pantalla en un solo viaje a la base (cada consulta suelta cuesta una ida y vuelta).
-  const [monthRes, cardsRes, catsRes, userRes, pendingRes, lastRes, budgetsRes, prevRes] = await env.DB.batch([
+  const [monthRes, cardsRes, catsRes, userRes, pendingRes, lastRes, budgetsRes, prevRes, fixedRes] = await env.DB.batch([
     env.DB.prepare(
       `SELECT ${CHARGE_COLS} FROM charges ch WHERE ch.user_id = ? AND ch.occurred_at >= ? AND ch.occurred_at < ? ORDER BY ch.occurred_at DESC`
     ).bind(user.id, from, to),
@@ -122,7 +119,10 @@ async function month(env, url, user) {
       Date.UTC(y, mo - 2, 1) - 86400000,
       Date.UTC(y, mo - 1, 1) + 86400000
     ),
+    dueStmt(env, user.id),
   ]);
+  // Gastos fijos que ya tocaban: se apuntan y se vuelve a leer el mes (como mucho una vez al mes por cada uno).
+  if (await applyFixed(env, user.id, fixedRes.results)) return month(env, url, user);
   const all = monthRes.results.filter((c) => monthKey(c.occurredAt) === m);
   const cards = cardsRes.results;
   // El presupuesto que valía en ese mes, no el de hoy.
@@ -132,7 +132,7 @@ async function month(env, url, user) {
 
   const current = monthKey(Date.now());
   const latest = last && last.t ? monthKey(last.t) : current;
-  const summary = monthSummary({ month: m, current, charges: all, cards, categories, monthlyBudgetCents: monthly, previous: previousMonth(prevRes.results, prevKey(m), m === current) });
+  const summary = monthSummary({ month: m, current, charges: all, cards, categories, monthlyBudgetCents: monthly, previous: previousMonth(prevRes.results, shiftMonth(m, -1), m === current) });
 
   // ?tarjeta= o ?categoria= dejan solo esos pagos en la lista (los totales siguen siendo del mes).
   // 0 = los que no tienen: sin tarjeta (efectivo y otros) o sin categoría (por revisar).
@@ -232,7 +232,7 @@ async function exportCsv(env, user) {
   };
   const lines = results.map((r) =>
     [
-      dayKeyFmt.format(r.at),
+      dateKey(r.at),
       cell(r.merchant),
       cell(r.concept),
       cell(r.category || "Por revisar"),
@@ -312,12 +312,78 @@ async function update(request, env, user, id) {
   return json({ ok: true });
 }
 
+// En qué punto está una categoría: "over" (pasada), "near" (queda el 15 % o menos), "ok" o null (sin presupuesto).
+export function budgetState(budgetCents, spentCents) {
+  if (!(budgetCents > 0)) return null;
+  return spentCents > budgetCents ? "over" : spentCents >= budgetCents * 0.85 ? "near" : "ok";
+}
+
+// Aviso para la notificación de un pago que deja su categoría cerca del tope o pasada; null si va bien.
+export async function budgetNote(env, userId, categoryId, at) {
+  const m = monthKey(at);
+  const [y, mo] = m.split("-").map(Number);
+  const [catsRes, budgetsRes, sumRes] = await env.DB.batch([
+    categoriesStmt(env, userId),
+    budgetsStmt(env, userId, m),
+    env.DB.prepare("SELECT occurred_at AS at, amount_cents AS cents FROM charges WHERE user_id = ? AND category_id = ? AND occurred_at >= ? AND occurred_at < ?").bind(
+      userId,
+      categoryId,
+      Date.UTC(y, mo - 1, 1) - 86400000,
+      Date.UTC(y, mo, 1) + 86400000
+    ),
+  ]);
+  const cat = applyBudgets(budgetsRes.results, catsRes.results, 0).categories.find((c) => c.id === categoryId);
+  if (!cat) return null;
+  const spent = sumRes.results.filter((r) => monthKey(r.at) === m).reduce((a, r) => a + r.cents, 0);
+  const state = budgetState(cat.budgetCents, spent);
+  const left = eurosInt(Math.abs(leftShown(cat.budgetCents, spent)));
+  if (state === "over") return `Te has pasado ${left} € en ${cat.name}.`;
+  return state === "near" ? `Quedan ${left} € en ${cat.name}.` : null;
+}
+
+// Lo que necesita Nuevo gasto: categorías, tarjetas, tus comercios y la tarjeta del último gasto a mano.
+async function formData(env, user) {
+  const [catsRes, cardsRes, merchantsRes, lastRes] = await env.DB.batch([
+    categoriesStmt(env, user.id),
+    env.DB.prepare("SELECT id, name, last4, color FROM cards WHERE user_id = ? ORDER BY id").bind(user.id),
+    merchantsStmt(env, user.id),
+    env.DB.prepare("SELECT card_id AS id FROM charges WHERE user_id = ? AND source = 'manual' AND ingest_key IS NULL ORDER BY created_at DESC, id DESC LIMIT 1").bind(user.id),
+  ]);
+  const cards = cardsRes.results;
+  const last = lastRes.results[0];
+  return json({
+    categories: catsRes.results,
+    cards,
+    merchants: toMerchants(merchantsRes.results).filter((m) => !catsRes.results.some((c) => c.name === m.name)),
+    cardId: last ? last.id : cards.length ? cards[0].id : null,
+  });
+}
+
+// Categoría para un comercio que se escribe a mano: la recordada, la de su último pago o la que sugiere su nombre.
+async function suggest(env, url, user) {
+  const name = (url.searchParams.get("comercio") || "").slice(0, 80);
+  const info = merchantInfo(name);
+  const keys = [info.key, normalize(name)];
+  if (!keys[1]) return json({ categoryId: null });
+  const [ruleRes, lastRes, catsRes] = await env.DB.batch([
+    env.DB.prepare("SELECT category_id AS id FROM merchant_rules WHERE user_id = ? AND merchant_key IN (?, ?) LIMIT 1").bind(user.id, ...keys),
+    env.DB.prepare(
+      `SELECT category_id AS id FROM charges WHERE user_id = ? AND category_id IS NOT NULL AND (merchant_key IN (?, ?) OR merchant_name = ? COLLATE NOCASE)
+       ORDER BY occurred_at DESC LIMIT 1`
+    ).bind(user.id, ...keys, name.trim()),
+    categoriesStmt(env, user.id),
+  ]);
+  const found = ruleRes.results[0] || lastRes.results[0] || (info.slug && catsRes.results.find((c) => c.icon === info.slug));
+  return json({ categoryId: found ? found.id : null });
+}
+
 // Gasto añadido a mano (efectivo, Bizum, recibos…): entra ya con su categoría.
 async function createManual(request, env, user) {
-  const { amountCents, merchant, categoryId, cardId, date, concept: rawConcept } = await readJson(request);
+  const { amountCents, merchant, categoryId, cardId, date, repeat, concept: rawConcept } = await readJson(request);
   const concept = cleanConcept(rawConcept).slice(0, 80);
   const amount = Math.round(Number(amountCents));
-  if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000) return json({ error: "Escribe un importe." }, 400);
+  // Negativo = devolución, como en los pagos de Apple Pay.
+  if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 100000000) return json({ error: "Escribe un importe." }, 400);
   const cat = await env.DB.prepare("SELECT id, name FROM categories WHERE id = ? AND user_id = ?").bind(Number.isInteger(categoryId) ? categoryId : -1, user.id).first();
   if (!cat) return json({ error: "Elige una categoría." }, 400);
   let card = null;
@@ -332,12 +398,14 @@ async function createManual(request, env, user) {
   // Sin comercio se enseña el nombre de la categoría, pero sin clave: no es el mismo "comercio" que los demás.
   const typed = String(merchant || "").trim().slice(0, 80);
   const name = typed || cat.name;
+  const cardUsed = card ? card.id : null;
+  const fixedId = repeat === true ? await createFixed(env, user.id, { name, key: normalize(typed), concept: concept || null, amount, categoryId: cat.id, cardId: cardUsed, when }) : null;
   const res = await env.DB.prepare(
     `INSERT INTO charges (user_id, amount_cents, merchant_raw, merchant_key, merchant_name, card_id, wallet_card,
-       category_id, status, source, occurred_at, created_at, concept)
-     VALUES (?, ?, ?, ?, ?, ?, NULL, ?, 'done', 'manual', ?, ?, ?)`
+       category_id, status, source, occurred_at, created_at, concept, ingest_key)
+     VALUES (?, ?, ?, ?, ?, ?, NULL, ?, 'done', 'manual', ?, ?, ?, ?)`
   )
-    .bind(user.id, amount, name, normalize(typed), name, card ? card.id : null, cat.id, when, now, concept || null)
+    .bind(user.id, amount, name, normalize(typed), name, cardUsed, cat.id, when, now, concept || null, fixedId ? `fijo:${fixedId}:${monthKey(when)}` : null)
     .run();
   return json({ id: res.meta.last_row_id }, 201);
 }
@@ -355,6 +423,8 @@ export async function handleCharges(request, env, url, user) {
   if (p === "/api/history" && m === "GET") return history(env, url, user);
   if (p === "/api/search" && m === "GET") return search(env, url, user);
   if (p === "/api/export" && m === "GET") return exportCsv(env, user);
+  if (p === "/api/charges/new" && m === "GET") return formData(env, user);
+  if (p === "/api/suggest" && m === "GET") return suggest(env, url, user);
   if (p === "/api/charges" && m === "POST") return createManual(request, env, user);
   const match = p.match(/^\/api\/charges\/(\d+)(\/delete)?$/);
   if (!match) return null;

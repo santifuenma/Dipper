@@ -7,6 +7,7 @@ import { handleCharges } from "./charges.js";
 import { handleBudget } from "./budget.js";
 import { handleOnboarding } from "./onboarding.js";
 import { handlePush } from "./push.js";
+import { handleFixed } from "./fixed.js";
 import { handleRemembered } from "./remembered.js";
 import { json } from "./util.js";
 
@@ -38,6 +39,7 @@ export default {
         (await handlePush(request, env, url, user)) ||
         (await handleOnboarding(request, env, url, user)) ||
         (await handleRemembered(request, env, url, user)) ||
+        (await handleFixed(request, env, url, user)) ||
         (await handleCards(request, env, url, user)) ||
         (await handleCategories(request, env, url, user)) ||
         (await handleCharges(request, env, url, user)) ||

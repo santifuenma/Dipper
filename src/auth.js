@@ -245,6 +245,7 @@ async function deleteAccount(request, env, user) {
   const id = user.id;
   await env.DB.batch([
     env.DB.prepare("DELETE FROM charges WHERE user_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM fixed_expenses WHERE user_id = ?").bind(id),
     env.DB.prepare("DELETE FROM merchant_rules WHERE user_id = ?").bind(id),
     env.DB.prepare("DELETE FROM merchant_names WHERE user_id = ?").bind(id),
     env.DB.prepare("DELETE FROM cards WHERE user_id = ?").bind(id),

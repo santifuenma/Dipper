@@ -97,6 +97,7 @@ async function mostrar() {
     // Pago registrado y categorizado solo: se dice dónde ha ido, y si queda algo por revisar.
     title = `${last.merchant} · ${euros(last.amountCents)}`;
     body = `Registrado en ${last.category || "su categoría"}.`;
+    if (last.note) body += " " + last.note; // cerca del tope de la categoría, o pasada
     if (n > 0) body += ` Tienes ${n} ${n === 1 ? "pago" : "pagos"} por revisar.`;
     else path = "/";
   } else if (items && n === 0) body = "No tienes pagos por revisar.";

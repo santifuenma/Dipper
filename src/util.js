@@ -45,3 +45,13 @@ export async function readJson(request) {
 // Mes de un instante en hora de Madrid: "2026-10"
 const monthKeyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit" });
 export const monthKey = (ts) => monthKeyFmt.format(ts).slice(0, 7); // "2026-10"
+
+// Día de un instante en hora de Madrid: "2026-10-05"
+const dateKeyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" });
+export const dateKey = (ts) => dateKeyFmt.format(ts);
+
+// Mes n meses después (o antes, si es negativo): "2026-12", 1 → "2027-01"
+export function shiftMonth(month, n) {
+  const [y, m] = month.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
+}

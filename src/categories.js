@@ -79,6 +79,8 @@ async function remove(env, user, id) {
     env.DB.prepare("UPDATE charges SET status = 'pending', category_id = NULL WHERE category_id = ? AND user_id = ?").bind(id, user.id),
     env.DB.prepare("DELETE FROM merchant_rules WHERE category_id = ? AND user_id = ?").bind(id, user.id),
     env.DB.prepare("DELETE FROM budgets WHERE category_id = ? AND user_id = ?").bind(id, user.id),
+    // Sus gastos fijos siguen, pero llegarán a Por revisar hasta que se les ponga otra.
+    env.DB.prepare("UPDATE fixed_expenses SET category_id = NULL WHERE category_id = ? AND user_id = ?").bind(id, user.id),
     env.DB.prepare("DELETE FROM categories WHERE id = ? AND user_id = ?").bind(id, user.id),
   ]);
   return json({ ok: true, movedToPending: moved.meta.changes });

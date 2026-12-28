@@ -159,3 +159,80 @@ describe("comercios recordados", () => {
     expect((await a.call("/pending/count")).data.count).toBe(1);
   });
 });
+
+describe("gastos fijos", () => {
+  it("calcula los meses que tocan, con el 31 en los meses cortos", async () => {
+    const { dueDate, dueMonths } = await import("../src/fixed.js");
+    expect(new Date(dueDate("2026-02", 31)).getUTCDate()).toBe(28);
+    const hoy = Date.UTC(2027, 1, 10, 12);
+    expect(dueMonths("2026-12", 10, hoy)).toEqual(["2027-01", "2027-02"]);
+    expect(dueMonths("2026-12", 11, hoy)).toEqual(["2027-01"]);
+    expect(dueMonths("2027-02", 1, hoy)).toEqual([]);
+    expect(dueMonths("2020-01", 1, hoy)).toHaveLength(12);
+  });
+
+  it("se apunta solo una vez, no vuelve si se borra y se puede cambiar", async () => {
+    const a = await cuenta();
+    const { data: nuevo } = await a.call("/charges", { amountCents: 70000, merchant: "Alquiler", categoryId: a.cat("Ocio"), repeat: true });
+    const ver = async () => (await a.call("/fixed")).data;
+    const { items, totalCents } = await ver();
+    expect(totalCents).toBe(70000);
+    expect(items[0]).toMatchObject({ name: "Alquiler", amountCents: 70000 });
+    expect(items[0].nextAt).toBeGreaterThan(Date.now());
+    const mes = async () => (await a.call("/month")).data.charges;
+    expect(await mes()).toHaveLength(1);
+
+    // Como si el último apuntado fuera de hace dos meses y ya hubiera pasado el día 1: toca el mes pasado y este.
+    await env.DB.prepare("UPDATE fixed_expenses SET day = 1, last_month = ?").bind(new Date(Date.now() - 75 * 86400000).toISOString().slice(0, 7)).run();
+    await a.call(`/charges/${nuevo.id}/delete`, {});
+    await Promise.all([a.call("/month"), a.call("/month")]);
+    const este = await mes();
+    expect(este).toHaveLength(1);
+    expect(este[0]).toMatchObject({ merchant: "Alquiler", fixed: 1, status: "done" });
+    await a.call(`/charges/${este[0].id}/delete`, {});
+    expect(await mes()).toHaveLength(0);
+
+    const b = await cuenta("otra@dipper.test");
+    const id = items[0].id;
+    const cambio = { amountCents: 72000, day: 5, categoryId: a.cat("Ropa"), merchant: "Piso" };
+    expect((await b.call(`/fixed/${id}/delete`, {})).status).toBe(404);
+    expect((await b.call(`/fixed/${id}`, { ...cambio, categoryId: b.cat("Ropa") })).status).toBe(404);
+    expect((await a.call(`/fixed/${id}`, { ...cambio, day: 32 })).status).toBe(400);
+    expect((await a.call(`/fixed/${id}`, cambio)).status).toBe(200);
+    await a.call(`/categories/${a.cat("Ropa")}/delete`, {});
+    expect((await ver()).items[0]).toMatchObject({ name: "Piso", day: 5, categoryId: null });
+    expect((await a.call("/auth/delete-account", { password: "contraseña1" })).status).toBe(200);
+  });
+});
+
+describe("nuevo gasto y avisos de presupuesto", () => {
+  it("admite devoluciones y propone la última tarjeta y la categoría del comercio", async () => {
+    const a = await cuenta();
+    const { data: k } = await a.call("/cards", { name: "Visa", last4: "1111", color: "#1B1B1F" });
+    expect((await a.call("/charges/new")).data.cardId).toBe(k.card.id);
+    expect((await a.call("/charges", { amountCents: -1500, merchant: "Kiosko Paco", categoryId: a.cat("Ropa") })).status).toBe(201);
+    expect((await a.call("/month")).data.totalCents).toBe(-1500);
+    const { data } = await a.call("/charges/new");
+    expect(data.cardId).toBeNull();
+    expect(data.merchants).toEqual([{ name: "Kiosko Paco", categoryId: a.cat("Ropa") }]);
+    const sugiere = async (n) => (await a.call("/suggest?comercio=" + encodeURIComponent(n))).data.categoryId;
+    expect(await sugiere("kiosko paco")).toBe(a.cat("Ropa"));
+    expect(await sugiere("Mercadona")).toBe(a.cat("Súper"));
+    expect(await sugiere("12")).toBeNull();
+    expect(await sugiere("Nadie")).toBeNull();
+  });
+
+  it("avisa cuando una categoría se acerca al tope o lo pasa", async () => {
+    const a = await cuenta(); // Ocio: 150 €
+    await a.ingest(pago("CINESA", "100 €", 3));
+    const [p] = (await a.call("/pending")).data.items;
+    await a.call(`/pending/${p.id}/confirm`, { categoryId: a.cat("Ocio"), remember: true });
+    const ocio = async () => (await a.call("/month")).data.categories.find((c) => c.name === "Ocio").state;
+    const nota = async () => (await a.call("/push/ultimo")).data.item.note;
+    expect([await ocio(), await nota()]).toEqual(["ok", null]);
+    await a.ingest(pago("CINESA", "30 €", 2));
+    expect([await ocio(), await nota()]).toEqual(["near", "Quedan 20 € en Ocio."]);
+    await a.ingest(pago("CINESA", "40 €", 1));
+    expect([await ocio(), await nota()]).toEqual(["over", "Te has pasado 20 € en Ocio."]);
+  });
+});

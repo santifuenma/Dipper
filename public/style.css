@@ -164,6 +164,10 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 .chips-fill > .chip { min-width: 0; padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card-box { box-sizing: border-box; border: 1.5px solid var(--line); border-radius: 24px; background: #fff; }
 
+/* Elegir icono o color: círculo de 44; el elegido, con anillo */
+.pick { flex: none; width: 44px; height: 44px; box-sizing: border-box; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: box-shadow .2s; }
+.pick[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ink); }
+
 /* Textos y piezas que se repiten en varias pantallas (ver docs/componentes.md) */
 .title { font-size: 20px; font-weight: 800; letter-spacing: -.3px; }
 .label { display: block; font-size: 13px; font-weight: 700; color: var(--muted); }

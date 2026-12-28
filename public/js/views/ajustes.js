@@ -141,6 +141,8 @@ export function renderAjustes() {
   });
   const shops = row(ICON.store, "#FFA8D2", "Comercios recordados", "Los que se colocan solos");
   shops.href = "#/comercios";
+  const fixed = row(ICON.repeat, "#CDF56B", "Gastos fijos", "Se apuntan solos cada mes");
+  fixed.href = "#/fijos";
   // Todos los pagos en un CSV. En el iPhone se ofrece compartirlo (guardar en Archivos, correo…); si no, se descarga.
   const down = row(ICON.download, "#98EBC6", "Descargar mis pagos", "Un archivo para Excel o Numbers");
   down.setAttribute("role", "button");
@@ -168,7 +170,7 @@ export function renderAjustes() {
       busy(down, false);
     }
   });
-  rows.append(cardsRow, cats, shops, pay, pass, code);
+  rows.append(cardsRow, cats, fixed, shops, pay, pass, code);
 
   // Volver a ver la guía de bienvenida (vuelve al primer paso y a enseñar los globos del Inicio).
   const guide = row(ICON.info, "#FFA8D2", "Guía de bienvenida", "Volver a ver cómo se usa Dipper");

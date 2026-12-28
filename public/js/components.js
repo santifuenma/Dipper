@@ -1,8 +1,8 @@
 // Piezas compartidas entre Inicio, Tarjeta, Categoría y Movimientos.
-import { prefetch } from "./api.js";
-import { html, ICON, iconSize } from "./dom.js";
+import { api, prefetch } from "./api.js";
+import { busy, html, ICON, iconSize } from "./dom.js";
 import { dayKey, dayTitle, euros, eurosInt, paidOn, timeOf } from "./format.js";
-import { cardBorder, cardFg, categoryIcon } from "./icons.js";
+import { cardBorder, cardFg, CATEGORY_COLORS, CATEGORY_ICONS, categoryIcon } from "./icons.js";
 
 // Agrupa pagos (ya ordenados del más reciente al más antiguo) por día.
 export function groupByDay(charges, field = "occurredAt") {
@@ -74,7 +74,7 @@ export function movementGroups(charges, { cats, cards, mode = "category" }) {
             sub.after(when);
           }
         } else {
-          sub.textContent = (cat ? cat.name : "Por revisar") + " · " + timeOf(c.occurredAt);
+          sub.textContent = (cat ? cat.name : "Por revisar") + " · " + (c.fixed ? "fijo" : timeOf(c.occurredAt));
         }
       } else {
         lead.remove();
@@ -213,6 +213,79 @@ export function openSheet(title, text = "") {
   window.addEventListener("hashchange", close); // al cambiar de pantalla no se queda encima
   document.getElementById("app").append(bg);
   return { bg, sheet, close };
+}
+
+// Hoja "Nueva categoría" para crearla sin salir de la pantalla: nombre, icono y color. onCreated recibe la categoría.
+export function newCategorySheet(onCreated) {
+  const { sheet, close } = openSheet("Nueva categoría");
+  const st = { icon: CATEGORY_ICONS[6], color: CATEGORY_COLORS[0] };
+  const form = html(`
+    <form novalidate style="margin-top:16px;display:flex;flex-direction:column;gap:14px">
+      <input name="name" type="text" maxlength="24" autocomplete="off" aria-label="Nombre" placeholder="Nombre" class="input">
+      <div data-icons class="noscroll" style="display:flex;gap:10px;overflow-x:auto;margin:-4px -22px;padding:6px 22px"></div>
+      <div data-colors style="display:flex;justify-content:space-between;padding:4px"></div>
+      <div class="error" role="alert"></div>
+      <button type="submit" class="btn btn-lima" disabled>Crear categoría</button>
+    </form>
+  `);
+  const submit = form.querySelector("[type=submit]");
+  const round = (on, label, onClick) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pick";
+    b.setAttribute("aria-label", label);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.addEventListener("click", onClick);
+    return b;
+  };
+  function draw() {
+    const scroll = form.querySelector("[data-icons]").scrollLeft;
+    form.querySelector("[data-icons]").replaceChildren(
+      ...CATEGORY_ICONS.map((ic) => {
+        const b = round(ic === st.icon, "Icono " + ic, () => {
+          st.icon = ic;
+          draw();
+        });
+        b.innerHTML = categoryIcon(ic, 20);
+        if (ic === st.icon) b.style.background = st.color;
+        return b;
+      })
+    );
+    form.querySelector("[data-icons]").scrollLeft = scroll;
+    form.querySelector("[data-colors]").replaceChildren(
+      ...CATEGORY_COLORS.map((c) => {
+        const b = round(c === st.color, "Color " + c, () => {
+          st.color = c;
+          draw();
+        });
+        b.style.background = c;
+        return b;
+      })
+    );
+  }
+  draw();
+  form.elements.name.addEventListener("input", () => (submit.disabled = !form.elements.name.value.trim()));
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (submit.disabled) return;
+    busy(submit, true);
+    try {
+      const { category } = await api("/categories", { name: form.elements.name.value, icon: st.icon, color: st.color });
+      close();
+      onCreated(category);
+    } catch (err) {
+      form.querySelector(".error").textContent = err.message;
+      busy(submit, false);
+    }
+  });
+  sheet.append(form);
+}
+
+// Ficha punteada "+ Nueva" al final de las categorías.
+export function newCategoryChip(onCreated) {
+  const b = html(`<button type="button" class="chip" style="display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px dashed var(--line-dash);background:transparent">${iconSize(ICON.plus, 16)}<span>Nueva</span></button>`);
+  b.addEventListener("click", () => newCategorySheet(onCreated));
+  return b;
 }
 
 const fold = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -460,10 +533,12 @@ export function dots(size, { ring = "#fff", outline = false, colors = ["#FFC93C"
 }
 
 // Importe grande con cursor (Nuevo gasto, hoja de Presupuesto). el.show("12,5") lo pinta; vacío, un 0 gris.
-export function bigAmount(label = "importe") {
+export function bigAmount(label = "importe", extra = null) {
   const el = html(`
     <div style="flex:none">
-      <div data-label style="font-size:14px;font-weight:600;color:#5A5470"></div>
+      <div data-head style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <div data-label style="font-size:14px;font-weight:600;color:#5A5470"></div>
+      </div>
       <div style="display:flex;align-items:baseline;gap:6px">
         <span data-amount style="font-size:min(72px,8.6dvh);font-weight:800;line-height:1;letter-spacing:-3px"></span>
         <span class="caret" aria-hidden="true"></span>
@@ -472,6 +547,7 @@ export function bigAmount(label = "importe") {
     </div>
   `);
   el.querySelector("[data-label]").textContent = label;
+  if (extra) el.querySelector("[data-head]").append(extra);
   const amount = el.querySelector("[data-amount]");
   el.show = (value) => {
     amount.textContent = value === "" ? "0" : value;

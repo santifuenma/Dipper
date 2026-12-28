@@ -1,6 +1,7 @@
 // Avisos push de la PWA (Web Push con VAPID). El aviso va "vacío": al recibirlo, el service worker
 // (public/sw.js) pide a la API qué pagos hay por revisar y muestra la notificación. Así no hace falta
 // cifrar el contenido y los datos no pasan por Apple.
+import { budgetNote } from "./charges.js";
 import { b64url, enc, json, readJson } from "./util.js";
 
 const MAX_PER_USER = 10;
@@ -65,14 +66,15 @@ export async function handlePush(request, env, url, user) {
   if (m === "GET" && p === "/api/push/ultimo") {
     // Para el aviso: el último pago que ha entrado (de los últimos 15 minutos), con su categoría si ya la tiene.
     const r = await env.DB.prepare(
-      `SELECT ch.merchant_name, ch.amount_cents, ch.status, c.name AS category, c.icon
+      `SELECT ch.occurred_at, ch.category_id, ch.merchant_name, ch.amount_cents, ch.status, c.name AS category, c.icon
        FROM charges ch LEFT JOIN categories c ON c.id = ch.category_id
        WHERE ch.user_id = ? AND ch.created_at > ? ORDER BY ch.created_at DESC, ch.id DESC LIMIT 1`
     )
       .bind(user.id, Date.now() - 15 * 60 * 1000)
       .first();
+    const note = r && r.category_id ? await budgetNote(env, user.id, r.category_id, r.occurred_at) : null;
     return json({
-      item: r ? { merchant: r.merchant_name, amountCents: r.amount_cents, pending: r.status === "pending", category: r.category, icon: r.icon } : null,
+      item: r ? { note, merchant: r.merchant_name, amountCents: r.amount_cents, pending: r.status === "pending", category: r.category, icon: r.icon } : null,
     });
   }
   if (m !== "POST") return null;

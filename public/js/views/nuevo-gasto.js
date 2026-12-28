@@ -2,36 +2,41 @@
 import { api } from "../api.js";
 import { back } from "../nav.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
-import { dayLabel } from "../format.js";
+import { dayKey, dayLabel, eurosInt, leftShown, monthKey } from "../format.js";
 import { categoryIcon } from "../icons.js";
-import { bigAmount, cardChips, keypad } from "../components.js";
+import { bigAmount, cardChips, keypad, newCategoryChip } from "../components.js";
 
-
-export function renderNuevoGasto() {
-  const st = { amount: "", cat: null, card: null, date: "hoy", other: null, cats: [], cards: [], saving: false };
+// Con ?fijo=ID edita un gasto fijo: el mismo formulario, con el día del mes en lugar de la fecha.
+export function renderNuevoGasto(params) {
+  const fixedId = Number(params.get("fijo")) || null;
+  const st = { refund: false, repeat: params.get("repetir") === "1", picked: false, merchants: [], amount: "", cat: null, card: null, date: "hoy", other: null, cats: [], cards: [], saving: false };
 
   const el = html(`
     <div class="screen" style="gap:8px">
       <div class="topbar">
         <a href="#/" data-back class="icon-btn" aria-label="Cerrar">${ICON.close}</a>
-        <span class="title">Nuevo gasto</span>
-        <span style="width:44px"></span>
+        <span class="title">${fixedId ? "Gasto fijo" : "Nuevo gasto"}</span>
+        ${fixedId ? `<button type="button" data-delete class="round-btn dash" aria-label="Borrar gasto fijo">${ICON.trash}</button>` : `<span style="width:44px"></span>`}
       </div>
+      <div data-del-hint class="hint-danger"></div>
 
       <div data-amount-box></div>
 
-      <label class="field" style="flex:none;height:42px">
-        <span style="display:flex;color:var(--muted)">${ICON.store}</span>
-        <input name="merchant" type="text" maxlength="80" aria-label="Comercio o nota" placeholder="¿Dónde? Mercadona, gasolina…">
-      </label>
+      <div style="flex:none;position:relative;z-index:3">
+        <label class="field" style="height:44px">
+          <span style="display:flex;color:var(--muted)">${ICON.store}</span>
+          <input name="merchant" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Comercio o nota" placeholder="¿Dónde? Mercadona…">
+        </label>
+        <div data-matches class="card-box" style="position:absolute;top:50px;left:0;right:0;border-radius:16px;overflow:hidden;box-shadow:0 14px 30px rgba(27,27,31,.18)" hidden></div>
+      </div>
 
-      <label class="field" style="flex:none;height:42px">
+      <label class="field" style="flex:none;height:44px">
         <span style="display:flex;color:var(--muted)">${ICON.edit}</span>
-        <input name="concept" type="text" maxlength="80" autocomplete="off" aria-label="Concepto" placeholder="Concepto (opcional): regalo de Marta…">
+        <input name="concept" type="text" maxlength="80" autocomplete="off" aria-label="Concepto" placeholder="Concepto (opcional)">
       </label>
 
       <div style="flex:none">
-        <div class="label" style="margin-bottom:6px">Categoría</div>
+        <div data-cat-label class="label" style="margin-bottom:6px">Categoría</div>
         <div data-cats class="noscroll" style="display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:2px 20px"></div>
       </div>
 
@@ -41,14 +46,14 @@ export function renderNuevoGasto() {
       </div>
 
       <div style="flex:none">
-        <div class="label" style="margin-bottom:6px">Fecha</div>
+        <div class="label" style="margin-bottom:6px">${fixedId ? "Día del mes" : "Fecha"}</div>
         <div data-dates style="display:flex;gap:8px"></div>
       </div>
 
       <div data-keys-box></div>
 
       <div class="error" role="alert"></div>
-      <button type="button" data-save class="btn btn-lima" style="flex:none" disabled>Guardar gasto</button>
+      <button type="button" data-save class="btn btn-lima" style="flex:none" disabled>${fixedId ? "Guardar cambios" : "Guardar gasto"}</button>
     </div>
   `);
 
@@ -57,7 +62,28 @@ export function renderNuevoGasto() {
   const canSave = () => value() > 0 && st.cat !== null && !st.saving;
 
   // Importe y teclado: los mismos componentes que la hoja de Presupuesto.
-  const amountEl = bigAmount();
+  const toggles = html(`<div style="display:flex;gap:8px"></div>`);
+  const toggle = (key, label, color) => {
+    const b = html(`<button type="button" class="chip" style="height:36px"></button>`);
+    b.textContent = label;
+    const paint = () => {
+      b.classList.toggle("on", st[key]);
+      b.style.background = st[key] ? color : "";
+      b.setAttribute("aria-pressed", st[key] ? "true" : "false");
+    };
+    b.addEventListener("click", () => {
+      st[key] = !st[key];
+      paint();
+      draw();
+    });
+    paint();
+    b.paint = paint;
+    toggles.append(b);
+    return b;
+  };
+  const refundChip = toggle("refund", "Devolución", "#98EBC6");
+  const repeatChip = fixedId ? null : toggle("repeat", "Cada mes", "#CDB6FF");
+  const amountEl = bigAmount("importe", toggles);
   q("[data-amount-box]").replaceWith(amountEl);
   const keys = keypad({
     style: "flex:1;min-height:96px;",
@@ -69,9 +95,72 @@ export function renderNuevoGasto() {
   q("[data-keys-box]").replaceWith(keys);
 
   function drawAmount() {
-    amountEl.show(st.amount);
+    amountEl.show(st.amount === "" || !st.refund ? st.amount : "-" + st.amount);
+    if (!fixedId) q("[data-save]").textContent = st.repeat ? "Guardar y repetir" : st.refund ? "Guardar devolución" : "Guardar gasto";
     q("[data-save]").disabled = !canSave();
   }
+
+  const newCat = newCategoryChip((c) => {
+    st.cats.push(c);
+    st.cat = c.id;
+    st.picked = true;
+    drawCats();
+    drawAmount();
+    newCat.scrollIntoView({ inline: "end", block: "nearest" });
+  });
+  newCat.style.height = "44px";
+
+  // Al escribir el comercio: los tuyos que coinciden y, si aún no has elegido categoría, la que le toca.
+  const merchant = q("[name=merchant]");
+  const matches = q("[data-matches]");
+  const fold = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  let suggestTimer = null;
+  function setSuggested(id) {
+    if (st.picked || !st.cats.some((c) => c.id === id)) return;
+    st.cat = id;
+    q("[data-cat-label]").textContent = "Categoría · sugerida";
+    drawCats();
+    drawAmount();
+    q("[data-cats]").querySelector("[aria-pressed=true]")?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  }
+  function drawMatches() {
+    const t = fold(merchant.value);
+    const list = t ? st.merchants.filter((m) => fold(m.name).includes(t) && fold(m.name) !== t).slice(0, 3) : [];
+    matches.hidden = !list.length;
+    matches.replaceChildren(
+      ...list.map((m, i) => {
+        const cat = st.cats.find((c) => c.id === m.categoryId);
+        const b = html(`<button type="button" style="width:100%;height:46px;padding:0 14px;border:0;background:transparent;color:var(--ink);display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;text-align:left;cursor:pointer"><span data-dot aria-hidden="true" style="flex:none;width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:1px solid rgba(27,27,31,.3)"></span><span data-n style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></button>`);
+        if (i) b.style.borderTop = "1.5px solid var(--line-soft)";
+        if (cat) b.querySelector("[data-dot]").style.background = cat.color;
+        b.querySelector("[data-n]").textContent = m.name;
+        b.addEventListener("pointerdown", (e) => e.preventDefault()); // el campo no pierde el foco antes del toque
+        b.addEventListener("click", () => {
+          clearTimeout(suggestTimer);
+          merchant.value = m.name;
+          matches.hidden = true;
+          setSuggested(m.categoryId);
+          merchant.blur();
+        });
+        return b;
+      })
+    );
+  }
+  merchant.addEventListener("input", () => {
+    drawMatches();
+    clearTimeout(suggestTimer);
+    const text = merchant.value.trim();
+    if (text.length < 3 || st.picked) return;
+    suggestTimer = setTimeout(
+      () =>
+        api("/suggest?comercio=" + encodeURIComponent(text))
+          .then((r) => merchant.value.trim() === text && setSuggested(r.categoryId))
+          .catch(() => {}),
+      300
+    );
+  });
+  merchant.addEventListener("keydown", (e) => e.key === "Enter" && merchant.blur());
+  merchant.addEventListener("blur", () => setTimeout(() => (matches.hidden = true), 150));
 
   function drawCats() {
     q("[data-cats]").replaceChildren(
@@ -86,11 +175,14 @@ export function renderNuevoGasto() {
         b.append(c.name);
         b.addEventListener("click", () => {
           st.cat = c.id;
+          st.picked = true;
+          q("[data-cat-label]").textContent = "Categoría";
           drawCats();
           drawAmount();
         });
         return b;
-      })
+      }),
+      newCat
     );
   }
 
@@ -110,7 +202,7 @@ export function renderNuevoGasto() {
 
   function buildDates() {
     const box = q("[data-dates]");
-    for (const [id, label] of [["hoy", "Hoy"], ["ayer", "Ayer"]]) {
+    for (const [id, label] of fixedId ? [] : [["hoy", "Hoy"], ["ayer", "Ayer"]]) {
       const b = html(`<button type="button" style="${PILL}"></button>`);
       b.textContent = label;
       b.addEventListener("click", () => {
@@ -146,12 +238,14 @@ export function renderNuevoGasto() {
       b.style.border = on ? "1.5px solid #1B1B1F" : "1.5px solid rgba(27,27,31,.22)";
       if (b.tagName === "BUTTON") b.setAttribute("aria-pressed", on ? "true" : "false");
     }
-    datePills.otra.querySelector("[data-otra-txt]").textContent = st.date === "otra" && st.other ? dayLabel(st.other) : "Otra fecha";
+    datePills.otra.querySelector("[data-otra-txt]").textContent = st.date === "otra" && st.other ? (fixedId ? `Día ${dayOf()}` : dayLabel(st.other)) : "Otra fecha";
   }
 
   function draw() {
     drawAmount();
   }
+
+  const dayOf = () => Number(dayKey(st.other).slice(8));
 
   function when() {
     if (st.date === "ayer") return Date.now() - 86400000;
@@ -172,16 +266,33 @@ export function renderNuevoGasto() {
         </div>
         <div data-title style="font-size:30px;font-weight:800;letter-spacing:-.8px"></div>
         <div data-sub style="font-size:16px;font-weight:600;color:#5A5470"></div>
+        <span data-left class="pill pop" style="visibility:hidden">·</span>
         <button type="button" data-again class="btn btn-lima" style="margin-top:18px">Añadir otro</button>
         <button type="button" data-home class="btn btn-white">Volver al inicio</button>
       </div>
     `);
     done.querySelector("[data-fill]").style.background = cat ? cat.color : "#CDF56B";
     done.querySelector("[data-title]").textContent = "Pegado en " + (cat ? cat.name : "");
-    done.querySelector("[data-sub]").textContent = `${st.amount} € · ${card ? card.name : "Efectivo"} · ${dayLabel(when())}`;
+    // Cómo queda la categoría tras apuntarlo (solo si tiene presupuesto).
+    api("/month?month=" + monthKey(when()))
+      .then((data) => {
+        const c = data.categories.find((x) => x.id === st.cat);
+        if (!c || !(c.budgetCents > 0)) return;
+        const left = leftShown(c.budgetCents, c.spentCents);
+        const pill = done.querySelector("[data-left]");
+        pill.textContent = left >= 0 ? `quedan ${eurosInt(left)} €` : `te pasas ${eurosInt(-left)} €`;
+        pill.style.background = c.state === "over" ? "#FFC2A1" : c.state === "near" ? "#FFC93C" : "#CDF56B";
+        pill.style.visibility = "visible";
+      })
+      .catch(() => {});
+    done.querySelector("[data-sub]").textContent = `${st.refund ? "-" : ""}${st.amount} € · ${card ? card.name : "Efectivo"} · ${st.repeat ? "cada mes" : dayLabel(when())}`;
     done.querySelector("[data-again]").addEventListener("click", () => {
       keys.setValue("");
       st.cat = null;
+      st.picked = st.refund = st.repeat = false;
+      refundChip.paint();
+      repeatChip.paint();
+      q("[data-cat-label]").textContent = "Categoría";
       q("[name=merchant]").value = "";
       q("[name=concept]").value = "";
       done.remove();
@@ -198,14 +309,18 @@ export function renderNuevoGasto() {
     st.saving = true;
     busy(save, true);
     try {
-      await api("/charges", {
-        amountCents: Math.round(value() * 100),
+      const body = {
+        amountCents: Math.round(value() * 100) * (st.refund ? -1 : 1),
         merchant: q("[name=merchant]").value.trim(),
         concept: q("[name=concept]").value.trim(),
         categoryId: st.cat,
         cardId: st.card,
-        date: when(),
-      });
+      };
+      if (fixedId) {
+        await api("/fixed/" + fixedId, { ...body, day: dayOf() });
+        return back("/fijos");
+      }
+      await api("/charges", { ...body, date: when(), repeat: st.repeat });
       showDone();
     } catch (err) {
       q(".error").textContent = err.message;
@@ -219,11 +334,50 @@ export function renderNuevoGasto() {
   buildDates();
   updateDates();
   draw();
-  api("/month")
+  if (fixedId) {
+    // Editar un gasto fijo: se rellena con lo que tiene. Los cambios valen para los próximos meses.
+    const del = q("[data-delete]");
+    let sure = false;
+    del.addEventListener("click", async () => {
+      if (!sure) {
+        sure = true;
+        del.classList.add("danger");
+        q("[data-del-hint]").textContent = "Toca otra vez la papelera. Lo ya apuntado se queda.";
+        return;
+      }
+      try {
+        await api(`/fixed/${fixedId}/delete`, {});
+        back("/fijos");
+      } catch (err) {
+        q(".error").textContent = err.message;
+      }
+    });
+    api("/fixed")
+      .then((data) => {
+        const f = data.items.find((x) => x.id === fixedId);
+        if (!f) throw new Error("Ese gasto fijo ya no existe.");
+        const cat = data.categories.find((c) => c.id === f.categoryId);
+        Object.assign(st, { cats: data.categories, cards: data.cards, cat: f.categoryId, card: f.cardId, picked: true, refund: f.amountCents < 0, date: "otra" });
+        // El 31 se conserva aunque el próximo mes sea más corto.
+        st.other = new Date(2026, 0, f.day, 12).getTime();
+        merchant.value = cat && cat.name === f.name ? "" : f.name;
+        q("[name=concept]").value = f.concept || "";
+        refundChip.paint();
+        keys.setValue((Math.abs(f.amountCents) / 100).toFixed(2).replace(/\.?0+$/, "").replace(".", ","));
+        drawCats();
+        drawCards();
+        updateDates();
+      })
+      .catch((err) => (q(".error").textContent = err.message));
+    return el;
+  }
+
+  api("/charges/new")
     .then((data) => {
       st.cats = data.categories;
       st.cards = data.cards;
-      st.card = data.cards.length ? data.cards[0].id : null;
+      st.merchants = data.merchants;
+      st.card = data.cardId; // la del último gasto a mano
       drawCats();
       drawCards();
     })
