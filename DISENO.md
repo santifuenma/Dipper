@@ -6,8 +6,8 @@ Nada de controles con aspecto de iOS ni colores vivos de sistema.
 
 ## Colores
 
-Todos los colores son variables de `public/style.css` con dos valores: el claro y el oscuro. La app sigue
-el modo del iPhone (`prefers-color-scheme`). Ninguna pantalla escribe un color de texto, fondo o línea a mano.
+Todos los colores son variables de `public/style.css` con dos valores: el claro y el oscuro. El modo
+se elige en Ajustes › Aspecto (Claro de partida, Oscuro o Automático); `js/aspecto.js` pone `data-oscuro` en `<html>`. Ninguna pantalla escribe un color de texto, fondo o línea a mano.
 
 | Token | Claro | Oscuro | Uso |
 |---|---|---|---|
@@ -98,6 +98,7 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
 | Comercio / fecha / días que quedan | tienda (`ICON.store`) / calendario (`ICON.calendar`) / reloj (`ICON.clock`) |
 | Código de recuperación / buscar | llave (`ICON.key`) / lupa (`ICON.search`) |
 | Gasto fijo, cada mes / descargar | flechas en bucle (`ICON.repeat`) / flecha a una bandeja (`ICON.download`) |
+| Aspecto | círculo medio relleno (`ICON.contrast`) |
 | Borrar una cifra (teclado) | `ICON.keyDelete` |
 
 ## Patrones

@@ -136,6 +136,7 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 | Al volver a la app | Inicio, Ver tarjeta, Ver categoría, Historial y Por revisar piden sus datos otra vez al volver a primer plano (`onReturn()`), sin perder lo que haya a medias. |
 | Tras un cambio | Cualquier cambio (POST) vacía lo guardado y vuelve a pedir el Inicio: nunca se enseña algo anterior a tu propio cambio. |
 | Servidor | Cada pantalla hace **una sola ida a la base** (`DB.batch`), no una por consulta; hay índices por categoría y tarjeta (migración 0010) y Smart Placement acerca el Worker a la base. |
+| Aspecto | Claro de partida; Oscuro o Automático (el del iPhone) se eligen en Ajustes. Se guarda en el dispositivo (`dipper_aspecto`), no en la cuenta, y se conserva al borrarla. |
 | Para Swift | La idea se traslada: caché local de la última respuesta, mostrar al abrir y actualizar por detrás. |
 
 ## Avisos push

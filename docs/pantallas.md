@@ -247,7 +247,7 @@ Movimientos y Presupuesto.
   - **Tu dinero**: Tarjetas, Categorías, Gastos fijos, Comercios recordados.
   - **Apple Pay y avisos**: Conectar Apple Pay y Avisos de pagos (pastilla Activar / Activado; sin la app instalada en
     la pantalla de inicio explica cómo; en el entorno de pruebas, además **Enviar aviso de prueba**).
-  - **Tu cuenta**: Face ID (si el iPhone lo admite), Cambiar contraseña, Código de recuperación, Descargar mis pagos y
+  - **Tu cuenta**: Aspecto (hoja con Claro, Oscuro y Automático; se aplica al tocar), Face ID (si el iPhone lo admite), Cambiar contraseña, Código de recuperación, Descargar mis pagos y
     Guía de bienvenida.
   - Abajo, siempre a la vista: botón blanco **Salir** con texto `--danger`, la versión y el enlace **Borrar cuenta**.
 - **Borrar cuenta**: hoja "¿Borrar tu cuenta?" que explica que se borra todo para siempre, pide la

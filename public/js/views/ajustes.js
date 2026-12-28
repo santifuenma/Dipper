@@ -23,6 +23,35 @@ function row(icon, color, title, sub) {
   return r;
 }
 
+const LOOKS = [["claro", "Claro"], ["oscuro", "Oscuro"], ["auto", "Automático"]];
+
+// Aspecto: se aplica al tocar, con la hoja abierta para ver cómo queda. Se guarda en este dispositivo.
+function lookSheet(onChange) {
+  const { sheet } = openSheet("Aspecto", "Automático usa el mismo que tu iPhone.");
+  const box = html(`<div role="group" aria-label="Aspecto" style="margin-top:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>`);
+  const chips = LOOKS.map(([id, label]) => {
+    const b = html(`<button type="button" class="chip" style="height:44px;padding:0 4px"></button>`);
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      window.aspecto.set(id);
+      draw();
+      onChange();
+    });
+    return b;
+  });
+  const draw = () =>
+    chips.forEach((b, i) => {
+      const on = LOOKS[i][0] === window.aspecto.get();
+      b.classList.toggle("on", on);
+      b.classList.toggle("papel", on);
+      b.style.background = on ? "var(--lima)" : "";
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  draw();
+  box.append(...chips);
+  sheet.append(box);
+}
+
 function recoverySheet(onCreated) {
   const faceId = session.authMethod === "passkey";
   const { sheet, close } = openSheet(
@@ -170,6 +199,11 @@ export function renderAjustes() {
       busy(down, false);
     }
   });
+  const look = row(ICON.contrast, "#FFC2A1", "Aspecto", "");
+  look.setAttribute("role", "button"); look.tabIndex = 0;
+  const drawLook = () => (look.querySelector("[data-sub]").textContent = LOOKS.find(([id]) => id === window.aspecto.get())[1]);
+  drawLook();
+  look.addEventListener("click", () => lookSheet(drawLook));
   // Filas por grupos, con su título.
   const group = (title) => {
     const l = html(`<div class="label" style="flex:none;margin:8px 4px 0"></div>`);
@@ -292,6 +326,7 @@ export function renderAjustes() {
   }
 
   group("Tu cuenta");
+  rows.append(look);
   if (face) rows.append(face);
   rows.append(pass, code, down, guide);
 
@@ -339,7 +374,9 @@ export function renderAjustes() {
       try {
         await api("/auth/delete-account", { password: faceId ? undefined : form.password.value });
         try {
+          const kept = window.aspecto.get();
           localStorage.clear();
+          window.aspecto.set(kept); // el aspecto es del dispositivo, no de la cuenta
         } catch {}
         session.user = null;
         bg.remove();

@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#F1EDF9" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#17161C" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F1EDF9">
+  <script src="/js/aspecto.js"></script>
   <title>Privacidad · Dipper</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap">
   <style>
-    :root{color-scheme:light dark;--bg:#F1EDF9;--ink:#1B1B1F;--muted:#4F4966;--surface:#FFFFFF;--line-dash:rgba(27,27,31,.4)}
-    @media (prefers-color-scheme:dark){:root{--bg:#17161C;--ink:#F4F1FA;--muted:#B9B3CB;--surface:#232229;--line-dash:rgba(244,241,250,.42)}}
+    :root{color-scheme:light;--bg:#F1EDF9;--ink:#1B1B1F;--muted:#4F4966;--surface:#FFFFFF;--line-dash:rgba(27,27,31,.4)}
+    html[data-oscuro]{color-scheme:dark;--bg:#17161C;--ink:#F4F1FA;--muted:#B9B3CB;--surface:#232229;--line-dash:rgba(244,241,250,.42)}
     body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
     main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 32px) 20px 64px}
     h1{font-size:28px;font-weight:800;letter-spacing:-.6px;margin:0 0 4px}

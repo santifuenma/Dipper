@@ -66,7 +66,7 @@ tarjeta y por categoría.
 | **Conexión con Apple Pay** | Dice si el atajo funciona, cuándo llegó el último pago y qué paso falla. El enlace personal se puede cambiar. |
 | **Tus datos** | Descargar todos los pagos en CSV y borrar la cuenta entera. |
 | **Acceso** | Correo y contraseña, Face ID (passkeys), código de recuperación por si se olvida la contraseña y cambio desde Ajustes. |
-| **Aspecto** | Modo claro y oscuro según el iPhone, contraste de texto AA y zoom con los dedos. |
+| **Aspecto** | Claro (de partida), oscuro o automático según el iPhone, a elegir en Ajustes; contraste de texto AA y zoom con los dedos. |
 
 ## Cómo llegan los pagos
 
@@ -342,6 +342,7 @@ public/
   js/app.js        # Rutas por hash y arranque
   js/components.js # Piezas compartidas: listas de movimientos, fichas, filas deslizables…
   sw.js            # Service worker: recibe los avisos y los enseña como notificación
+  js/aspecto.js    # Modo claro, oscuro o automático; se aplica antes de pintar
   js/importe.js    # Lectura de importes, compartida con el servidor
   js/push.js       # Activar y quitar los avisos en este dispositivo
   js/dom.js        # Utilidades de DOM y juego único de iconos (ICON)

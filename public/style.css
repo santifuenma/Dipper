@@ -13,26 +13,25 @@
   --track: rgba(27, 27, 31, .14);
   --danger: #B3261E;
 }
-:root { color-scheme: light dark; --bg: #F1EDF9; --tile: #FFFFFF; --lima: #CDF56B; --danger-fill: #B3261E; }
+:root { color-scheme: light; --bg: #F1EDF9; --tile: #FFFFFF; --lima: #CDF56B; --danger-fill: #B3261E; }
 .papel, .btn-lima:not(:disabled), .chip[style*="background"]:not([style*="transparent"]), .ic-circle[style*="background"] { color: var(--ink); }
 
-/* Modo oscuro: sigue al del iPhone. Cambian el fondo, las superficies y la tinta; los pasteles se quedan igual */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #17161C;
-    --ink: #F4F1FA;
-    --on-ink: #17161C;
-    --muted: #B9B3CB;
-    --line: rgba(244, 241, 250, .2);
-    --line-soft: rgba(244, 241, 250, .1);
-    --line-dash: rgba(244, 241, 250, .42);
-    --surface: #232229;
-    --surface-2: #1E1D24;
-    --faint: #9A94AF;
-    --track: rgba(244, 241, 250, .18);
-    --tile: #E4DFEF;
-    --danger: #FF9C94;
-  }
+/* Modo oscuro: lo pone js/aspecto.js según Ajustes › Aspecto. Cambian el fondo, las superficies y la tinta; los pasteles se quedan igual */
+:root[data-oscuro] {
+  color-scheme: dark;
+  --bg: #17161C;
+  --ink: #F4F1FA;
+  --on-ink: #17161C;
+  --muted: #B9B3CB;
+  --line: rgba(244, 241, 250, .2);
+  --line-soft: rgba(244, 241, 250, .1);
+  --line-dash: rgba(244, 241, 250, .42);
+  --surface: #232229;
+  --surface-2: #1E1D24;
+  --faint: #9A94AF;
+  --track: rgba(244, 241, 250, .18);
+  --tile: #E4DFEF;
+  --danger: #FF9C94;
 }
 
 * { -webkit-tap-highlight-color: transparent; }
