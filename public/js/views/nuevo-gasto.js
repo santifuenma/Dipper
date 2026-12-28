@@ -64,7 +64,7 @@ export function renderNuevoGasto(params) {
   // Importe y teclado: los mismos componentes que la hoja de Presupuesto.
   const toggles = html(`<div style="display:flex;gap:8px"></div>`);
   const toggle = (key, label, color) => {
-    const b = html(`<button type="button" class="chip" style="height:36px"></button>`);
+    const b = html(`<button type="button" class="chip hit"></button>`);
     b.textContent = label;
     const paint = () => {
       b.classList.toggle("on", st[key]);
@@ -96,7 +96,9 @@ export function renderNuevoGasto(params) {
 
   function drawAmount() {
     amountEl.show(st.amount === "" || !st.refund ? st.amount : "-" + st.amount);
-    if (!fixedId) q("[data-save]").textContent = st.repeat ? "Guardar y repetir" : st.refund ? "Guardar devolución" : "Guardar gasto";
+    // Con importe y sin categoría, el botón apagado dice lo que falta.
+    if (value() > 0 && st.cat === null) q("[data-save]").textContent = "Elige una categoría";
+    else q("[data-save]").textContent = fixedId ? "Guardar cambios" : st.repeat ? "Guardar y repetir" : st.refund ? "Guardar devolución" : "Guardar gasto";
     q("[data-save]").disabled = !canSave();
   }
 

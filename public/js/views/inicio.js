@@ -213,7 +213,7 @@ export function renderInicio() {
   // de la anterior, dejando ver el nombre y el importe) y, como las tarjetas, al tocarlos se abren en una rejilla con scroll.
   let tilesOpen = false;
   const TILE_GAP = 8;
-  const TILE_VISIBLE = 66; // lo que asoma de cada fila solapada: el nombre y el importe
+  const TILE_VISIBLE = 60; // lo que asoma de cada fila solapada: el nombre y el importe
 
   function setTilesOpen(v) {
     if (tilesOpen === v) return;
@@ -258,6 +258,7 @@ export function renderInicio() {
       const r = a.style.gridRow ? Number(a.style.gridRow) - 1 : 0;
       a.style.height = T + "px";
       a.style.alignSelf = "start";
+      a.classList.toggle("tapada", !tilesOpen && r > 0);
       a.style.zIndex = String(1000 - r); // la fila de arriba queda por encima de la siguiente
       a.style.boxShadow = tilesOpen || r === rows - 1 ? "none" : "0 8px 14px rgba(27,27,31,.12)";
       if (a.sliding) a.sliding.cancel();
@@ -294,6 +295,7 @@ export function renderInicio() {
                 <div style="display:flex;align-items:baseline;gap:5px">
                   <span data-amount style="font-size:25px;font-weight:800;letter-spacing:-.6px;line-height:1.1"></span>
                   <span data-of style="font-size:13px;font-weight:600"></span>
+                  <span data-mini class="tile-mini" hidden></span>
                 </div>
               </div>
             </div>
@@ -325,12 +327,16 @@ export function renderInicio() {
           const pill = a.querySelector("[data-over]");
           pill.hidden = false;
           pill.textContent = "+" + eurosInt(-leftShown(t.budgetCents, spent)) + " €";
+          a.classList.add("pasada");
+          const mini = a.querySelector("[data-mini]");
+          mini.hidden = false;
+          mini.textContent = pill.textContent;
         } else if (t.cutCents) {
           // Recortada para cubrir lo que se ha pasado otra.
           const pill = a.querySelector("[data-over]");
           pill.hidden = false;
           pill.style.cssText += ";padding:1.5px 8px;border:1.5px dashed var(--line-dash);background:var(--surface);color:var(--ink)";
-          pill.textContent = eurosInt(-t.cutCents) + " €";
+          pill.textContent = leftShown(limit, spent) > 0 ? `recorta ${eurosInt(t.cutCents)} €` : "sin margen";
           pill.setAttribute("aria-label", `Recortada ${eurosInt(t.cutCents)} € este mes`);
         } else if (t.state === "near") {
           const pill = a.querySelector("[data-over]");
@@ -397,7 +403,7 @@ export function renderInicio() {
     const plan = data.plan && (data.plan.cutCents || data.plan.uncoveredCents) ? data.plan : null;
     q("[data-plan]").hidden = !plan;
     if (plan) {
-      q("[data-plan-text]").textContent = plan.cutCents ? `recorta ${eurosInt(plan.cutCents)} €` : "sin margen";
+      q("[data-plan-text]").textContent = plan.uncoveredCents ? "sin margen" : `recorta ${eurosInt(plan.cutCents)} €`;
       announcePlan(plan);
     }
     drawCards();

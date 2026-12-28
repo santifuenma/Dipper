@@ -69,7 +69,7 @@ export function applePayGuide({ onChange = () => {}, onError = () => {} } = {}) 
   const q = (s) => el.querySelector(s);
 
   const pillButton = (label, onClick) => {
-    const b = html(`<button type="button" data-press class="papel" style="flex:none;height:38px;box-sizing:border-box;padding:0 16px;border:1.5px solid var(--line);border-radius:99px;background:var(--surface);font-size:14px;font-weight:800;color:var(--ink);cursor:pointer"></button>`);
+    const b = html(`<button type="button" data-press class="papel" style="flex:none;height:40px;box-sizing:border-box;padding:0 16px;border:1.5px solid var(--line);border-radius:99px;background:var(--surface);font-size:14px;font-weight:800;color:var(--ink);cursor:pointer"></button>`);
     b.textContent = label;
     b.addEventListener("click", () => onClick(b));
     return b;

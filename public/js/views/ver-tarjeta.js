@@ -62,7 +62,7 @@ export function renderVerTarjeta(params) {
             </div>
           </div>
           <div data-tiles-wrap style="margin-top:24px">
-            <div style="font-size:17px;font-weight:800">Su parte de cada categoría</div>
+            <div style="font-size:17px;font-weight:800">En qué la has usado</div>
             <div data-tiles class="noscroll" style="display:flex;gap:10px;overflow-x:auto;margin:8px -20px 0;padding:2px 20px"></div>
           </div>
         </div>
@@ -88,7 +88,7 @@ export function renderVerTarjeta(params) {
             <div class="papel" style="flex:none;position:relative;overflow:hidden;width:112px;height:96px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:20px;background:var(--tile)">
               <div data-fill class="fill"></div>
               <div style="position:relative;z-index:2;height:100%;box-sizing:border-box;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between">
-                <div data-name style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+                <div data-name style="font-size:13px;font-weight:700;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden"></div>
                 <div data-amount style="font-size:22px;font-weight:800;letter-spacing:-.5px"></div>
               </div>
             </div>

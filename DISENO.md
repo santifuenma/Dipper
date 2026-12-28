@@ -69,7 +69,7 @@ dentro de las tarjetas (chip, círculos) usan `currentColor`. Las tarjetas negra
   `--danger`) cuando la papelera espera el segundo toque, que mantiene el punteado en rojo claro (`#E8928C`).
 - **Zona de toque**: lo que se dibuja más pequeño (redondo de 30, `.link-u`, importes y enlaces con `.hit`) se toca
   unos 8–11 px más allá por cada lado. Nada tocable baja de unos 40 px de alto real.
-- **Excepción**: los botones − / + del Presupuesto (48 y 38 px, fondo `--bg`) son un contador, no acciones.
+- **Excepción**: los botones − / + del Presupuesto (48 y 40 px, fondo `--bg`) son un contador, no acciones.
 
 ## Iconos
 

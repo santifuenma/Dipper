@@ -61,7 +61,7 @@ tarjeta y por categoría.
 | **Nuevo gasto** | Gastos y devoluciones a mano (efectivo, Bizum, recibos). Reconoce tus comercios al escribir, propone la categoría y recuerda la última tarjeta. |
 | **Gastos fijos** | Alquiler, recibos o suscripciones: se apuntan solos cada mes en su día. |
 | **Presupuesto** | Total mensual y reparto por categoría, distinto cada mes si se quiere. Si una categoría se pasa, Dipper recorta el resto del mes y lo avisa en el Inicio y en la notificación. |
-| **Comparar** | Una barra redonda por mes con su media; la elegida se abre por categorías y enseña qué ha subido y qué ha bajado. |
+| **Comparar** | Una barra redonda por mes con su media; la elegida se abre por categorías y enseña, con dos barras por categoría, qué ha subido y qué ha bajado. |
 | **Tarjetas y categorías** | Crear, editar y borrar. En las listas de Ajustes, deslizar una fila a la izquierda muestra Editar y Borrar. Seis categorías de partida, todas editables. |
 | **Comercios recordados** | Ver qué comercios se colocan solos, cambiarles la categoría u olvidarlos. |
 | **Conexión con Apple Pay** | Dice si el atajo funciona, cuándo llegó el último pago y qué paso falla. El enlace personal se puede cambiar. |
@@ -317,7 +317,7 @@ y una base D1 local que se crea con las migraciones y se vacía antes de cada pr
 | [`test/api.test.js`](test/api.test.js) | 33 | La API de punta a punta: una sola cuenta, bloqueo tras 5 fallos, cola sin duplicados, recordar y deshacer, nombre propio, reconocimiento de tarjetas y tarjetas iguales, borrar tarjetas y categorías, gastos a mano, resumen y filtros del mes orden de las categorías y presupuesto |
 | [`test/app-store.test.js`](test/app-store.test.js) | 13 | Lo que pide la app nativa y el App Store: sesión por token, registro abierto o cerrado, borrar la cuenta y recibir pagos con la sesión |
 | [`test/arreglos.test.js`](test/arreglos.test.js) | 24 | Fallos corregidos, para que no vuelvan: importes ilegibles y en otra moneda, presupuesto por meses, fechas y comercios |
-| [`test/mejoras.test.js`](test/mejoras.test.js) | 20 | Estado de Apple Pay, código de recuperación, búsqueda, comparación, historial, CSV, comercios recordados, gastos fijos, devoluciones avisos de presupuesto, presupuesto de un solo mes, recorte y comparar meses |
+| [`test/mejoras.test.js`](test/mejoras.test.js) | 21 | Estado de Apple Pay, código de recuperación, búsqueda, comparación, historial, CSV, comercios recordados, gastos fijos, devoluciones avisos de presupuesto, presupuesto de un solo mes, recorte y comparar meses |
 
 Cubren las reglas de [`docs/flujos.md`](docs/flujos.md) que viven en el servidor: si un cambio para la
 app nativa rompe alguna, salta una prueba.

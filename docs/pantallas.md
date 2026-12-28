@@ -98,7 +98,8 @@ Movimientos y Presupuesto.
      "quedan 1.353 € de aire" o "te pasaste 120 €" (17/700).
   2. Barra de 20 segmentos (gastado ÷ presupuesto del mes). Si hay que recortar, encima y a la derecha, etiqueta
      melocotón "recorta 70 €" (o "sin margen"): abre la hoja **Toca recortar** (`planSheet`), que además sale sola la
-     primera vez que una categoría se pasa en el mes. Las recortadas llevan "−17 €" punteado y su tope ya rebajado.
+     primera vez que una categoría se pasa en el mes, y lleva a Presupuesto. Las recortadas llevan "recorta 17 €"
+     punteado (o "sin margen" si ya no les queda nada) y su tope ya rebajado.
   3. Abanico de tarjetas (ver *Tarjeta de pago*); si hay pagos sin tarjeta, una última blanca "Sin tarjeta".
   4. Rejilla de categorías con líquido (pastilla "+160 €" si se pasa, "quedan 20 €" si está al 85 % o más), que ocupa el alto que queda (con más de 6 se apilan y se abren al tocar; ver *Categorías apiladas* en [`componentes.md`](componentes.md)).
   5. Abajo: recuadro punteado **"3 por revisar · 72 € sin categoría"** (o "Nada por
@@ -114,8 +115,8 @@ Movimientos y Presupuesto.
 
 - **Barra**: volver, "Tarjeta", lápiz → Editar tarjeta.
 - **Muestra**: tarjeta grande (con pastilla "Apple Pay activo" si tiene nombre de Wallet);
-  "con esta tarjeta en octubre", importe 64/800 y "32 % de lo gastado"; "Su parte de cada
-  categoría" (recuadros de 112×96, solo las categorías con gasto); "Movimientos" en modo categoría,
+  "con esta tarjeta en octubre", importe 64/800 y "32 % de lo gastado"; "En qué la has
+  usado" (recuadros de 112×96, solo las categorías con gasto); "Movimientos" en modo categoría,
   recortados para no hacer scroll, y "Ver todos" junto al título (si no caben) → Movimientos de esa tarjeta.
 - **Vacía**: "Todavía no hay pagos con esta tarjeta este mes."
 - **API**: `GET /api/month`.
@@ -254,8 +255,9 @@ Movimientos y Presupuesto.
 - **Gráfica**: una barra redonda por mes (6 a la vista, hasta 12 deslizando), con su cifra encima; más alta, más gasto.
   Lila; melocotón si ese mes se pasó del presupuesto. La elegida se abre en los colores de sus categorías. La raya
   discontinua es la media de los meses cerrados. Un mes sin pagos es un hueco punteado.
-- **En qué se fue**: cada categoría con lo gastado, lo de antes y una pastilla ↑ melocotón o ↓ lima; tocarla abre sus
-  movimientos de ese mes.
+- **En qué se fue**: por categoría, dos barras con su mes escrito al lado: arriba el elegido, en su color, y debajo el
+  anterior, en gris ("nada" si no hubo gasto). A la derecha, lo gastado y la diferencia con palabras: "↑ 95 € más" o
+  "↓ 36 € menos". Todas las barras comparten escala. Tocarla abre sus movimientos de ese mes.
 - **Datos**: `GET /api/compare`. El Historial se abre ahora desde Movimientos (reloj junto al buscador).
 
 ## Ajustes

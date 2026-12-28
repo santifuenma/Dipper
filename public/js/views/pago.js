@@ -1,7 +1,7 @@
 // Pantalla "Pago" (nueva, acordada): cambiar la categoría, la tarjeta o el nombre del comercio de un pago, o borrarlo.
 import { api, load } from "../api.js";
 import { back } from "../nav.js";
-import { busy, html, ICON } from "../dom.js";
+import { busy, html, ICON, iconSize } from "../dom.js";
 import { dayFull, dayKey, euros, when } from "../format.js";
 import { parseAmount } from "../importe.js";
 import { cardChips, categoryChip, merchantEditor, penButton, rawLine } from "../components.js";
@@ -34,19 +34,19 @@ export function renderPago(params) {
         </div>
         <div data-more-wrap hidden class="card-box grupo" style="margin-top:12px">
           <label data-date-pill style="position:relative;cursor:pointer">
-            <span style="display:flex;color:var(--muted)">${ICON.calendar}</span>
+            <span style="display:flex;color:var(--muted)">${iconSize(ICON.calendar, 20)}</span>
             <span style="flex:1;font-size:16px;font-weight:600">Fecha</span>
             <span data-date-txt style="font-size:16px;font-weight:700"></span>
             <span style="display:flex;margin-left:-6px;color:var(--muted)">${ICON.chevron}</span>
           </label>
           <label>
-            <span style="display:flex;color:var(--muted)">${ICON.edit}</span>
+            <span style="display:flex;color:var(--muted)">${iconSize(ICON.edit, 20)}</span>
             <input data-concept class="en-fila" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Concepto" placeholder="Concepto (opcional)">
           </label>
         </div>
         <div class="error" role="alert" style="margin-top:8px"></div>
       </div>
-      <button type="button" data-save class="btn btn-lima" style="flex:none;margin-top:10px" disabled>Guardar</button>
+      <div style="flex:none;position:sticky;bottom:0;z-index:4;padding-top:10px;background:var(--bg)"><button type="button" data-save class="btn btn-lima" disabled>Guardar</button></div>
     </div>
   `);
 
@@ -66,7 +66,7 @@ export function renderPago(params) {
     if (st.editingAmount) {
       const form = html(`
         <form class="field has-btn" style="height:56px">
-          <input data-input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Importe en euros" style="font-size:28px;font-weight:800">
+          <input data-input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Importe en euros" class="campo-importe" style="font-size:28px;font-weight:800">
           <span style="font-size:22px;font-weight:700;color:var(--ink)">€</span>
           <button type="submit" class="toggle" style="text-decoration:underline">Listo</button>
         </form>

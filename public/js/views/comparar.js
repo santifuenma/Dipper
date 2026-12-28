@@ -56,11 +56,11 @@ export function renderComparar() {
   const catOf = (id) => data.categories.find((c) => c.id === id) || { name: "Por revisar", color: "#FFFFFF" };
   const isOver = (m) => m.budgetCents > 0 && leftShown(m.budgetCents, m.totalCents) < 0;
 
-  // "↑ 50 €" en melocotón o "↓ 80 €" en lima: la flecha dice lo mismo que el color.
-  function change(node, cents, beforeCents, tail = "") {
+  // "↑ 50 € más que en nov" en melocotón o "↓ 80 € menos…" en lima: la flecha dice lo mismo que el color.
+  function change(node, cents, beforeCents, tail) {
     const diff = Math.round(cents / 100) - Math.round(beforeCents / 100);
     node.style.background = diff > 0 ? UP : diff < 0 ? DOWN : "var(--surface)";
-    node.textContent = diff ? `${diff > 0 ? "↑" : "↓"} ${eurosInt(Math.abs(diff) * 100)} €${tail && ` ${diff > 0 ? "más" : "menos"} ${tail}`}` : tail ? `Igual ${tail}` : "igual";
+    node.textContent = diff ? `${diff > 0 ? "↑" : "↓"} ${eurosInt(Math.abs(diff) * 100)} € ${diff > 0 ? "más" : "menos"} ${tail}` : `Igual ${tail}`;
   }
 
   function bars(rise) {
@@ -148,39 +148,73 @@ export function renderComparar() {
     q("[data-before]").textContent = before && m.categories.length ? before.sameDay ? `frente a ${short(before.month)} a estas alturas` : `frente a ${monthLabel(before.month)}` : "";
     q("[data-cats]").hidden = !m.categories.length;
     q("[data-empty]").hidden = !!m.categories.length;
-    q("[data-cats]").replaceChildren(
-      ...m.categories.map((x) => {
-        const cat = catOf(x.id);
-        const r = html(`
-          <a>
-            <span data-ic class="ic-circle" style="box-sizing:border-box"></span>
-            <span style="flex:1;min-width:0">
-              <span data-n style="display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
-              <span data-b style="display:block;font-size:13px;font-weight:500;color:var(--muted)"></span>
-            </span>
-            <span data-d class="pill papel" style="flex:none;padding:4px 9px;color:var(--ink);white-space:nowrap"></span>
-            <span data-c style="flex:none;min-width:58px;text-align:right;font-size:17px;font-weight:800;white-space:nowrap"></span>
-          </a>
-        `);
-        r.href = "#/movimientos?categoria=" + x.id;
-        r.addEventListener("click", () => (view.month = m.month));
-        const ic = r.querySelector("[data-ic]");
-        if (cat.icon) {
-          ic.style.background = cat.color;
-          ic.innerHTML = categoryIcon(cat.icon, 20);
-        } else {
-          ic.style.border = "1.5px dashed var(--line-dash)";
-          ic.innerHTML = ICON.alert;
-        }
-        r.querySelector("[data-n]").textContent = cat.name;
-        r.querySelector("[data-c]").textContent = eurosInt(x.cents) + " €";
-        if (before) {
-          r.querySelector("[data-b]").textContent = "antes " + eurosInt(x.beforeCents) + " €";
-          change(r.querySelector("[data-d]"), x.cents, x.beforeCents);
-        } else r.querySelector("[data-d]").remove();
-        return r;
-      })
-    );
+    const top = Math.max(1, ...m.categories.flatMap((x) => [x.cents, x.beforeCents]));
+    q("[data-cats]").replaceChildren(...m.categories.map((x) => row(x, m, before, top)));
+  }
+
+  // Una categoría: dos barras con su mes escrito al lado (arriba el elegido, en su color; debajo el anterior, en gris)
+  // y a la derecha lo gastado y la diferencia dicha con palabras. Todas las barras de la lista usan la misma escala.
+  function row(x, m, before, top) {
+    const cat = catOf(x.id);
+    const r = html(`
+      <a style="padding:12px 14px">
+        <span data-ic class="ic-circle" style="box-sizing:border-box"></span>
+        <span style="flex:1;min-width:0">
+          <span style="display:flex;align-items:baseline;gap:10px">
+            <span data-n style="flex:1;min-width:0;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
+            <span data-c style="flex:none;font-size:17px;font-weight:800;white-space:nowrap"></span>
+          </span>
+          <span style="display:flex;align-items:center;gap:10px;margin-top:5px">
+            <span data-lines style="flex:1;min-width:0;display:grid;grid-template-columns:auto 1fr;gap:3px 8px;align-items:center;font-size:12px;font-weight:600;line-height:14px;color:var(--muted)"></span>
+            <span data-d style="flex:none;min-width:88px;display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:13px;font-weight:700;white-space:nowrap"></span>
+          </span>
+        </span>
+      </a>
+    `);
+    r.href = "#/movimientos?categoria=" + x.id;
+    r.addEventListener("click", () => (view.month = m.month));
+    const ic = r.querySelector("[data-ic]");
+    if (cat.icon) {
+      ic.style.background = cat.color;
+      ic.innerHTML = categoryIcon(cat.icon, 20);
+    } else {
+      ic.style.border = "1.5px dashed var(--line-dash)";
+      ic.innerHTML = ICON.alert;
+    }
+    r.querySelector("[data-n]").textContent = cat.name;
+    r.querySelector("[data-c]").textContent = eurosInt(x.cents) + " €";
+    const line = (month, cents, color) => {
+      const label = document.createElement("span");
+      label.textContent = short(month);
+      if (cents <= 0) {
+        // Sin gasto (o con más devuelto que gastado) no hay barra: se dice.
+        const none = document.createElement("span");
+        none.textContent = cents < 0 ? eurosInt(cents) + " €" : "nada";
+        return [label, none];
+      }
+      const bar = html(`<span aria-hidden="true" style="height:10px;box-sizing:border-box;border-radius:99px;border:1px solid var(--line)"></span>`);
+      bar.style.background = color;
+      if (color === "var(--surface)") bar.style.border = "1.5px dashed var(--line-dash)"; // por revisar, como su icono
+      bar.style.width = `max(10px, ${(cents / top) * 100}%)`;
+      return [label, bar];
+    };
+    const lines = r.querySelector("[data-lines]");
+    lines.append(...line(m.month, x.cents, cat.icon ? cat.color : "var(--surface)"));
+    const d = r.querySelector("[data-d]");
+    if (!before) {
+      d.remove();
+      return r;
+    }
+    lines.append(...line(before.month, x.beforeCents, "var(--line)"));
+    const diff = Math.round(x.cents / 100) - Math.round(x.beforeCents / 100);
+    if (diff) {
+      const dot = html(`<span aria-hidden="true" class="papel" style="flex:none;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--ink)"></span>`);
+      dot.style.background = diff > 0 ? UP : DOWN;
+      dot.textContent = diff > 0 ? "↑" : "↓";
+      d.append(dot);
+    }
+    d.append(diff ? `${eurosInt(Math.abs(diff) * 100)} € ${diff > 0 ? "más" : "menos"}` : "igual");
+    return r;
   }
 
   const load = () =>

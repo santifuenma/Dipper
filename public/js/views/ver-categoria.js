@@ -90,13 +90,13 @@ export function renderVerCategoria(params) {
         } else if (cat.perDayCents === null) {
           txt.textContent = `Último día del mes. Te quedan ${eurosInt(left)} €.`;
         } else {
-          txt.append(`Te quedan ${days} ${days === 1 ? "día" : "días"}. Para llegar a fin de mes, tocan unos `);
+          txt.append(`Te quedan ${days} ${days === 1 ? "día" : "días"}. Para llegar a fin de mes, puedes gastar `);
           const b = document.createElement("b");
           b.style.fontWeight = "800";
-          b.textContent = euros(cat.perDayCents) + " al día";
+          b.textContent = cat.perDayCents >= 100 ? `${eurosInt(Math.floor(cat.perDayCents / 100) * 100)}\u00a0€ al día` : "menos de 1\u00a0€ al día";
           txt.append(b, ".");
         }
-        if (cat.cutCents) txt.append(` Eran ${eurosInt(cat.budgetCents)} €: ${eurosInt(cat.cutCents)} € cubren lo que te has pasado en otras.`);
+        if (cat.cutCents) txt.append(` Este mes el tope baja de ${eurosInt(cat.budgetCents)} a ${eurosInt(cat.limitCents)}\u00a0€ para no pasarte del total.`);
       }
 
       const byCard = new Map(cat.byCard.map((x) => [x.cardId, x.spentCents]));

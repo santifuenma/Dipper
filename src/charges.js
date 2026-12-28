@@ -27,7 +27,8 @@ export function monthSummary({ month, current, charges, cards, categories, month
   const byCat = sumBy(charges, "categoryId");
   const isCurrent = month === current;
   const daysLeft = isCurrent ? daysLeftInMonth(now) : 0;
-  const plan = isCurrent ? cutPlan(categories.map((t) => ({ ...t, spentCents: byCat.get(t.id) || 0 })), monthlyBudgetCents) : null;
+  const pendingCents = charges.filter((c) => !c.categoryId).reduce((a, c) => a + c.amountCents, 0);
+  const plan = isCurrent ? cutPlan(categories.map((t) => ({ ...t, spentCents: byCat.get(t.id) || 0 })), monthlyBudgetCents, pendingCents) : null;
   const cuts = new Map(plan ? plan.cuts.map((c) => [c.categoryId, c.cents]) : []);
   return {
     totalCents: total,
@@ -36,7 +37,7 @@ export function monthSummary({ month, current, charges, cards, categories, month
     daysLeft,
     // Lo que no sale en ninguna tarjeta ni en ninguna categoría: con ello, todo suma el total.
     noCardCents: charges.filter((c) => !c.cardId).reduce((a, c) => a + c.amountCents, 0),
-    pendingCents: charges.filter((c) => !c.categoryId).reduce((a, c) => a + c.amountCents, 0),
+    pendingCents,
     previous,
     // Recorte del mes: cuánto se ha pasado y de qué categorías se descuenta (ver cutPlan).
     plan,
@@ -400,7 +401,7 @@ export async function budgetNote(env, userId, categoryId, at) {
   if (!cat) return null;
   const { state } = cat;
   const left = eurosInt(Math.abs(leftShown(cat.limitCents, cat.spentCents)));
-  if (state === "over") return `Te has pasado ${left} € en ${cat.name}.` + (plan && plan.cutCents ? ` Toca recortar ${eurosInt(plan.cutCents)} € del resto.` : "");
+  if (state === "over") return `Te has pasado ${left} € en ${cat.name}.` + (plan && plan.uncoveredCents ? " Ya no queda margen este mes." : plan && plan.cutCents ? ` Toca recortar ${eurosInt(plan.cutCents)} € del resto.` : "");
   return state === "near" ? `Quedan ${left} € en ${cat.name}.` : null;
 }
 

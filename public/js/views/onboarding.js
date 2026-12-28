@@ -188,7 +188,7 @@ export function renderOnboarding() {
       askAmount("Total del mes", null, (cents) => {
         data.monthly = cents;
         draw();
-      })
+      }, data.monthly)
     );
     draw();
     body.replaceChildren(card, note("Piensa en lo que gastas en un mes normal, sin el alquiler ni los recibos fijos si no los vas a apuntar."));

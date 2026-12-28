@@ -276,7 +276,15 @@ describe("recorte cuando te pasas", () => {
 
   it("nunca quita más de lo que queda, y dice lo que falta", () => {
     const p = cutPlan([cat(1, 100, 200), cat(2, 50, 20), cat(3, 40, 30), cat(4, 0, 5)], 19000);
-    expect(p).toMatchObject({ overCents: 10500, cutCents: 4000, uncoveredCents: 6500, cuts: [{ categoryId: 2, cents: 3000 }, { categoryId: 3, cents: 1000 }] });
+    expect(p).toMatchObject({ overCents: 10000, outsideCents: 500, cutCents: 4000, uncoveredCents: 6500, cuts: [{ categoryId: 2, cents: 3000 }, { categoryId: 3, cents: 1000 }] });
+  });
+
+  it("lo que no tiene categoría o presupuesto también cuenta, y cuadra con lo que falta del total", () => {
+    expect(cutPlan([cat(1, 0, 80)], 0)).toBeNull(); // sin presupuesto del mes no hay nada que recortar
+    expect(cutPlan([cat(1, 100, 50), cat(2, 0, 30)], 20000, 2000)).toBeNull(); // cabe en lo que no estaba asignado
+    expect(cutPlan([cat(1, 100, 50), cat(2, 0, 80)], 15000)).toMatchObject({ over: [], outsideCents: 8000, spareCents: 5000, cutCents: 3000, uncoveredCents: 0 });
+    // Gastado 100 + 60 + 50 = 210 de 200: por mucho que se recorte, ya se pasa 10.
+    expect(cutPlan([cat(1, 80, 100), cat(2, 90, 60)], 20000, 5000)).toMatchObject({ cutCents: 3000, uncoveredCents: 1000 });
   });
 
   it("sale en el mes en marcha y en el aviso, y una devolución lo deshace", async () => {

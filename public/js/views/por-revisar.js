@@ -190,6 +190,7 @@ export function renderPorRevisar() {
           draw();
         })
       );
+      confirmBtn.textContent = !it.amountCents ? "Falta el importe" : !st.sel ? "Elige categoría" : it.cardCheck && !st.card ? "Elige tarjeta" : "Confirmar"; // qué falta
       confirmBtn.disabled = !st.sel || !it.amountCents || st.saving || (it.cardCheck && !st.card);
     }
     drawCats();

@@ -44,7 +44,7 @@ export function renderPresupuesto() {
 
       <div style="flex:none;margin-top:20px;display:flex;justify-content:space-between;align-items:baseline">
         <span style="font-size:17px;font-weight:800">Por categoría</span>
-        <span style="font-size:13px;font-weight:600;color:var(--muted)">de 10 en 10 €</span>
+        <span style="font-size:13px;font-weight:600;color:var(--muted)">toca la cifra para escribirla</span>
       </div>
 
       <div data-rows class="noscroll" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:8px -20px 0;padding:0 20px 4px;display:flex;flex-direction:column;gap:8px"></div>
@@ -100,7 +100,7 @@ export function renderPresupuesto() {
     askAmount("Total del mes", null, (cents) => {
       st.monthly = cents;
       touch();
-    })
+    }, st.monthly)
   );
 
   const save = q("[data-save]");

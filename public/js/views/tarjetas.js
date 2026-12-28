@@ -24,7 +24,7 @@ export function renderTarjetas() {
         a.style.color = cardFg(c.color);
         a.style.borderColor = cardBorder(c.color);
         a.querySelector("[data-name]").textContent = c.name;
-        a.querySelector("[data-last]").textContent = "···· " + c.last4 + (c.walletName ? "  ·  " + c.walletName : "");
+        a.querySelector("[data-last]").textContent = "···· " + c.last4 + (c.walletName && c.walletName !== c.name ? "  ·  " + c.walletName : "");
         return swipeRow(a, {
           editHref: "#/tarjeta?id=" + c.id,
           onDelete: () => {

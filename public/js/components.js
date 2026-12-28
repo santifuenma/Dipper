@@ -115,7 +115,7 @@ export function cardChips(cards, selectedId, onPick, firstId, { cash = true } = 
   return opts.map((o) => {
     const on = selectedId === o.id;
     const b = html(`
-      <button type="button" style="flex:none;width:128px;height:56px;box-sizing:border-box;padding:0 12px;border:1.5px solid var(--line);border-radius:16px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s">
+      <button type="button" style="flex:none;min-width:128px;max-width:190px;height:56px;box-sizing:border-box;padding:0 12px;border:1.5px solid var(--line);border-radius:16px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;cursor:pointer;transition:box-shadow .2s">
         <span data-n style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%"></span>
         <span data-s style="font-size:12px;font-weight:600;letter-spacing:1.2px"></span>
       </button>
@@ -124,7 +124,6 @@ export function cardChips(cards, selectedId, onPick, firstId, { cash = true } = 
     b.style.background = o.bg;
     b.style.color = o.fg;
     b.style.borderColor = cardBorder(o.bg);
-    b.style.transform = on ? "translateY(-2px)" : "none";
     b.style.boxShadow = on ? "0 0 0 2px var(--bg),0 0 0 4px var(--ink)" : "none";
     b.querySelector("[data-n]").textContent = o.name;
     b.querySelector("[data-s]").textContent = o.sub;
@@ -230,11 +229,17 @@ export function openSheet(title, text = "") {
 export function planSheet(data) {
   const { plan } = data;
   const cat = (id) => data.categories.find((c) => c.id === id);
+  const eur = (cents) => eurosInt(cents) + "\u00a0€";
   const who = plan.over.map((o) => cat(o.categoryId).name);
-  const names = who.length > 1 ? who.slice(0, -1).join(", ") + " y " + who.at(-1) : who[0];
-  const text = `Te has pasado ${eurosInt(plan.overCents)} € en ${names}.` + (plan.spareCents ? ` ${eurosInt(plan.spareCents)} € salen de lo que tenías sin asignar.` : "") + (plan.cutCents ? " Para no pasarte del total, el resto baja así:" : "");
-  const { sheet, close } = openSheet(plan.cutCents ? "Toca recortar" : "Sin margen este mes", text);
-  const box = html(`<div><div data-list class="card-box grupo noscroll" style="margin-top:16px;max-height:38dvh;overflow-y:auto"></div><div data-rest style="margin-top:12px;font-size:14px;font-weight:600;line-height:1.35;color:var(--muted)"></div><button type="button" class="btn btn-lima" style="margin-top:16px">Entendido</button></div>`);
+  const names = who.length > 3 ? `${who.length} categorías` : who.length > 1 ? who.slice(0, -1).join(", ") + " y " + who.at(-1) : who[0];
+  const parts = [];
+  if (who.length) parts.push(`Te has pasado ${eur(plan.overCents)} en ${names}.`);
+  if (plan.outsideCents) parts.push(`${who.length ? "Además, hay" : "Hay"} ${eur(plan.outsideCents)} sin categoría o sin presupuesto.`);
+  const late = plan.uncoveredCents > 0; // ni sin gastar nada más se llega
+  const past = -leftShown(data.monthlyBudgetCents, data.totalCents); // la misma cifra que Inicio
+  parts.push(late ? `Ya vas ${past > 0 ? eur(past) + " por encima" : "justo al límite"} del total del mes, así que no queda de dónde recortar.` : "Para no pasarte del total del mes, gasta menos en:");
+  const { sheet, close } = openSheet(late ? "Sin margen este mes" : "Toca recortar", parts.join(" "));
+  const box = html(`<div><div data-list class="card-box grupo noscroll" style="margin-top:16px;max-height:38dvh;overflow-y:auto"></div><div data-rest style="margin-top:12px;font-size:14px;font-weight:600;line-height:1.35;color:var(--muted)"></div><button type="button" class="btn btn-lima" style="margin-top:16px">Entendido</button><a href="#/presupuesto" class="btn btn-white" style="margin-top:8px">Cambiar el presupuesto</a></div>`);
   box.querySelector("[data-list]").append(
     ...plan.cuts.map((x) => {
       const c = cat(x.categoryId);
@@ -247,10 +252,9 @@ export function planSheet(data) {
       return r;
     })
   );
-  box.querySelector("[data-list]").hidden = !plan.cuts.length;
-  box.querySelector("[data-rest]").textContent = plan.uncoveredCents
-    ? `Aun sin gastar nada más, te pasarás ${eurosInt(plan.uncoveredCents)} € este mes.`
-    : "Solo es para este mes. Tu presupuesto no cambia.";
+  box.querySelector("[data-list]").hidden = late || !plan.cuts.length;
+  box.querySelector("[data-rest]").textContent = "Solo es para este mes. Tu presupuesto no cambia.";
+  box.querySelector("[data-rest]").hidden = late;
   box.querySelector("button").addEventListener("click", close);
   sheet.append(box);
 }
@@ -326,8 +330,8 @@ export function newCategorySheet(onCreated) {
 export function switchRow(label, on, onChange) {
   const b = html(`
     <button type="button" role="switch" style="width:100%;min-height:44px;display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:6px 0;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;text-align:left">
-      <span aria-hidden="true" data-sw class="papel" style="position:relative;flex:none;width:44px;height:26px;border-radius:99px;box-sizing:border-box;border:1.5px solid var(--line);transition:background .2s">
-        <span data-knob style="position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--ink);transition:translate .25s cubic-bezier(.3,1.6,.5,1)"></span>
+      <span aria-hidden="true" data-sw style="position:relative;flex:none;width:44px;height:26px;border-radius:99px;box-sizing:border-box;border:1.5px solid var(--line);transition:background .2s">
+        <span data-knob style="position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;transition:background .2s,translate .25s cubic-bezier(.3,1.6,.5,1)"></span>
       </span>
       <span data-t></span>
     </button>
@@ -336,7 +340,8 @@ export function switchRow(label, on, onChange) {
   b.set = (v) => {
     on = v;
     b.setAttribute("aria-checked", on ? "true" : "false");
-    b.querySelector("[data-sw]").style.background = on ? "#CDF56B" : "var(--surface)";
+    b.querySelector("[data-sw]").style.background = on ? "#CDF56B" : "transparent";
+    b.querySelector("[data-knob]").style.background = on ? "#1B1B1F" : "var(--line-dash)";
     b.querySelector("[data-knob]").style.translate = on ? "18px 0" : "0 0";
   };
   b.set(on);
@@ -629,9 +634,9 @@ export function bigAmount(label = "importe", extra = null) {
   el.querySelector("[data-label]").textContent = label;
   if (extra) el.querySelector("[data-head]").append(extra);
   const amount = el.querySelector("[data-amount]");
-  el.show = (value) => {
+  el.show = (value, ghost = value === "") => {
     amount.textContent = value === "" ? "0" : value;
-    amount.style.color = value === "" ? "var(--line-dash)" : "var(--ink)";
+    amount.style.color = ghost ? "var(--line-dash)" : "var(--ink)";
   };
   el.show("");
   return el;
@@ -825,8 +830,8 @@ export function makeReorderable(grid, { columns = 2, hold = 350, onOrder }) {
 export const ROUND = "flex:none;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0";
 
 // Hoja con el teclado de Nuevo gasto (sin decimales) para escribir un importe en euros al mes.
-// Empieza vacía: lo que se escriba sustituye al importe; si no se escribe nada, no cambia.
-export function askAmount(title, cat, done) {
+// Empieza con lo que hay ahora (`now`) en gris: lo que se escriba sustituye al importe; si no se escribe nada, no cambia.
+export function askAmount(title, cat, done, now = null) {
   const bg = html(`
     <div class="sheet-bg">
       <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="amount-title">
@@ -848,6 +853,9 @@ export function askAmount(title, cat, done) {
   }
   const amountEl = bigAmount("al mes");
   let typed = "";
+  // Se parte de lo que hay ahora, en gris: la primera cifra lo sustituye.
+  const showNow = () => amountEl.show(now ? String(Math.round(now / 100)) : "", true);
+  showNow();
   bg.querySelector("[data-amount-box]").append(amountEl);
   bg.querySelector("[data-keys-box]").replaceWith(
     keypad({
@@ -856,7 +864,8 @@ export function askAmount(title, cat, done) {
       style: "margin-top:14px;height:248px;",
       onChange: (v) => {
         typed = v;
-        amountEl.show(v);
+        if (v === "") showNow();
+        else amountEl.show(v);
       },
     })
   );
@@ -876,15 +885,15 @@ export function askAmount(title, cat, done) {
 // sin spent la fila enseña solo el nombre (bienvenida). onChange avisa tras cada cambio.
 export function budgetRow(c, { get, set, spent = null, onChange }) {
   const r = html(`
-    <div class="card-box" style="padding:8px 8px 8px 10px;display:flex;align-items:center;gap:8px">
-      <span data-ic class="ic-circle" style="width:38px;height:38px"></span>
+    <div class="card-box" style="padding:8px 8px 8px 10px;display:flex;align-items:center;gap:6px">
+      <span data-ic class="ic-circle" style="width:36px;height:36px"></span>
       <span style="flex:1;min-width:0">
         <span data-name style="display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
         <span data-spent style="display:block;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
       </span>
-      <button type="button" data-down class="round-btn" style="${ROUND};width:38px;height:38px">${iconSize(ICON.minus, 18)}</button>
-      <span data-amount data-press class="hit" role="button" tabindex="0" style="flex:none;width:58px;text-align:center;font-size:18px;font-weight:800;cursor:pointer"></span>
-      <button type="button" data-up class="round-btn" style="${ROUND};width:38px;height:38px">${iconSize(ICON.plus, 18)}</button>
+      <button type="button" data-down class="round-btn" style="${ROUND};width:40px;height:40px">${iconSize(ICON.minus, 18)}</button>
+      <span data-amount data-press class="hit" role="button" tabindex="0" style="flex:none;min-width:52px;text-align:center;white-space:nowrap;font-size:18px;font-weight:800;cursor:pointer"></span>
+      <button type="button" data-up class="round-btn" style="${ROUND};width:40px;height:40px">${iconSize(ICON.plus, 18)}</button>
     </div>
   `);
   const ic = r.querySelector("[data-ic]");
@@ -898,7 +907,7 @@ export function budgetRow(c, { get, set, spent = null, onChange }) {
   const draw = () => {
     const b = get();
     if (spent !== null) {
-      const over = spent > b;
+      const over = b > 0 && spent > b; // a 0 = sin presupuesto: no hay de qué pasarse
       spentEl.textContent = over ? `te pasas ${eurosInt(-leftShown(b, spent))} €` : `gastado ${eurosInt(spent)} €`;
       spentEl.style.color = over ? "var(--danger)" : "var(--muted)";
       spentEl.style.fontWeight = over ? "700" : "500";
@@ -914,7 +923,7 @@ export function budgetRow(c, { get, set, spent = null, onChange }) {
   r.querySelector("[data-up]").addEventListener("click", () => change(get() + 1000));
   const amount = r.querySelector("[data-amount]");
   amount.setAttribute("aria-label", "Escribir el presupuesto de " + c.name);
-  amount.addEventListener("click", () => askAmount(c.name, c, change));
+  amount.addEventListener("click", () => askAmount(c.name, c, change, get()));
   draw();
   return r;
 }

@@ -18,7 +18,7 @@ export function renderMovimientos(params) {
       <div class="topbar fija">
         <a href="#/" data-back class="icon-btn" aria-label="Volver">${ICON.back}</a>
         <span class="title">Movimientos</span>
-        <span data-month class="pill"></span>
+        <span data-month style="min-width:44px;text-align:right;font-size:14px;font-weight:700;color:var(--muted)"></span>
       </div>
       <div style="flex:none;display:flex;align-items:center;gap:8px;margin-top:8px">
       <label class="field has-btn" style="flex:1;min-width:0;height:48px">
