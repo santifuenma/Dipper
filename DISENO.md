@@ -6,23 +6,35 @@ Nada de controles con aspecto de iOS ni colores vivos de sistema.
 
 ## Colores
 
-| Token | Valor | Uso |
-|---|---|---|
-| `--bg` | `#F1EDF9` | Fondo de todas las pantallas |
-| `--surface` | `#FFFFFF` | Tarjetas blancas, fichas, botones redondos, campos |
-| `--surface-2` | `#FAF8FD` | Franja interior de una tarjeta blanca (categorías de Por revisar) |
-| `--ink` | `#1B1B1F` | Texto, iconos, botón oscuro, tarjeta "Tinta" |
-| `--muted` | `#5A5470` | Texto secundario: subtítulos, etiquetas de sección, fechas |
-| `--faint` | `#8A83A3` | Texto terciario: placeholders, "Apple Pay: …" |
-| `--lima` | `#CDF56B` | Acción principal (Confirmar, Guardar, +) e interruptor encendido |
-| `--danger` | `#B3261E` | Borrar confirmado y errores. Nunca otro rojo |
+Todos los colores son variables de `public/style.css` con dos valores: el claro y el oscuro. La app sigue
+el modo del iPhone (`prefers-color-scheme`). Ninguna pantalla escribe un color de texto, fondo o línea a mano.
+
+| Token | Claro | Oscuro | Uso |
+|---|---|---|---|
+| `--bg` | `#F1EDF9` | `#17161C` | Fondo de todas las pantallas |
+| `--surface` | `#FFFFFF` | `#232229` | Cajas, fichas, botones redondos, campos y hojas |
+| `--surface-2` | `#FAF8FD` | `#1E1D24` | Franja interior de una caja (categorías de Por revisar) |
+| `--ink` | `#1B1B1F` | `#F4F1FA` | Texto, iconos y relleno del botón oscuro |
+| `--on-ink` | `#FFFFFF` | `#17161C` | Texto e iconos sobre un relleno `--ink` |
+| `--muted` | `#4F4966` | `#B9B3CB` | Texto secundario: subtítulos, etiquetas de sección, fechas |
+| `--faint` | `#6B6485` | `#9A94AF` | Texto terciario: placeholders, "Apple Pay: …", botón desactivado |
+| `--track` | tinta al 14 % | claro al 18 % | Segmentos y puntos apagados |
+| `--tile` | `#FFFFFF` | `#E4DFEF` | Fondo de los recuadros con líquido (`.papel`) |
+| `--danger` | `#B3261E` | `#FF9C94` | Errores y textos de borrar. Nunca otro rojo |
+| `--danger-fill` | `#B3261E` | `#B3261E` | Relleno de la papelera que espera el segundo toque |
+| `--lima` | `#CDF56B` | `#CDF56B` | Acción principal (Confirmar, Guardar, +) e interruptor encendido |
+
+- **Contraste**: todo texto pequeño llega a 4,5:1 sobre su fondo en los dos modos, y el de 24 px o más, a 3:1.
+- **`.papel`**: los pasteles, la lima, las tarjetas y los recuadros con líquido se ven igual en los dos modos, así
+  que dentro la tinta y las líneas son siempre las claras. Una pieza con fondo de color lleva la clase `.papel`
+  (`.btn-lima`, las fichas y los `.ic-circle` con color ya se comportan así solos).
 
 Los pasteles (`#FFC93C`, `#FFA8D2`, `#98EBC6`, `#CDB6FF`, `#A9D8FF`, `#FFC2A1`) son solo para
 categorías, tarjetas y decoración. Los colores de tarjeta son los seis de `CARD_COLORS`.
 
 ## Líneas
 
-Todas de **1,5 px**. Solo tres intensidades:
+Todas de **1,5 px**. Solo tres intensidades (en modo oscuro, las mismas en claro `rgba(244,241,250,…)`: .2, .1 y .42):
 
 | Token | Valor | Uso |
 |---|---|---|
@@ -53,6 +65,8 @@ dentro de las tarjetas (chip, círculos) usan `currentColor`. Las tarjetas negra
   - **30 px** (`.round-btn.sm`, icono 14 px): junto a un texto, p. ej. el lápiz del nombre del comercio.
 - **Variantes del redondo**: `.dash` (borde punteado) para Ajustes y papelera; `.danger` (relleno
   `--danger`) cuando la papelera espera el segundo toque, que mantiene el punteado en rojo claro (`#E8928C`).
+- **Zona de toque**: lo que se dibuja más pequeño (redondo de 30, `.link-u`, importes y enlaces con `.hit`) se toca
+  unos 8–11 px más allá por cada lado. Nada tocable baja de unos 40 px de alto real.
 - **Excepción**: los botones − / + del Presupuesto (48 y 38 px, fondo `--bg`) son un contador, no acciones.
 
 ## Iconos
@@ -82,6 +96,8 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
 | Apple Pay / Face ID | móvil con onda (`ICON.applePay`) / marco de cara (`ICON.faceId`) |
 | Contraseña / correo / nombre | `ICON.lock` / `ICON.mail` / `ICON.user` |
 | Comercio / fecha / días que quedan | tienda (`ICON.store`) / calendario (`ICON.calendar`) / reloj (`ICON.clock`) |
+| Código de recuperación / buscar | llave (`ICON.key`) / lupa (`ICON.search`) |
+| Gasto fijo, cada mes / descargar | flechas en bucle (`ICON.repeat`) / flecha a una bandeja (`ICON.download`) |
 | Borrar una cifra (teclado) | `ICON.keyDelete` |
 
 ## Patrones
@@ -94,6 +110,11 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
 - **Listas** (Ajustes › Tarjetas y Categorías): tocar una fila la abre; deslizarla a la izquierda deja ver
   Editar y Borrar (botones redondos de 44). Las filas que llevan a otra pantalla terminan en `ICON.chevron`.
 - **Añadir**: recuadro con borde punteado y `ICON.plus` + texto ("Añadir tarjeta").
+- **Crear sin salir**: donde se elige categoría, la última ficha es **+ Nueva** (punteada) y abre una hoja.
+- **Hojas**: 8 px de margen a los lados y abajo. Se cierran tocando fuera y al cambiar de pantalla.
+- **Listas largas de Ajustes**: por grupos con etiqueta (`.label`), nunca una tira de filas sin separar.
+- **Zoom**: se puede ampliar con dos dedos. No se bloquea.
+- **Teclado**: toda fila o cifra que hace de botón lleva `role="button"` y `tabindex="0"`; Intro y espacio la pulsan.
 - **Interruptor**: pista blanca con borde, encendido en lima.
 
 ## Texto

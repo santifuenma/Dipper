@@ -1,11 +1,12 @@
 # Pantallas
 
-Las 19 pantallas de Dipper. Cada una sigue la misma plantilla: para qué sirve, qué muestra, qué se
+Las 21 pantallas de Dipper. Cada una sigue la misma plantilla: para qué sirve, qué muestra, qué se
 puede hacer, de dónde saca los datos y qué reglas tiene. Las piezas citadas están en
 [`componentes.md`](componentes.md) y las reglas largas en [`flujos.md`](flujos.md).
 
-Regla común: **ninguna pantalla tiene scroll** salvo Por revisar, Movimientos y la lista de
-Presupuesto. Se comprueba a 402×778 (iPhone sin barras), midiendo también que nada se solape.
+Regla común: **ninguna pantalla tiene scroll** salvo las listas largas (Por revisar,
+Movimientos, Historial, Presupuesto, Ajustes, Gastos fijos y Comercios recordados). Se comprueba a 402×778
+(iPhone sin barras) y a 375×667, en modo claro y oscuro, midiendo que nada se solape ni se corte.
 
 ## Mapa
 
@@ -14,6 +15,7 @@ flowchart LR
     E[Entrar] --> I[Inicio]
     E --> R[Crear cuenta] --> AP[Conectar Apple Pay] --> I
     I --> VT[Ver tarjeta] --> MV[Movimientos]
+    I --> MV
     I --> VC[Ver categoría] --> MV
     MV --> P[Pago]
     VT --> P
@@ -24,6 +26,8 @@ flowchart LR
     I --> AJ[Ajustes]
     AJ --> TS[Tarjetas] --> TF[Nueva / Editar tarjeta]
     AJ --> CS[Categorías] --> CF[Nueva / Editar categoría]
+    AJ --> GF[Gastos fijos] --> NG
+    AJ --> CR[Comercios recordados]
     AJ --> AP
     AJ --> CC[Cambiar contraseña]
     VT --> TF
@@ -42,11 +46,13 @@ flowchart LR
 | [Historial](#historial) | `#/historial` | Sí | Normal, con scroll |
 | [Bienvenida](#bienvenida) | `#/bienvenida` | Sí | Raíz (cuentas nuevas) |
 | [Por revisar](#por-revisar) | `#/por-revisar` | Sí | Normal, con scroll |
-| [Nuevo gasto](#nuevo-gasto) | `#/nuevo-gasto` | Sí | Sube desde abajo |
+| [Nuevo gasto](#nuevo-gasto) | `#/nuevo-gasto?fijo=&repetir=` | Sí | Sube desde abajo |
 | [Presupuesto](#presupuesto) | `#/presupuesto` | Sí | Normal |
 | [Ajustes](#ajustes) | `#/ajustes` | Sí | Normal |
 | [Tarjetas](#tarjetas) | `#/tarjetas` | Sí | Normal |
 | [Categorías](#categorías) | `#/categorias` | Sí | Normal |
+| [Gastos fijos](#gastos-fijos) | `#/fijos` | Sí | Normal, con scroll |
+| [Comercios recordados](#comercios-recordados) | `#/comercios` | Sí | Normal, con scroll |
 | [Nueva / Editar tarjeta](#nueva--editar-tarjeta) | `#/tarjeta?id=&wallet=` | Sí | Normal |
 | [Nueva / Editar categoría](#nueva--editar-categoría) | `#/categoria?id=` | Sí | Normal |
 | [Cambiar contraseña](#cambiar-contraseña) | `#/cambiar-contrasena` | Sí | Normal |
@@ -66,17 +72,17 @@ Movimientos y Presupuesto.
   si este iPhone tiene Face ID activado, separador "o" y botón oscuro **Entrar con Face ID**;
   "¿Primera vez? **Crear cuenta**".
 - **Acciones**: Entrar (sin correo o contraseña: "Escribe tu correo y tu contraseña."); Face ID;
-  Olvidé mi contraseña abre una hoja que explica cómo recuperarla (entrar con Face ID y cambiarla
-  en Ajustes, o desde el ordenador), con botón de Face ID si está disponible.
-- **API**: `POST /api/auth/login`, `POST /api/auth/passkey/login/options` y `/verify`.
+  Olvidé mi contraseña abre la hoja "Contraseña nueva": correo, código de recuperación y contraseña
+  nueva, con **Cambiar y entrar**. Sin código, recuerda que se puede entrar con Face ID.
+- **API**: `POST /api/auth/login`, `POST /api/auth/recover`, `POST /api/auth/passkey/login/options` y `/verify`.
 - **Tras entrar con contraseña**: el Inicio ofrece activar Face ID una vez (ver Inicio).
 
 ## Crear cuenta
 
 - **Para qué**: crear la cuenta (abierto a cualquiera desde el 10-11-2026; ver [`auditoria.md`](auditoria.md)).
 - **Muestra**: volver, bolitas, "Crea tu cuenta" 40/800, "Un minuto y listo."; campos nombre,
-  correo y contraseña con **fuerza de contraseña**; casilla "Acepto los términos y la privacidad"
-  (marcada); botón **Crear cuenta**; "¿Ya tienes cuenta? **Entrar**".
+  correo y contraseña con **fuerza de contraseña**; casilla "He leído y acepto la **política de privacidad**"
+  (sin marcar, con enlace a `/privacidad`); botón **Crear cuenta**; "¿Ya tienes cuenta? **Entrar**".
 - **Reglas**: el botón se activa con nombre, correo válido, contraseña de 8 o más y la casilla.
 - **API**: `POST /api/auth/register`. Al terminar va a la **Bienvenida**.
 
@@ -86,12 +92,12 @@ Movimientos y Presupuesto.
 - **Barra**: ‹ mes › (el siguiente se desactiva al llegar al actual; "octubre" o "octubre 2025" si
   es de otro año) y a la derecha Historial (reloj), Presupuesto (`ICON` de reguladores) y Ajustes (engranaje, punteado).
 - **Muestra, de arriba abajo**:
-  1. "gastado en octubre" 15/600 `--muted`, total `min(92, 10,8 %)`/800 + "€", y
+  1. "gastado en octubre ›" 15/600 `--muted` y a la derecha la comparación ("306 € más que en nov"); tocar aquí o el total abre Movimientos; total `min(92, 10,8 %)`/800 + "€", y
      "quedan 1.353 € de aire" o "te pasaste 120 €" (17/700).
   2. Barra de 20 segmentos (gastado ÷ presupuesto del mes).
-  3. Abanico de tarjetas (ver *Tarjeta de pago*).
-  4. Rejilla de categorías con líquido, que ocupa el alto que queda (con más de 6 se apilan y se abren al tocar; ver *Categorías apiladas* en [`componentes.md`](componentes.md)).
-  5. Abajo: recuadro punteado **"3 por revisar · Pagos nuevos sin categoría"** (o "Nada por
+  3. Abanico de tarjetas (ver *Tarjeta de pago*); si hay pagos sin tarjeta, una última blanca "Sin tarjeta".
+  4. Rejilla de categorías con líquido (pastilla "+160 €" si se pasa, "quedan 20 €" si está al 85 % o más), que ocupa el alto que queda (con más de 6 se apilan y se abren al tocar; ver *Categorías apiladas* en [`componentes.md`](componentes.md)).
+  5. Abajo: recuadro punteado **"3 por revisar · 72 € sin categoría"** (o "Nada por
      revisar") con bolitas, y el botón + lima.
 - **Acciones**: cambiar de mes; tocar tarjeta (despliega / abre Ver tarjeta); tocar categoría →
   Ver categoría; **mantener pulsada una categoría y arrastrarla** la cambia de sitio (cuadrícula
@@ -124,10 +130,13 @@ Movimientos y Presupuesto.
 ## Movimientos
 
 - **Barra**: volver, "Movimientos", pastilla del mes.
-- **Muestra**: "Todos · 24 pagos" (o el nombre de la tarjeta o categoría filtrada) y el total;
-  lista completa por días (modo tarjeta si se filtra por categoría; si no, modo categoría). Con scroll.
+- **Muestra**: *buscador* ("Buscar en todos los meses"); fichas deslizables **Todo**, una por tarjeta con su gasto,
+  **Sin tarjeta** y **Por revisar**; título del filtro con número de pagos y total, y la comparación con el mes anterior
+  ("306 € más que en noviembre a estas alturas"); lista completa por días (modo tarjeta si se filtra por categoría; si
+  no, modo categoría). Con scroll.
+- **Buscar**: sustituye la lista por los resultados de todos los meses, con su total.
 - **Vacía**: "No hay pagos este mes."
-- **API**: `GET /api/month?tarjeta=` o `?categoria=` (lista y total ya filtrados).
+- **API**: `GET /api/month?tarjeta=` o `?categoria=` (`0` = sin tarjeta o sin categoría), `GET /api/search?q=`.
 
 ## Pago
 
@@ -170,12 +179,12 @@ Movimientos y Presupuesto.
 ## Historial
 
 - **Barra**: volver, "Historial".
-- **Muestra**: los últimos 150 pagos en el orden en que se registraron (no el de su fecha), agrupados por
+- **Muestra**: los pagos, de 100 en 100 (**Ver más antiguos** al final), en el orden en que se registraron (no el de su fecha), agrupados por
   el día de registro. Fila en modo *historial* (círculo de categoría, comercio, importe y
   "Categoría · tarjeta · hora de registro"); si el pago es de otro día, una segunda línea "Pago del 3 nov 2026".
   Tocar una fila abre su Pago.
 - **Vacía**: "Aún no hay pagos registrados."
-- **API**: `GET /api/history`.
+- **API**: `GET /api/history?antes=`.
 
 ## Por revisar
 
@@ -191,23 +200,31 @@ Movimientos y Presupuesto.
     pagaste?" y sus fichas de tarjeta (sin Efectivo), con la adivinada marcada.
   - Franja `--surface-2` con "Sugerida: Súper" (o "¿En qué categoría va?") y la rejilla de
     categorías, la sugerida primero y punteada.
-  - Interruptor **Recordar este comercio** (encendido) y botón **Confirmar** (activo con categoría
+  - La última ficha, **+ Nueva**, crea una categoría sin salir.
+  - Interruptor **Recordar este comercio** (encendido), a su derecha la papelera para **descartar el pago** (dos toques) y botón **Confirmar** (activo con categoría
     y, si hace falta, tarjeta).
   - Al editar el nombre: "Nombre del comercio" + editor; se ocultan interruptor y Confirmar hasta "Listo".
 - **Después de confirmar**: la tarjeta pasa a *tarjeta resuelta* con "Deshacer"; los demás pagos del
   mismo comercio se resuelven solos (sin Deshacer propio). Sin pendientes: **Todo al día**.
-- **API**: `GET /api/pending`, `POST /api/pending/:id/confirm`, `POST /api/pending/:id/undo`.
+- **API**: `GET /api/pending`, `POST /api/pending/:id/confirm`, `POST /api/pending/:id/undo`, `POST /api/charges/:id/delete`,
+  `POST /api/categories`.
 
 ## Nuevo gasto
 
 - **Sube desde abajo**; se cierra con ✕.
-- **Muestra**: importe grande; campo "¿Dónde? Mercadona, gasolina…" con icono de tienda; campo opcional "Concepto" con lápiz;
-  "Categoría" (fichas con icono, en fila deslizable); "Tarjeta" (fichas de tarjeta, la primera
-  elegida, más Efectivo); "Fecha" (Hoy, Ayer, Otra fecha); teclado numérico; botón **Guardar gasto**
-  (activo con importe > 0 y categoría).
+- **Muestra**: "importe" con las fichas **Devolución** y **Cada mes** a la derecha, e importe grande; campo
+  "¿Dónde? Mercadona…" con icono de tienda y, al escribir, los *comercios que coinciden*; campo "Concepto
+  (opcional)" con lápiz; "Categoría" (fichas con icono en fila deslizable y **+ Nueva** al final; "Categoría ·
+  sugerida" si la propone Dipper); "Tarjeta" (la del último gasto a mano, elegida y primera, más Efectivo);
+  "Fecha" (Hoy, Ayer, Otra fecha); teclado numérico; botón **Guardar gasto** / **Guardar devolución** /
+  **Guardar y repetir** (activo con importe y categoría).
+- **Móviles bajos** (alto ≤ 720): comercio y concepto en una sola fila y sin los rótulos de Tarjeta y Fecha.
 - **Tras guardar**: pantalla de éxito sobre el fondo con un recuadro que se llena del color de la
-  categoría y un check, "Pegado en Súper", "12,50 € · Visa · hoy", **Añadir otro** y **Volver al inicio**.
-- **API**: `GET /api/month` (categorías y tarjetas), `POST /api/charges`.
+  categoría y un check, "Pegado en Súper", "12,50 € · Visa · hoy" (o "cada mes"), pastilla "quedan 20 €" / "te pasas
+  20 €" si la categoría tiene presupuesto, **Añadir otro** y **Volver al inicio**.
+- **Editar un gasto fijo** (`?fijo=ID`): título "Gasto fijo", papelera con confirmación, todo relleno, "Día del mes" en
+  lugar de la fecha y **Guardar cambios**. Con `?repetir=1` se abre con "Cada mes" puesto.
+- **API**: `GET /api/charges/new`, `GET /api/suggest?comercio=`, `POST /api/charges`, `GET` y `POST /api/fixed/:id`.
 
 ## Presupuesto
 
@@ -226,16 +243,18 @@ Movimientos y Presupuesto.
 ## Ajustes
 
 - **Barra**: volver, "Ajustes".
-- **API de avisos**: `GET /api/push/key`, `POST /api/push/subscribe`, `/unsubscribe` y `/test`.
-- **Muestra**: caja de cuenta (bolitas, nombre y correo); filas **Tarjetas**, **Categorías**,
-  **Conectar Apple Pay**, **Cambiar contraseña**, **Guía de bienvenida**, **Avisos de pagos** (pastilla Activar / Activado; en el entorno de pruebas, con
-  avisos activos, aparece además **Enviar aviso de prueba** (no existe en la app principal); sin la app instalada en la pantalla de inicio explica cómo) y, si el
-  iPhone lo admite, **Face ID** con pastilla Activar / Activado; abajo, botón blanco **Salir** con texto `--danger` y el enlace **Borrar cuenta**
-  en `--danger`.
+- **Muestra**: caja de cuenta (bolitas, nombre y correo) y las filas por grupos, con scroll propio:
+  - **Tu dinero**: Tarjetas, Categorías, Gastos fijos, Comercios recordados.
+  - **Apple Pay y avisos**: Conectar Apple Pay y Avisos de pagos (pastilla Activar / Activado; sin la app instalada en
+    la pantalla de inicio explica cómo; en el entorno de pruebas, además **Enviar aviso de prueba**).
+  - **Tu cuenta**: Face ID (si el iPhone lo admite), Cambiar contraseña, Código de recuperación, Descargar mis pagos y
+    Guía de bienvenida.
+  - Abajo, siempre a la vista: botón blanco **Salir** con texto `--danger`, la versión y el enlace **Borrar cuenta**.
 - **Borrar cuenta**: hoja "¿Borrar tu cuenta?" que explica que se borra todo para siempre, pide la
   contraseña (no si se entró con Face ID) y ofrece **Borrar mi cuenta** (botón blanco con texto
   `--danger`) y **Cancelar** (lima). Al terminar, vuelve a Entrar.
-- **API**: `POST /api/auth/logout`, `POST /api/auth/delete-account`, registro de Face ID.
+- **API**: `POST /api/auth/logout`, `/delete-account` y `/recovery-code`, registro de Face ID, `GET /api/export`,
+  `GET /api/push/key`, `POST /api/push/subscribe`, `/unsubscribe` y `/test`.
 
 ## Tarjetas
 
@@ -251,6 +270,23 @@ Movimientos y Presupuesto.
 - **Muestra**: fila por categoría (icono en su color, nombre, `ICON.chevron`); **+ Añadir categoría**.
 - **Acciones**: tocar → Editar categoría; deslizar → Editar / Borrar (sus pagos vuelven a Por revisar).
 - **API**: `GET /api/categories`, `POST /api/categories/:id/delete`.
+
+## Gastos fijos
+
+- **Barra**: volver, "Gastos fijos".
+- **Muestra**: "Al mes" y el total; una fila por gasto (icono de su categoría, nombre, "Día 28 · próximo 28 ene 2027" e
+  importe); recuadro punteado **+ Añadir gasto fijo** → Nuevo gasto con "Cada mes" puesto.
+- **Acciones**: tocar → editarlo en Nuevo gasto; deslizar → Editar / Borrar (lo ya apuntado se queda).
+- **Vacía**: "Alquiler, recibos, gimnasio… Se apuntan solos cada mes en su día."
+- **API**: `GET /api/fixed`, `POST /api/fixed/:id`, `POST /api/fixed/:id/delete`.
+
+## Comercios recordados
+
+- **Barra**: volver, "Comercios recordados".
+- **Muestra**: "Sus pagos van solos a su categoría. Tócalo para cambiarla; deslízalo para olvidarlo." y una fila por
+  comercio (icono de su categoría, nombre, "Súper · 12 pagos").
+- **Acciones**: tocar → hoja con las categorías; deslizar → Editar / Olvidar.
+- **API**: `GET /api/remembered`, `POST /api/remembered` (`key`, `categoryId` o `null` para olvidar).
 
 ## Nueva / Editar tarjeta
 
@@ -282,11 +318,10 @@ Movimientos y Presupuesto.
 
 ## Conectar Apple Pay
 
-- **Barra**: indicador de pasos (dos segmentos llenos) y "Saltar".
-- **Muestra**: "Que tus pagos lleguen solos", "Se configura una sola vez, en 8 pasos cortos."; la
-  *guía del atajo* (`applePayGuide`), un paso por pantalla; aviso "Solo llegan los pagos con Apple
-  Pay. El efectivo y Bizum, a mano."; botón **Siguiente** (en el último, "Listo, ir al inicio") y
-  "Paso anterior".
+- **Barra**: volver, "Conectar Apple Pay".
+- **Muestra**: el *estado de Apple Pay* (conectado y cuándo llegó el último pago, esperando, o qué falla en el atajo y en
+  qué paso se arregla); la *guía del atajo* (`applePayGuide`), un paso por pantalla; botones **Anterior** y **Siguiente**
+  (en el último, **Comprobar**) y el enlace "Cambiar mi enlace" (dos toques: el atajo deja de valer hasta pegar el nuevo).
 - **Los 8 pasos** (el montaje real de Dipper: cola en iCloud + atajo aparte, ver [`flujos.md`](flujos.md#llegada-de-pagos-de-apple-pay)):
   *Atajo DIPPER SEND* — 1 copiar el enlace personal (botón), 2 crear el atajo (botón **Abrir Atajos**),
   3 acción *Obtener archivo* `dipper-cola.txt`, 4 acción *Obtener contenido de URL* (enlace, POST, JSON con
@@ -294,5 +329,5 @@ Movimientos y Presupuesto.
   *Transacción* con *Ejecutar inmediatamente*, 7 acción *Añadir al archivo* con el JSON de cada pago (texto
   con botón **Copiar texto**), 8 acción *Ejecutar atajo* DIPPER SEND.
 - **Reglas**: el paso en el que vas se recuerda en el iPhone (al abrir Atajos la app sale y puede recargarse).
-- **API**: `GET /api/applepay`.
+- **API**: `GET /api/applepay`, `GET /api/applepay/status`, `POST /api/applepay/renew`.
 - **En la app nativa** esta pantalla cambia (ver [`flujos.md`](flujos.md#llegada-de-pagos-de-apple-pay)).

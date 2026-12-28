@@ -56,11 +56,17 @@ tarjeta y por categoría.
 | **Pagos de Apple Pay** | Llegan solos por el atajo, incluso los que se hicieron sin conexión (cola en el iPhone). Los repetidos se descartan. |
 | **Por revisar** | Pagos de comercios nuevos: se elige categoría (con sugerencia por el nombre), se puede poner un nombre propio al comercio y unir nombres distintos de Apple Pay con las fichas de "Tus comercios". "Recordar este comercio" coloca solos los siguientes. |
 | **Tarjetas iguales** | Si el nombre que manda Wallet coincide con varias tarjetas guardadas, el pago siempre pasa por Por revisar para elegir con cuál se pagó (viene marcada la última usada en ese comercio). |
+| **Movimientos** | Buscador en todos los meses, filtros por tarjeta, sin tarjeta y por revisar que siempre suman el total, y comparación con el mes anterior a estas alturas. |
 | **Pago** | Cambiar categoría, tarjeta o nombre del comercio (se aplica a todos sus pagos), o borrar el pago. |
-| **Nuevo gasto** | Gastos a mano (efectivo, Bizum, recibos) con importe, categoría, tarjeta y fecha. |
-| **Presupuesto** | Total mensual y reparto por categoría, válido desde el mes en que se guarda. |
+| **Nuevo gasto** | Gastos y devoluciones a mano (efectivo, Bizum, recibos). Reconoce tus comercios al escribir, propone la categoría y recuerda la última tarjeta. |
+| **Gastos fijos** | Alquiler, recibos o suscripciones: se apuntan solos cada mes en su día. |
+| **Presupuesto** | Total mensual y reparto por categoría, válido desde el mes en que se guarda. Avisa en el Inicio y en la notificación cuando una categoría llega al 85 % o se pasa. |
 | **Tarjetas y categorías** | Crear, editar y borrar. En las listas de Ajustes, deslizar una fila a la izquierda muestra Editar y Borrar. Seis categorías de partida, todas editables. |
-| **Acceso** | Correo y contraseña, Face ID (passkeys) y cambio de contraseña desde Ajustes. |
+| **Comercios recordados** | Ver qué comercios se colocan solos, cambiarles la categoría u olvidarlos. |
+| **Conexión con Apple Pay** | Dice si el atajo funciona, cuándo llegó el último pago y qué paso falla. El enlace personal se puede cambiar. |
+| **Tus datos** | Descargar todos los pagos en CSV y borrar la cuenta entera. |
+| **Acceso** | Correo y contraseña, Face ID (passkeys), código de recuperación por si se olvida la contraseña y cambio desde Ajustes. |
+| **Aspecto** | Modo claro y oscuro según el iPhone, contraste de texto AA y zoom con los dedos. |
 
 ## Cómo llegan los pagos
 
@@ -142,6 +148,10 @@ flowchart TB
 | `login_failures` | Intentos fallidos para frenar la fuerza bruta |
 | `cards` | Tarjetas: nombre, 4 dígitos, nombre en Wallet y color |
 | `categories` | Categorías con icono, color, presupuesto y orden |
+| `budgets` | Presupuesto total y por categoría desde cada mes |
+| `fixed_expenses` | Gastos fijos: importe, día del mes, categoría, tarjeta y último mes apuntado |
+| `push_subscriptions` | Dispositivos con los avisos activados |
+| `ingest_log` | Resultado de cada envío del atajo, sin importes ni comercios (60 días) |
 | `charges` | Pagos: importe en céntimos, comercio original y normalizado, tarjeta, categoría, estado |
 | `merchant_rules` | Categoría recordada por comercio |
 | `merchant_names` | Nombre propio recordado por comercio |
@@ -188,16 +198,23 @@ exigen sesión.
 | `GET` | `/api/auth/me` | Usuario actual y cómo entró |
 | `POST` | `/api/auth/password` | Cambiar la contraseña |
 | `POST` | `/api/auth/delete-account` | Borrar la cuenta y todos sus datos (pide la contraseña salvo si se entró con Face ID) |
-| `GET` | `/api/applepay` | Enlace personal para el atajo |
+| `POST` | `/api/auth/recovery-code` · `/recover` | Crear el código de recuperación y usarlo para poner una contraseña nueva |
+| `GET` | `/api/applepay` · `/api/applepay/status` | Enlace personal para el atajo y estado de la conexión |
+| `POST` | `/api/applepay/renew` | Cambiar el enlace (el anterior deja de valer) |
 | `POST` | `/api/pagos` | Recibe pagos con la sesión del usuario, en los mismos formatos que `/api/ingest/` (para la acción de Atajos de la app nativa) |
 | `GET` | `/api/pending` · `/api/pending/count` | Pagos por revisar (con sugerencias y "Tus comercios") y su número |
 | `POST` | `/api/pending/:id/confirm` · `/undo` | Confirmar categoría, nombre y tarjeta, o deshacerlo |
-| `GET` | `/api/month?month=AAAA-MM` | Datos de un mes ya calculados: pagos, total, lo que queda, gasto por tarjeta y por categoría y lo que toca al día. `&tarjeta=` o `&categoria=` filtran la lista de pagos |
+| `GET` | `/api/month?month=AAAA-MM` | Datos de un mes ya calculados: pagos, total, lo que queda, gasto por tarjeta y por categoría, estado de cada presupuesto, comparación con el mes anterior y lo que toca al día. Apunta los gastos fijos que tocaban. `&tarjeta=` o `&categoria=` filtran la lista de pagos (`0` = sin tarjeta o sin categoría) |
 | `GET` · `POST` | `/api/charges/:id` | Ver un pago o cambiar su categoría, tarjeta, importe, concepto (nota propia), fecha (hasta un año por delante) o nombre de comercio |
 | `GET` · `POST` | `/api/push/key` · `/subscribe` · `/unsubscribe` · `/test` | Avisos push: clave pública, alta y baja de un dispositivo y aviso de prueba (`/test` solo existe si `AVISO_PRUEBA = "si"`, es decir, en pruebas) |
 | `GET` · `POST` | `/api/onboarding` | Bienvenida de las cuentas nuevas: paso, guía y recordatorio, y lo que ya está configurado (`step`, `tourSeen`, `reminderOff`, `restart`) |
-| `GET` | `/api/history` | Los últimos 150 pagos por orden de registro (`createdAt`), con tarjetas y categorías |
-| `POST` | `/api/charges` · `/api/charges/:id/delete` | Añadir un gasto a mano o borrar un pago |
+| `GET` | `/api/history?antes=` | Pagos por orden de registro, de 100 en 100 (`next` para pedir los siguientes) |
+| `GET` | `/api/search?q=` | Buscar en todos los meses |
+| `GET` | `/api/export` | Todos los pagos en CSV |
+| `GET` · `POST` | `/api/remembered` | Comercios recordados: listar, cambiar la categoría u olvidar |
+| `GET` | `/api/charges/new` · `/api/suggest?comercio=` | Lo que necesita Nuevo gasto y la categoría que le toca a un comercio |
+| `GET` · `POST` | `/api/fixed` · `/api/fixed/:id` · `/delete` | Listar, cambiar y borrar gastos fijos (se crean con `repeat` en `/api/charges`) |
+| `POST` | `/api/charges` · `/api/charges/:id/delete` | Añadir un gasto o devolución a mano (con `repeat`, cada mes) o borrar un pago |
 | `GET` · `POST` | `/api/cards` · `/api/cards/:id` · `/delete` | Listar, crear, editar y borrar tarjetas |
 | `GET` · `POST` | `/api/categories` · `/api/categories/:id` · `/delete` | Listar, crear, editar y borrar categorías |
 | `POST` | `/api/categories/order` | Guardar el orden de las categorías (todos sus ids, en orden) |
@@ -211,8 +228,10 @@ exigen sesión.
 - **Freno a la fuerza bruta**: 5 intentos fallidos por correo bloquean 15 minutos.
 - **Sesiones**: token aleatorio en cookie `HttpOnly`, `SameSite=Lax` y `Secure` en HTTPS, o en la
   cabecera `Authorization: Bearer` para la app nativa (que lo pide con `X-Dipper-Client: app`; la web no
-  lo recibe nunca). En la base de datos solo se guarda su SHA-256. Duran 30 días y cambiar la
+  lo recibe nunca). En la base de datos solo se guarda su SHA-256. Duran 30 días desde el último uso y cambiar la
   contraseña cierra las demás.
+- **Código de recuperación** de un solo uso: se enseña una vez, en la base queda solo su huella y tiene el mismo
+  freno de 5 intentos.
 - **Registro controlado**: con `REGISTRO_ABIERTO = "no"` solo se puede crear la primera cuenta; con
   `"si"`, cualquiera, sin repetir correo.
 - **Borrar la cuenta** elimina, tabla a tabla, todo lo del usuario.
@@ -292,9 +311,11 @@ y una base D1 local que se crea con las migraciones y se vacía antes de cada pr
 
 | Archivo | Pruebas | Qué comprueba |
 |---|---|---|
-| [`test/unidad.test.js`](test/unidad.test.js) | 18 | Lectura de importes en sus distintos formatos, colas de Atajos, normalización de comercios y las cifras del resumen del mes |
-| [`test/api.test.js`](test/api.test.js) | 21 | La API de punta a punta: una sola cuenta, bloqueo tras 5 fallos, cola sin duplicados, recordar y deshacer, nombre propio, reconocimiento de tarjetas y tarjetas iguales, borrar tarjetas y categorías, gastos a mano, resumen y filtros del mes orden de las categorías y presupuesto |
-| [`test/app-store.test.js`](test/app-store.test.js) | 12 | Lo que pide la app nativa y el App Store: sesión por token, registro abierto o cerrado, borrar la cuenta y recibir pagos con la sesión |
+| [`test/unidad.test.js`](test/unidad.test.js) | 21 | Lectura de importes en sus distintos formatos, colas de Atajos, normalización de comercios y las cifras del resumen del mes |
+| [`test/api.test.js`](test/api.test.js) | 33 | La API de punta a punta: una sola cuenta, bloqueo tras 5 fallos, cola sin duplicados, recordar y deshacer, nombre propio, reconocimiento de tarjetas y tarjetas iguales, borrar tarjetas y categorías, gastos a mano, resumen y filtros del mes orden de las categorías y presupuesto |
+| [`test/app-store.test.js`](test/app-store.test.js) | 13 | Lo que pide la app nativa y el App Store: sesión por token, registro abierto o cerrado, borrar la cuenta y recibir pagos con la sesión |
+| [`test/arreglos.test.js`](test/arreglos.test.js) | 23 | Fallos corregidos, para que no vuelvan: importes ilegibles y en otra moneda, presupuesto por meses, fechas y comercios |
+| [`test/mejoras.test.js`](test/mejoras.test.js) | 15 | Estado de Apple Pay, código de recuperación, búsqueda, comparación, historial, CSV, comercios recordados, gastos fijos, devoluciones y avisos de presupuesto |
 
 Cubren las reglas de [`docs/flujos.md`](docs/flujos.md) que viven en el servidor: si un cambio para la
 app nativa rompe alguna, salta una prueba.
@@ -311,6 +332,8 @@ src/
   cards.js         # Tarjetas y su reconocimiento por nombre de Wallet
   categories.js    # Categorías y las seis de partida
   budget.js        # Presupuesto total y por categoría
+  fixed.js         # Gastos fijos que se apuntan solos cada mes
+  remembered.js    # Comercios recordados: listar, cambiar y olvidar
   push.js          # Avisos push (VAPID): suscripciones y envío al llegar un pago por revisar
   util.js          # JSON, cookies, hashes y tokens
 public/
@@ -319,6 +342,7 @@ public/
   js/app.js        # Rutas por hash y arranque
   js/components.js # Piezas compartidas: listas de movimientos, fichas, filas deslizables…
   sw.js            # Service worker: recibe los avisos y los enseña como notificación
+  js/importe.js    # Lectura de importes, compartida con el servidor
   js/push.js       # Activar y quitar los avisos en este dispositivo
   js/dom.js        # Utilidades de DOM y juego único de iconos (ICON)
   js/views/        # Una vista por pantalla
@@ -342,7 +366,8 @@ docs/              # Especificación: componentes, pantallas, flujos y auditorí
 ## Decisiones de diseño
 
 - **PWA en lugar de app nativa.** Sin Mac no se puede compilar para iOS; una PWA instalada en la
-  pantalla de inicio, sin zoom ni rebote y con animaciones, se comporta como una app.
+  pantalla de inicio, sin rebote y con animaciones, se comporta como una app. El zoom con los dedos se
+  deja activo para quien necesite ver más grande.
 - **Apple Pay a través de Atajos.** Es la única vía para enterarse de un pago al momento sin acceso
   al banco. Como Atajos no da los 4 últimos dígitos, las tarjetas se reconocen por su nombre en Wallet.
 - **Cola en iCloud y envío en un atajo aparte.** Dentro de la automatización de pago iOS corta las
@@ -354,10 +379,11 @@ docs/              # Especificación: componentes, pantallas, flujos y auditorí
 - **Recordar por comercio.** La categoría y el nombre propio se guardan por comercio normalizado
   (`MERCADONA VALENCIA` → `MERCADONA`): en las cadenas que Dipper reconoce, una tienda nueva ya entra
   colocada.
-- **Una sola cuenta, de momento.** Hoy es una app personal: en el entorno real el registro se cierra
-  tras la primera cuenta y no hay recuperación por correo, sino `npm run reset-password` desde el
-  ordenador. El servidor ya admite varias cuentas (`REGISTRO_ABIERTO`) para cuando Dipper pase a ser
-  una app nativa en el App Store.
+- **Sin correos.** La contraseña se recupera con el código
+  de Ajustes o con `npm run reset-password` desde el ordenador. `REGISTRO_ABIERTO` decide si cualquiera puede
+  crear una cuenta o solo la primera persona.
+- **Gastos fijos sin tareas programadas.** Se apuntan al abrir el mes, con una clave única por mes: no hay nada que
+  pueda fallar de madrugada ni duplicarse.
 - **Sin framework ni compilación.** Módulos ES servidos tal cual: se publica con un solo comando y
   no hay dependencias de cliente que mantener.
 - **Entorno de pruebas aparte.** Las ramas se prueban con su propia base de datos, sin tocar los pagos reales.

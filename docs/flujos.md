@@ -16,6 +16,8 @@ pantalla, se indica con 📱 (ver [`auditoria.md`](auditoria.md)).
 - [Avisos push](#avisos-push)
 - [Editar un pago](#editar-un-pago)
 - [Gasto a mano](#gasto-a-mano)
+- [Gastos fijos](#gastos-fijos)
+- [Buscar, comparar y descargar](#buscar-comparar-y-descargar)
 - [Tarjetas y categorías](#tarjetas-y-categorías)
 - [Mes y presupuesto](#mes-y-presupuesto)
 
@@ -25,15 +27,16 @@ pantalla, se indica con 📱 (ver [`auditoria.md`](auditoria.md)).
 
 | Regla | Detalle | Dónde |
 |---|---|---|
-| Registro | Con `REGISTRO_ABIERTO = "no"` (app real hoy) solo funciona si no hay ninguna cuenta; con `"si"` (pruebas y la futura app pública), cualquiera, sin repetir correo. Al crear una cuenta se añaden las 6 categorías de partida (Súper, Comida fuera, Transporte, Ocio, Ropa, Suscripciones) con su presupuesto. | `auth.js`, `categories.js` |
+| Registro | Con `REGISTRO_ABIERTO = "si"` (app real y pruebas hoy), cualquiera; con `"no"`, solo si no hay ninguna cuenta, sin repetir correo. Al crear una cuenta se añaden las 6 categorías de partida (Súper, Comida fuera, Transporte, Ocio, Ropa, Suscripciones) con su presupuesto. | `auth.js`, `categories.js` |
 | Contraseña | Mínimo 8 caracteres. PBKDF2-SHA256, 100.000 iteraciones, sal de 16 bytes. | `auth.js` |
 | Entrar | Correo en minúsculas. Error único "Correo o contraseña incorrectos." exista o no la cuenta. 5 fallos en 15 minutos bloquean ese correo 15 minutos. | `auth.js` |
-| Sesión | Token aleatorio de 32 bytes, 30 días; en la base solo su SHA-256 y si se entró con contraseña o Face ID. La web lo lleva en una cookie `HttpOnly`; la app nativa lo pide con `X-Dipper-Client: app`, lo guarda en el llavero y lo manda como `Authorization: Bearer`. | `auth.js` |
-| Borrar la cuenta | Pide la contraseña salvo si se entró con Face ID. Borra pagos, reglas y nombres de comercio, tarjetas, categorías, Face ID, sesiones y la cuenta; el correo queda libre. | `auth.js` |
+| Sesión | Token aleatorio de 32 bytes, 30 días desde el último uso (se renueva como mucho una vez al día al abrir la app); en la base solo su SHA-256 y si se entró con contraseña o Face ID. La web lo lleva en una cookie `HttpOnly`; la app nativa lo pide con `X-Dipper-Client: app`, lo guarda en el llavero y lo manda como `Authorization: Bearer`. | `auth.js` |
+| Borrar la cuenta | Pide la contraseña salvo si se entró con Face ID. Borra pagos, gastos fijos, reglas y nombres de comercio, avisos, registro de envíos, tarjetas, categorías, Face ID, sesiones y la cuenta; el correo queda libre. | `auth.js` |
 | Face ID | Passkey (WebAuthn) con verificación obligatoria; retos de un solo uso de 5 minutos. El iPhone recuerda que la tiene activada. | `auth.js`, `passkey.js` |
 | Ofrecer Face ID | Tras entrar con contraseña, una sola vez, si el iPhone lo admite y no está activado. 📱 | `inicio.js` |
 | Cambiar contraseña | Pide la actual salvo si se entró con Face ID. Cierra las demás sesiones. | `auth.js` |
-| Olvido | No hay recuperación por correo: entrar con Face ID y cambiarla, o `npm run reset-password` desde el ordenador. | `scripts/reset-password.mjs` |
+| Código de recuperación | Se crea en Ajustes (pide la contraseña salvo con Face ID) y se enseña una sola vez; en la base solo queda su huella. Crear otro anula el anterior. En Entrar › Olvidé mi contraseña, correo + código + contraseña nueva: cambia la contraseña, cierra las demás sesiones, gasta el código y entra. 5 fallos en 15 minutos lo bloquean. | `auth.js` |
+| Olvido sin código | Entrar con Face ID y cambiarla en Ajustes, o `npm run reset-password` desde el ordenador. No se envían correos. | `scripts/reset-password.mjs` |
 
 ## Llegada de pagos de Apple Pay
 
@@ -63,7 +66,8 @@ flowchart LR
 | Repetidos | Con fecha, se calcula una huella `sha256(fecha\|importe\|comercio\|tarjeta)` y el mismo pago no entra dos veces. |
 | Respuesta | `201 {recibidos, nuevos}`; cola vacía: `200` (sirve para un envío nocturno programado); sin ningún importe legible: `400` (si traía comercio, el pago queda en Por revisar); `sinImporte` cuenta los ilegibles de un envío con otros buenos. |
 | Registro de intentos | Cada envío (también los rechazados: enlace desconocido, sin importe…) deja un renglón en `ingest_log` con resultado, motivo y nombres de campo, sin importes ni comercios; se borra a los 60 días. Para diagnosticar un atajo que no llega. |
-| Enlace | `dpr_` + 18 bytes aleatorios, creado la primera vez que se pide. Identifica la cuenta sin sesión. |
+| Enlace | `dpr_` + 18 bytes aleatorios, creado la primera vez que se pide. Identifica la cuenta sin sesión. Se puede cambiar en Conectar Apple Pay: el anterior deja de valer al momento y hay que ponerlo en el atajo. |
+| Estado | `GET /api/applepay/status` mira el último pago recibido y el último intento de `ingest_log`: `ok` (el último envío entró), `error` (falló, con el motivo en `problem`), `empty` (llegó vacío) o `none` (nada todavía). |
 
 **En la app nativa (propuesta):** el servidor ya tiene `POST /api/pagos`, que recibe pagos con la
 sesión del usuario en los mismos formatos y con las mismas reglas que el enlace. La app ofrece un **App Intent** "Registrar pago en Dipper" con
@@ -83,6 +87,7 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 | Cadenas conocidas | Lista fija de supermercados, suscripciones, gasolineras y transporte, comida, ropa y cines, cada una con su categoría de partida. | `merchants.js` |
 | Sugerencia de categoría | La recordada para el comercio; si no hay, la de partida de su cadena conocida. | `payments.js` |
 | Nombre propio | Al confirmar con "Recordar" o al cambiarlo en Pago, se guarda para esa clave y se aplica a **todos** sus pagos, también a los que lleguen. Sin "Recordar", solo a ese pago. Hasta 60 caracteres. | `payments.js`, `charges.js` |
+| Comercios recordados | Ajustes › Comercios recordados lista las reglas: cambiar la categoría vale para los próximos pagos; olvidar uno hace que vuelva a pasar por Por revisar. Los pagos ya hechos no cambian. | `remembered.js` |
 | Tus comercios | Los nombres de los pagos ya clasificados, del más usado al menos, con la categoría de su último pago (hasta 60). Tocar uno une el pago a ese nombre. | `payments.js` |
 
 ## Reconocer la tarjeta
@@ -102,6 +107,8 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 | Confirmar | Exige categoría (y tarjeta si la pide). Con **Recordar**: se guarda la categoría para el comercio y los demás pendientes del mismo comercio se colocan solos (salvo los que piden tarjeta). |
 | Deshacer | Devuelve a pendientes el pago y los que se colocaron con él; si se había recordado, se olvida la regla. El nombre propio no se deshace. |
 | Tarjeta nueva | Si llega un nombre de Wallet que no tiene ninguna tarjeta, se ofrece guardarla con ese nombre y, si aparecen al final, los 4 dígitos. |
+| Descartar | La papelera (dos toques) borra el pago: uno que no es tuyo o que no quieres contar. |
+| Categoría nueva | "+ Nueva" la crea sin salir y la deja elegida. |
 | Contador | El número de pendientes se ve en la barra y en el Inicio. |
 
 ## Bienvenida de cuentas nuevas
@@ -138,6 +145,7 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 | Activar | Ajustes → Avisos de pagos. Pide el permiso del sistema (solo tras un toque), crea la suscripción del dispositivo y la guarda en el servidor. Solo funciona con la PWA instalada en la pantalla de inicio (iOS 16.4+). Máximo 10 dispositivos por cuenta. |
 | Cuándo avisa | Al llegar un pago que queda **por revisar** (no los que se colocan solos). Un lote de pagos de la cola sin conexión manda un solo aviso. |
 | Contenido | El aviso va vacío; el service worker pide `GET /api/pending` y enseña "Comercio · importe — ¿En qué categoría lo ponemos?" o "N pagos por revisar". Tocarlo abre Por revisar. Los avisos se agrupan (misma `tag`). |
+| Presupuesto | Si el último pago se colocó solo y su categoría está cerca del tope (≥ 85 %) o pasada, el aviso lo dice: "Quedan 20 € en Ocio." o "Te has pasado 20 € en Ocio." (`note` en `GET /api/push/ultimo`). |
 | Número en el icono | El service worker y el Inicio ponen el número de pendientes (`setAppBadge`) si el sistema lo permite. |
 | Claves | VAPID (par ES256), una por entorno, como secretos `VAPID_PUBLIC` y `VAPID_PRIVATE` (`npm run vapid`). Sin ellas la función queda apagada. |
 | Limpieza | Las suscripciones que el servicio de push da por caducadas (404/410) se borran. Solo se envía a servicios de push de navegadores. |
@@ -154,9 +162,31 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 
 | Regla | Detalle |
 |---|---|
-| Datos | Importe > 0 (hasta 1.000.000 €), categoría obligatoria, tarjeta opcional (Efectivo), comercio opcional (si falta, el nombre de la categoría), fecha Hoy / Ayer / Otra. |
+| Datos | Importe distinto de 0 (hasta 1.000.000 €; con "Devolución" se guarda en negativo y resta), categoría obligatoria, tarjeta opcional (Efectivo), comercio opcional (si falta, el nombre de la categoría), fecha Hoy / Ayer / Otra. |
 | Fecha | Entre 400 días atrás y un año por delante; si no, error (nunca se guarda con otra fecha). "Otra fecha" se guarda a las 12:00. |
 | Estado | Entra ya resuelto. |
+| De partida | La tarjeta del último gasto a mano (`GET /api/charges/new`). |
+| Categoría sugerida | Al escribir el comercio (3 letras o más) se elige la recordada o la de su cadena conocida (`GET /api/suggest`), solo mientras no se haya elegido una a mano. |
+
+## Gastos fijos
+
+| Regla | Detalle |
+|---|---|
+| Crear | Nuevo gasto con **Cada mes**: se guarda el gasto y además se repite desde el mes siguiente, el mismo día. Si la fecha es de un mes anterior, también se apunta el actual cuando toque. |
+| Cuándo se apuntan | Al pedir un mes (`GET /api/month`) se apuntan los que ya tocaban. No hay tarea programada. Si no se abre la app en más de un año, solo los últimos 12 meses. |
+| Día | El 29, 30 o 31 cae en el último día de los meses más cortos. |
+| Sin duplicados | Cada uno lleva la clave `fijo:id:mes`: dos dispositivos a la vez no lo apuntan dos veces y, si se borra el de un mes, no vuelve a aparecer. |
+| Cambiar o borrar | Vale para los próximos meses; lo ya apuntado se queda. |
+| Categoría borrada | El gasto fijo sigue, sin categoría: los siguientes entran en Por revisar. Si se borra la tarjeta, sigue sin tarjeta. |
+
+## Buscar, comparar y descargar
+
+| Regla | Detalle | Dónde |
+|---|---|---|
+| Buscar | Por comercio, nombre de Apple Pay, concepto, categoría, tarjeta o importe, en todos los meses; sin distinguir acentos ni mayúsculas. | `/api/search` |
+| Comparar | `previous` trae el mes anterior: en el mes actual, solo lo gastado hasta el mismo día (`sameDay`); en uno pasado, el mes entero. | `/api/month` |
+| Cuadrar | Las tarjetas más "Sin tarjeta" (`noCardCents`) suman el total; las categorías más lo que está por revisar (`pendingCents`), también. | `/api/month` |
+| Descargar | Todos los pagos en un CSV para Excel o Numbers. En el iPhone se ofrece compartirlo. | `/api/export` |
 
 ## Tarjetas y categorías
 
@@ -175,5 +205,6 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 | Mes | Se calcula en hora de Madrid. El servidor devuelve los pagos del mes, tarjetas, categorías, presupuesto y pendientes. Con `?tarjeta=` o `?categoria=` la lista de pagos viene filtrada (y su total en `chargesTotalCents`), pero los totales siguen siendo del mes entero. | `charges.js` |
 | Totales | `totalCents` del mes; por tarjeta `spentCents`, `percentOfTotal` (redondeado) y su reparto por categoría; por categoría `spentCents`, `leftCents` y su reparto por tarjeta. | `monthSummary()` en `charges.js` |
 | "Tocan X al día" | `perDayCents` = lo que queda del presupuesto de la categoría ÷ `daysLeft` (días que quedan del mes sin contar hoy), redondeado hacia abajo. Solo en el mes actual, con presupuesto, sin pasarse y si quedan días; si no, `null`. | `monthSummary()` en `charges.js` |
+| Estado de la categoría | `state`: `over` (pasada), `near` (85 % o más), `ok`, o `null` sin presupuesto. El Inicio enseña "+160 €" o "quedan 20 €" en su recuadro. | `budgetState()` en `charges.js` |
 | Presupuesto | Total mensual y uno por categoría. Se guardan con el mes desde el que valen (tabla `budgets`): los siguientes copian el reparto y los anteriores conservan el suyo. La app manda el mes que se está viendo; sin mes, el actual. Se ajustan de 50 en 50 € (total) y de 10 en 10 € (categoría); nunca por debajo de 0 ni por encima de 1.000.000 €. | `budget.js`, `presupuesto.js` |
 | Aire | `leftCents` = presupuesto del mes − total. Positivo: "quedan X € de aire"; negativo: "te pasaste X €". | `monthSummary()` en `charges.js` |
