@@ -8,7 +8,7 @@ import { eurosInt } from "../format.js";
 import { cardBorder, cardFg } from "../icons.js";
 import { enableFaceId, faceIdEnabledHere, faceIdError, passkeySupported } from "../passkey.js";
 import { enablePush, pushSupported } from "../push.js";
-import { applePayGuide } from "./applepay.js";
+import { applePayGuide, connectionBox } from "./applepay.js";
 
 const STEPS = ["bienvenida", "presupuesto", "categorias", "tarjetas", "applepay", "avisos", "faceid", "listo"];
 const DONE = STEPS.length; // 8
@@ -303,6 +303,9 @@ export function renderOnboarding() {
     prevHook = () => guide.prev();
     const scroll = html(`<div class="noscroll" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -20px;padding:0 20px 4px"></div>`);
     scroll.append(guide.el);
+    const status = connectionBox().el;
+    status.style.marginTop = "10px";
+    scroll.append(status);
     body.replaceChildren(scroll);
     sync();
   }

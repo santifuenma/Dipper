@@ -4,7 +4,8 @@
 // DIPPER SEND, que envía la cola a Dipper y la vacía (dentro de la automatización iOS corta las peticiones de red).
 import { api } from "../api.js";
 import { go } from "../app.js";
-import { html, ICON } from "../dom.js";
+import { busy, html, ICON } from "../dom.js";
+import { when } from "../format.js";
 
 const KEY = "dipper_ap_guide";
 const JSON_TEMPLATE = '{"importe":"[Cantidad]","comercio":"[Comercio]","tarjeta":"[Tarjeta o pase]","fecha":"[Fecha]"}';
@@ -154,56 +155,144 @@ export function applePayGuide({ onChange = () => {}, onError = () => {} } = {}) 
     prev: () => move(-1),
     isFirst: () => i === 0,
     isLast: () => i === STEPS.length - 1,
+    // Enlace recién cambiado: se vuelve al paso en que se copia.
+    setLink: (data) => {
+      link = data;
+      i = 0;
+      saveIndex(i);
+      draw();
+    },
   };
 }
 
+// Recuadro con el estado real de la conexión: qué ha llegado del atajo y cuándo. check() vuelve a preguntar;
+// mientras se ve, se pregunta solo cada 5 s y al volver a la app (justo después de pagar).
+export function connectionBox({ onState = () => {} } = {}) {
+  const el = html(`
+    <div role="status" style="box-sizing:border-box;min-height:64px;display:flex;gap:12px;align-items:center;padding:10px 14px;border:1.5px dashed var(--line-dash);border-radius:20px">
+      <span data-ic class="ic-circle" style="width:36px;height:36px;box-sizing:border-box"></span>
+      <span style="flex:1;min-width:0">
+        <span data-t style="display:block;font-size:15px;font-weight:800"></span>
+        <span data-s style="display:block;margin-top:1px;font-size:13px;font-weight:600;line-height:1.3;color:var(--muted)"></span>
+      </span>
+    </div>
+  `);
+  const show = (icon, color, title, sub) => {
+    const ic = el.querySelector("[data-ic]");
+    ic.innerHTML = icon;
+    ic.style.background = color;
+    el.querySelector("[data-t]").textContent = title;
+    el.querySelector("[data-s]").textContent = sub;
+  };
+  const paint = (c) => {
+    if (c.state === "ok") show(ICON.check, "#CDF56B", "Conectado", `Último pago recibido: ${when(c.lastPaymentAt)}`);
+    else if (c.state === "error") show(ICON.alert, "#FFC2A1", `Fallo del atajo · ${when(c.lastAttemptAt)}`, c.problem);
+    else if (c.state === "empty") show(ICON.clock, "#FFC93C", "El atajo llega, falta un pago", "Paga algo con Apple Pay y aparecerá aquí.");
+    else show(ICON.clock, "#A9D8FF", "Esperando tu primer pago", "Solo llegan los pagos con Apple Pay. El resto, a mano.");
+    onState(c);
+  };
+  show(ICON.clock, "#A9D8FF", "Comprobando la conexión…", "");
+  const check = async () => {
+    try {
+      const c = await api("/applepay/status");
+      if (el.isConnected || !timer) paint(c);
+      return c;
+    } catch (err) {
+      show(ICON.alert, "#FFC2A1", "No se pudo comprobar", err.message);
+      return null;
+    }
+  };
+  let timer = null;
+  check();
+  let seen = false;
+  timer = setInterval(() => {
+    if (el.isConnected) {
+      seen = true;
+      if (document.visibilityState === "visible") check();
+    } else if (seen) clearInterval(timer);
+  }, 5000);
+  return { el, check };
+}
+
+// Pantalla "Conectar Apple Pay" (Ajustes, recordatorio del Inicio).
 export function renderApplePay() {
   const el = html(`
     <div class="screen">
       <div class="topbar">
-        <div style="display:flex;gap:4px;width:96px" aria-label="Paso 2 de 2">
-          <span style="flex:1;height:8px;border-radius:4px;background:#1B1B1F"></span>
-          <span style="flex:1;height:8px;border-radius:4px;background:#1B1B1F"></span>
-        </div>
-        <a href="#/" style="font-size:15px;font-weight:700;padding:10px 0;text-decoration:underline">Saltar</a>
+        <a href="#/ajustes" data-back class="icon-btn" aria-label="Volver">${ICON.back}</a>
+        <span class="title">Conectar Apple Pay</span>
+        <span style="width:44px"></span>
       </div>
 
-      <div style="flex:none;margin-top:8px">
-        <h1 style="margin:0;font-size:32px;font-weight:800;letter-spacing:-1.2px;line-height:1.04">Que tus pagos lleguen solos</h1>
-        <div style="margin-top:6px;font-size:15px;font-weight:500;line-height:1.3;color:#5A5470">Se configura una sola vez, en 8 pasos cortos.</div>
-      </div>
-
-      <div style="flex:1;min-height:0;margin:12px 0 0;padding:2px 0 0">
+      <div data-status style="flex:none;margin-top:10px"></div>
+      <div class="noscroll" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:12px -20px 0;padding:0 20px 4px">
         <div data-guide></div>
-        <div style="margin-top:10px;display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1.5px dashed rgba(27,27,31,.4);border-radius:16px">
-          ${ICON.info}
-          <span style="font-size:14px;font-weight:600;line-height:1.35">Solo llegan los pagos con Apple Pay. El efectivo y Bizum, a mano.</span>
-        </div>
-        <div class="error" role="alert" style="margin-top:10px"></div>
       </div>
+      <div class="error" role="alert"></div>
 
-      <div style="flex:none;margin-top:12px">
-        <button type="button" data-main class="btn btn-lima"></button>
-        <button type="button" data-prev class="link-u" style="display:block;margin:8px auto 0;font-size:15px">Paso anterior</button>
+      <div style="flex:none;margin-top:10px;display:flex;gap:10px">
+        <button type="button" data-prev class="btn btn-white" style="flex:1">Anterior</button>
+        <button type="button" data-main class="btn btn-lima" style="flex:1"></button>
       </div>
+      <button type="button" data-renew class="link-u" style="flex:none;align-self:center;margin-top:8px;font-size:14px"></button>
     </div>
   `);
 
-  const main = el.querySelector("[data-main]");
-  const prev = el.querySelector("[data-prev]");
-  const error = el.querySelector(".error");
+  const q = (s) => el.querySelector(s);
+  const main = q("[data-main]");
+  const prev = q("[data-prev]");
+  const renew = q("[data-renew]");
+  const error = q(".error");
+  const status = connectionBox();
+  q("[data-status]").append(status.el);
+
   let guide = null; // onChange se llama ya en el primer dibujo, antes de que exista
   const sync = () => {
     if (!guide) return;
-    main.textContent = guide.isLast() ? "Listo, ir al inicio" : "Siguiente";
-    prev.style.visibility = guide.isFirst() ? "hidden" : "visible";
+    main.textContent = guide.isLast() ? "Comprobar" : "Siguiente";
+    prev.hidden = guide.isFirst();
   };
   guide = applePayGuide({ onChange: sync, onError: (msg) => (error.textContent = msg) });
-  el.querySelector("[data-guide]").replaceWith(guide.el);
+  q("[data-guide]").replaceWith(guide.el);
   sync();
 
-  main.addEventListener("click", () => (guide.isLast() ? go("/") : guide.next()));
-  prev.addEventListener("click", () => guide.prev());
+  main.addEventListener("click", async () => {
+    if (!guide.isLast()) return guide.next();
+    busy(main, true);
+    const c = await status.check();
+    busy(main, false);
+    if (c && c.state === "ok") return go("/");
+    error.textContent = c && c.state === "none" ? "Aún no ha llegado nada. Haz un pago o ejecuta DIPPER SEND." : "";
+  });
+  prev.addEventListener("click", () => {
+    error.textContent = "";
+    guide.prev();
+  });
+
+  // Enlace nuevo: dos toques, porque hay que volver a pegarlo en el atajo.
+  let sure = false;
+  const drawRenew = () => {
+    renew.textContent = sure ? "Toca otra vez: el atajo dejará de valer" : "Cambiar mi enlace";
+    renew.style.color = sure ? "var(--danger)" : "";
+  };
+  drawRenew();
+  renew.addEventListener("click", async () => {
+    if (!sure) {
+      sure = true;
+      return drawRenew();
+    }
+    busy(renew, true);
+    try {
+      guide.setLink(await api("/applepay/renew", {}));
+      renew.textContent = "Enlace nuevo listo: pégalo en DIPPER SEND";
+      renew.style.color = "";
+      sure = false;
+    } catch (err) {
+      error.textContent = err.message;
+    } finally {
+      busy(renew, false);
+    }
+  });
 
   return el;
 }

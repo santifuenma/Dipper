@@ -342,6 +342,35 @@ async function applePayLink(env, url, user) {
   return json({ link: `${url.origin}/api/ingest/${token}`, token });
 }
 
+// Enlace nuevo: el anterior deja de valer al momento (por si se ha compartido sin querer).
+async function renewLink(env, url, user) {
+  await env.DB.prepare("UPDATE users SET ingest_token = ? WHERE id = ?").bind("dpr_" + randomToken(18), user.id).run();
+  return applePayLink(env, url, user);
+}
+
+// Cómo va la conexión con el atajo, contado para el usuario: el último pago que entró y, si lo último que mandó
+// el atajo no valió, qué arreglar. state: "ok" | "error" | "empty" (llegó, pero sin pagos) | "none".
+async function connection(env, user) {
+  const [paidRes, logRes] = await env.DB.batch([
+    env.DB.prepare("SELECT created_at AS at FROM charges WHERE user_id = ? AND source = 'applepay' ORDER BY created_at DESC LIMIT 1").bind(user.id),
+    env.DB.prepare("SELECT at, status, reason FROM ingest_log WHERE user_id = ? ORDER BY at DESC, id DESC LIMIT 1").bind(user.id),
+  ]);
+  const paid = paidRes.results[0];
+  const log = logRes.results[0];
+  const out = { state: paid ? "ok" : "none", lastPaymentAt: paid ? paid.at : null, lastAttemptAt: log ? log.at : null, problem: null };
+  if (!log) return out;
+  const reason = log.reason || "";
+  if (log.status >= 400) {
+    out.state = "error";
+    out.problem = reason.startsWith("importe ilegible")
+      ? "Llegó un pago sin importe. En «Guarda cada pago», elige la variable Cantidad."
+      : reason.startsWith("sin objetos") || reason.startsWith("cuerpo")
+        ? "Llegó un envío que no se entiende. Revisa el campo cola de DIPPER SEND."
+        : "El último envío falló. Haz otro pago o vuelve a lanzar DIPPER SEND.";
+  } else if (reason === "cola vacía" && !paid) out.state = "empty";
+  return out;
+}
+
 async function pending(env, user) {
   // Cinco consultas en un solo viaje a la base.
   const [catsRes, pendingRes, cardsRes, rulesRes, merchantsRes] = await env.DB.batch([
@@ -464,6 +493,8 @@ export async function handlePayments(request, env, url, user, ctx) {
   const p = url.pathname;
   const m = request.method;
   if (m === "GET" && p === "/api/applepay") return applePayLink(env, url, user);
+  if (m === "GET" && p === "/api/applepay/status") return json(await connection(env, user));
+  if (m === "POST" && p === "/api/applepay/renew") return renewLink(env, url, user);
   if (m === "POST" && p === "/api/pagos") return ingestWithSession(request, env, user, ctx);
   if (m === "GET" && p === "/api/pending") return pending(env, user);
   if (m === "GET" && p === "/api/pending/count") return pendingCount(env, user);
