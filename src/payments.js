@@ -2,7 +2,7 @@
 import { categoriesStmt } from "./categories.js";
 import { merchantInfo } from "./merchants.js";
 import { notifyUser } from "./push.js";
-import { json, randomToken, readJson, sha256 } from "./util.js";
+import { dateKey, json, randomToken, readJson, sha256 } from "./util.js";
 import { foreignCurrency, parseAmount } from "../public/js/importe.js";
 
 export { parseAmount };
@@ -348,16 +348,37 @@ async function renewLink(env, url, user) {
   return applePayLink(env, url, user);
 }
 
+// Días que lleva sin llegar ningún pago, si son demasiados para esa persona; si no, 0. El margen es su racha más larga sin
+// pagos más dos días, entre 4 y 14. Con menos de cinco días de pagos aún no se sabe cuál es su costumbre.
+export function quietDays(times, now = Date.now()) {
+  const days = [...new Set(times.map((t) => Date.parse(dateKey(t)) / 86400000))];
+  if (days.length < 5) return 0;
+  let longest = 0;
+  for (let i = 1; i < days.length; i++) longest = Math.max(longest, days[i] - days[i - 1]);
+  const since = Date.parse(dateKey(now)) / 86400000 - days[days.length - 1];
+  return since >= Math.min(14, Math.max(4, longest + 2)) ? since : 0;
+}
+
 // Cómo va la conexión con el atajo, contado para el usuario: el último pago que entró y, si lo último que mandó
-// el atajo no valió, qué arreglar. state: "ok" | "error" | "empty" (llegó, pero sin pagos) | "none".
-async function connection(env, user) {
-  const [paidRes, logRes] = await env.DB.batch([
+// el atajo no valió, qué arreglar. state: "ok" | "quiet" (hace demasiados días que no llega nada) | "error" |
+// "empty" (llegó, pero sin pagos) | "none".
+export async function connection(env, user, now = Date.now()) {
+  const [paidRes, daysRes, logRes] = await env.DB.batch([
     env.DB.prepare("SELECT created_at AS at FROM charges WHERE user_id = ? AND source = 'applepay' ORDER BY created_at DESC LIMIT 1").bind(user.id),
+    // Un renglón por cada día con pagos, de los últimos 90.
+    env.DB.prepare(
+      "SELECT MAX(created_at) AS at FROM charges WHERE user_id = ? AND source = 'applepay' AND created_at > ? GROUP BY created_at / 86400000 ORDER BY at"
+    ).bind(user.id, now - 90 * 86400000),
     env.DB.prepare("SELECT at, status, reason FROM ingest_log WHERE user_id = ? ORDER BY at DESC, id DESC LIMIT 1").bind(user.id),
   ]);
   const paid = paidRes.results[0];
   const log = logRes.results[0];
   const out = { state: paid ? "ok" : "none", lastPaymentAt: paid ? paid.at : null, lastAttemptAt: log ? log.at : null, problem: null };
+  const quiet = quietDays(daysRes.results.map((r) => r.at), now);
+  if (quiet) {
+    out.state = "quiet";
+    out.quietDays = quiet;
+  }
   if (!log) return out;
   const reason = log.reason || "";
   if (log.status >= 400) {

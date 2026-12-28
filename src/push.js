@@ -1,7 +1,8 @@
-// Avisos push de la PWA (Web Push con VAPID). El aviso va "vacío": al recibirlo, el service worker
+// Avisos push de la PWA (Web Push con VAPID). Los que salen solos (sin pago) los prepara src/notices.js. El aviso va "vacío": al recibirlo, el service worker
 // (public/sw.js) pide a la API qué pagos hay por revisar y muestra la notificación. Así no hace falta
 // cifrar el contenido y los datos no pasan por Apple.
 import { budgetNote } from "./charges.js";
+import { sendNotice, weekNotice } from "./notices.js";
 import { b64url, enc, json, readJson } from "./util.js";
 
 const MAX_PER_USER = 10;
@@ -30,7 +31,8 @@ export async function vapidHeader(env, endpoint, subject, now = Date.now()) {
 }
 
 // Avisa a todos los dispositivos del usuario. Las suscripciones caducadas (404/410) se borran.
-export async function notifyUser(env, userId, subject) {
+// ttl: segundos que el servicio de push guarda el aviso si el dispositivo está apagado.
+export async function notifyUser(env, userId, subject, ttl = 3600) {
   if (!pushConfigured(env)) return 0;
   const { results } = await env.DB.prepare("SELECT endpoint FROM push_subscriptions WHERE user_id = ?").bind(userId).all();
   let sent = 0;
@@ -39,7 +41,7 @@ export async function notifyUser(env, userId, subject) {
       try {
         const res = await fetch(endpoint, {
           method: "POST",
-          headers: { Authorization: await vapidHeader(env, endpoint, subject), TTL: "3600", Urgency: "high", "Content-Length": "0" },
+          headers: { Authorization: await vapidHeader(env, endpoint, subject), TTL: String(ttl), Urgency: "high", "Content-Length": "0" },
         });
         if (res.status === 404 || res.status === 410) {
           await env.DB.prepare("DELETE FROM push_subscriptions WHERE endpoint = ?").bind(endpoint).run();
@@ -53,6 +55,8 @@ export async function notifyUser(env, userId, subject) {
   return sent;
 }
 
+const weeklyOn = async (env, userId) => !(await env.DB.prepare("SELECT weekly_off AS off FROM users WHERE id = ?").bind(userId).first()).off;
+
 export async function handlePush(request, env, url, user) {
   const p = url.pathname;
   const m = request.method;
@@ -60,7 +64,7 @@ export async function handlePush(request, env, url, user) {
   if (m === "GET" && p === "/api/push/key") {
     // test: solo el entorno de pruebas enseña el botón "Enviar aviso de prueba".
     return pushConfigured(env)
-      ? json({ key: env.VAPID_PUBLIC, test: env.AVISO_PRUEBA === "si" })
+      ? json({ key: env.VAPID_PUBLIC, test: env.AVISO_PRUEBA === "si", weekly: await weeklyOn(env, user.id) })
       : json({ error: "Los avisos no están configurados en este servidor." }, 503);
   }
   if (m === "GET" && p === "/api/push/ultimo") {
@@ -72,6 +76,15 @@ export async function handlePush(request, env, url, user) {
     )
       .bind(user.id, Date.now() - 15 * 60 * 1000)
       .first();
+    // Si lo último ha sido un aviso de los que salen solos, es ese el que hay que enseñar.
+    const notice = await env.DB.prepare(
+      `SELECT kind, title, body, path FROM notices WHERE user_id = ?1 AND created_at > ?2
+         AND created_at >= COALESCE((SELECT MAX(created_at) FROM charges WHERE user_id = ?1 AND source = 'applepay'), 0)
+       ORDER BY created_at DESC LIMIT 1`
+    )
+      .bind(user.id, Date.now() - 12 * 3600 * 1000)
+      .first();
+    if (notice) return json({ item: null, notice });
     const note = r && r.category_id ? await budgetNote(env, user.id, r.category_id, r.occurred_at) : null;
     return json({
       item: r ? { note, merchant: r.merchant_name, amountCents: r.amount_cents, pending: r.status === "pending", category: r.category, icon: r.icon } : null,
@@ -103,10 +116,19 @@ export async function handlePush(request, env, url, user) {
     await env.DB.prepare("DELETE FROM push_subscriptions WHERE user_id = ? AND endpoint = ?").bind(user.id, String(endpoint || "")).run();
     return json({ ok: true });
   }
+  if (p === "/api/push/weekly") {
+    const { on } = await readJson(request);
+    if (typeof on !== "boolean") return json({ error: "No hay nada que cambiar." }, 400);
+    await env.DB.prepare("UPDATE users SET weekly_off = ? WHERE id = ?").bind(on ? 0 : 1, user.id).run();
+    return json({ ok: true, weekly: on });
+  }
   if (p === "/api/push/test") {
     if (env.AVISO_PRUEBA !== "si") return json({ error: "No encontrado." }, 404);
     if (!pushConfigured(env)) return json({ error: "Los avisos no están configurados en este servidor." }, 503);
-    return json({ ok: true, sent: await notifyUser(env, user.id, url.origin) });
+    // El de prueba enseña el resumen de la semana pasada, si la hubo.
+    const week = await weekNotice(env, user.id, Date.now());
+    const sent = week ? await sendNotice(env, user.id, { ...week, ref: "prueba " + Date.now() }) : await notifyUser(env, user.id, url.origin);
+    return json({ ok: true, sent });
   }
   return null;
 }

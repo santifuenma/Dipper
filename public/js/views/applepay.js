@@ -187,6 +187,7 @@ export function connectionBox({ onState = () => {} } = {}) {
   };
   const paint = (c) => {
     if (c.state === "ok") show(ICON.check, "#CDF56B", "Conectado", `Último pago recibido: ${when(c.lastPaymentAt)}`);
+    else if (c.state === "quiet") show(ICON.alert, "#FFC93C", `Hace ${c.quietDays} días que no llega nada`, "¿Has pagado con Apple Pay? Abre Atajos y lanza DIPPER SEND: si falla, te dirá por qué.");
     else if (c.state === "error") show(ICON.alert, "#FFC2A1", `Fallo del atajo · ${when(c.lastAttemptAt)}`, c.problem);
     else if (c.state === "empty") show(ICON.clock, "#FFC93C", "El atajo llega, falta un pago", "Paga algo con Apple Pay y aparecerá aquí.");
     else show(ICON.clock, "#A9D8FF", "Esperando tu primer pago", "Solo llegan los pagos con Apple Pay. El resto, a mano.");

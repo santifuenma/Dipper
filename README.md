@@ -66,6 +66,7 @@ tarjeta y por categoría.
 | **Tarjetas y categorías** | Crear, editar y borrar. En las listas de Ajustes, deslizar una fila a la izquierda muestra Editar y Borrar. Seis categorías de partida, todas editables. |
 | **Comercios recordados** | Ver qué comercios se colocan solos, cambiarles la categoría u olvidarlos. |
 | **Conexión con Apple Pay** | Dice si el atajo funciona, cuándo llegó el último pago y qué paso falla. El enlace personal se puede cambiar. |
+| **Avisos** | De cada pago nuevo, si los pagos dejan de llegar más días de lo normal en ti, y un resumen de la semana los lunes (se puede quitar). |
 | **Tus datos** | Descargar todos los pagos en CSV y borrar la cuenta entera. |
 | **Acceso** | Correo y contraseña, Face ID (passkeys), código de recuperación por si se olvida la contraseña y cambio desde Ajustes. |
 | **Aspecto** | Claro (de partida), oscuro o automático según el iPhone, a elegir en Ajustes; contraste de texto AA y zoom con los dedos. |
@@ -150,6 +151,7 @@ flowchart TB
 | `login_failures` | Intentos fallidos para frenar la fuerza bruta |
 | `cards` | Tarjetas: nombre, 4 dígitos, nombre en Wallet y color |
 | `categories` | Categorías con icono, color, presupuesto y orden |
+| `notices` | Avisos que salen solos ya enviados: pagos parados y resumen semanal |
 | `budgets` | Presupuesto total y por categoría desde cada mes |
 | `fixed_expenses` | Gastos fijos: importe, día del mes, categoría, tarjeta y último mes apuntado |
 | `push_subscriptions` | Dispositivos con los avisos activados |
@@ -208,7 +210,7 @@ exigen sesión.
 | `POST` | `/api/pending/:id/confirm` · `/undo` | Confirmar categoría, nombre y tarjeta, o deshacerlo |
 | `GET` | `/api/month?month=AAAA-MM` | Datos de un mes ya calculados: pagos, total, lo que queda, gasto por tarjeta y por categoría, estado de cada presupuesto, comparación con el mes anterior y lo que toca al día. Apunta los gastos fijos que tocaban. `&tarjeta=` o `&categoria=` filtran la lista de pagos (`0` = sin tarjeta o sin categoría) |
 | `GET` · `POST` | `/api/charges/:id` | Ver un pago o cambiar su categoría, tarjeta, importe, concepto (nota propia), fecha (hasta un año por delante) o nombre de comercio |
-| `GET` · `POST` | `/api/push/key` · `/subscribe` · `/unsubscribe` · `/test` | Avisos push: clave pública, alta y baja de un dispositivo y aviso de prueba (`/test` solo existe si `AVISO_PRUEBA = "si"`, es decir, en pruebas) |
+| `GET` · `POST` | `/api/push/key` · `/subscribe` · `/unsubscribe` · `/weekly` · `/test` | Avisos push: clave pública, alta y baja de un dispositivo, quitar o poner el resumen semanal y aviso de prueba (`/test` solo existe si `AVISO_PRUEBA = "si"`, es decir, en pruebas) |
 | `GET` · `POST` | `/api/onboarding` | Bienvenida de las cuentas nuevas: paso, guía y recordatorio, y lo que ya está configurado (`step`, `tourSeen`, `reminderOff`, `restart`) |
 | `GET` | `/api/history?antes=` | Pagos por orden de registro, de 100 en 100 (`next` para pedir los siguientes) |
 | `GET` | `/api/search?q=` | Buscar en todos los meses |
@@ -318,6 +320,7 @@ y una base D1 local que se crea con las migraciones y se vacía antes de cada pr
 | [`test/api.test.js`](test/api.test.js) | 33 | La API de punta a punta: una sola cuenta, bloqueo tras 5 fallos, cola sin duplicados, recordar y deshacer, nombre propio, reconocimiento de tarjetas y tarjetas iguales, borrar tarjetas y categorías, gastos a mano, resumen y filtros del mes orden de las categorías y presupuesto |
 | [`test/app-store.test.js`](test/app-store.test.js) | 13 | Lo que pide la app nativa y el App Store: sesión por token, registro abierto o cerrado, borrar la cuenta y recibir pagos con la sesión |
 | [`test/arreglos.test.js`](test/arreglos.test.js) | 24 | Fallos corregidos, para que no vuelvan: importes ilegibles y en otra moneda, presupuesto por meses, fechas y comercios |
+| [`test/avisos.test.js`](test/avisos.test.js) | 9 | Avisos que salen solos: cuándo se consideran parados los pagos, la semana y la tarea de cada mañana |
 | [`test/mejoras.test.js`](test/mejoras.test.js) | 21 | Estado de Apple Pay, código de recuperación, búsqueda, comparación, historial, CSV, comercios recordados, gastos fijos, devoluciones avisos de presupuesto, presupuesto de un solo mes, recorte y comparar meses |
 
 Cubren las reglas de [`docs/flujos.md`](docs/flujos.md) que viven en el servidor: si un cambio para la
@@ -337,6 +340,7 @@ src/
   budget.js        # Presupuesto total y por categoría
   fixed.js         # Gastos fijos que se apuntan solos cada mes
   remembered.js    # Comercios recordados: listar, cambiar y olvidar
+  notices.js       # Avisos que salen solos: pagos parados y resumen semanal (tarea programada)
   push.js          # Avisos push (VAPID): suscripciones y envío al llegar un pago por revisar
   util.js          # JSON, cookies, hashes y tokens
 public/

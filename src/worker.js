@@ -6,12 +6,18 @@ import { handleCategories } from "./categories.js";
 import { handleCharges } from "./charges.js";
 import { handleBudget } from "./budget.js";
 import { handleOnboarding } from "./onboarding.js";
+import { runNotices } from "./notices.js";
 import { handlePush } from "./push.js";
 import { handleFixed } from "./fixed.js";
 import { handleRemembered } from "./remembered.js";
 import { json } from "./util.js";
 
 export default {
+  // Avisos que salen solos (parón de Apple Pay y resumen de la semana).
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runNotices(env, event.scheduledTime));
+  },
+
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);

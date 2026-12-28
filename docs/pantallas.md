@@ -114,7 +114,7 @@ Historial y Presupuesto.
   3. Abanico de tarjetas (ver *Tarjeta de pago*); si hay pagos sin tarjeta, una última blanca "Sin tarjeta".
   4. Rejilla de categorías con líquido (pastilla "+160 €" si se pasa, "quedan 20 €" si está al 85 % o más), que ocupa el alto que queda (con más de 6 se apilan y se abren al tocar; ver *Categorías apiladas* en [`componentes.md`](componentes.md)).
   5. Solo si hay pagos pendientes, entre las tarjetas y las categorías, franja punteada **"3 pagos por revisar · 72 € ›"**.
-     Mientras se ve, el recordatorio "Falta …" espera.
+     Mientras se ve, el recordatorio de debajo espera: "Hace 6 días que no llega ningún pago" (→ Conectar Apple Pay; quitarlo vale para ese parón) o, si no, "Falta …".
   6. *Barra de secciones*.
 - **Acciones**: cambiar de mes; tocar tarjeta (despliega / abre Ver tarjeta); tocar categoría →
   Ver categoría; **mantener pulsada una categoría y arrastrarla** la cambia de sitio (cuadrícula
@@ -274,7 +274,7 @@ Historial y Presupuesto.
 - **Barra**: volver, "Ajustes".
 - **Muestra**: caja de cuenta (bolitas, nombre y correo) y las filas por grupos, cada grupo en una caja; se desliza la pantalla entera con la barra fija:
   - **Tu dinero**: Tarjetas, Categorías, Gastos fijos, Comercios recordados.
-  - **Apple Pay**: Conectar Apple Pay y Avisos de pagos (pastilla Activar / Activado; sin la app instalada en
+  - **Apple Pay**: Conectar Apple Pay, Avisos de pagos y, con ellos activados, Resumen semanal (pastillas Activar / Activado; sin la app instalada en
     la pantalla de inicio explica cómo; en el entorno de pruebas, además **Enviar aviso de prueba**).
   - **La app**: Aspecto (hoja con Claro, Oscuro y Automático; se aplica al tocar), Descargar mis pagos y Guía de bienvenida.
   - **Acceso**: Face ID (si el iPhone lo admite), Cambiar contraseña y Código de recuperación.

@@ -336,7 +336,7 @@ export function renderOnboarding() {
       body.replaceChildren(list);
       return;
     }
-    frame("Avisos de pagos", "Te avisamos al momento de cada pago nuevo por revisar, y un toque te lleva a ponerle categoría.", {
+    frame("Avisos de pagos", "Te avisamos de cada pago nuevo y si dejan de llegar. Los lunes, un resumen de tu semana.", {
       mainLabel: "Activar avisos",
       onMain: async () => {
         busy(main, true);

@@ -450,6 +450,23 @@ export function renderInicio() {
     if (session.user) session.user = { ...session.user, onboarding: { ...session.user.onboarding, ...patch } };
   };
 
+  // Lo que ocupa la franja de debajo de las tarjetas. Que hayan dejado de llegar pagos va antes que lo que falta por configurar.
+  let stopped = null;
+  async function checkApplePay() {
+    try {
+      const c = await api("/applepay/status");
+      if (c.state !== "quiet" || localStorage.dipper_parado === String(c.lastPaymentAt) || !el.isConnected) return false;
+      stopped = String(c.lastPaymentAt);
+      q("[data-reminder-text]").textContent = `Hace ${c.quietDays} días que no llega ningún pago`;
+      q("[data-reminder-link]").href = "#/conectar-apple-pay";
+      reminding = true;
+      showReminder();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   let reminding = false;
   function showReminder() {
     q("[data-reminder]").hidden = !reminding || !!(data && data.pendingCount);
@@ -474,6 +491,7 @@ export function renderInicio() {
   q("[data-reminder-off]").addEventListener("click", () => {
     reminding = false;
     showReminder();
+    if (stopped) return void (localStorage.dipper_parado = stopped); // de este parón no se vuelve a hablar
     setOnboarding({ reminder: false });
     api("/onboarding", { reminderOff: true }).catch(() => {});
   });
@@ -481,7 +499,7 @@ export function renderInicio() {
   function guide() {
     const ob = session.user && session.user.onboarding;
     if (!ob || inOnboarding()) return;
-    if (!ob.tour) return ob.reminder ? reminder() : undefined;
+    if (!ob.tour) return void checkApplePay().then((shown) => !shown && ob.reminder && reminder());
     // Hace falta el tamaño real de los recuadros: se espera a que el Inicio esté colocado.
     setTimeout(() => {
       if (!el.isConnected) return;

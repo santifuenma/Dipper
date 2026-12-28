@@ -259,12 +259,13 @@ export function renderAjustes() {
     });
   }
 
-  // Avisos: una notificación por cada pago nuevo por revisar. Solo con la app instalada en la pantalla de inicio.
+  // Avisos: una notificación por cada pago nuevo, si dejan de llegar y el resumen de los lunes (este se quita aparte). Solo con la app instalada en la pantalla de inicio.
   const avisos = row(ICON.bell, "#FFC2A1", "Avisos de pagos", "");
   avisos.setAttribute("role", "button"); avisos.tabIndex = 0;
   const pill = (on) =>
     `<span class="papel" style="font-size:13px;font-weight:800;padding:5px 11px;border-radius:99px;background:${on ? "#CDF56B" : "var(--surface)"};border:1.5px solid var(--line)">${on ? "Activado" : "Activar"}</span>`;
   let test = null;
+  let week = null;
   if (!pushSupported()) {
     avisos.querySelector("[data-sub]").textContent = "Instala Dipper en la pantalla de inicio (iOS 16.4 o más)";
     avisos.querySelector("[data-end]").innerHTML = "";
@@ -273,16 +274,23 @@ export function renderAjustes() {
     test.setAttribute("role", "button"); test.tabIndex = 0;
     test.querySelector("[data-end]").innerHTML = "";
     test.hidden = true;
+    week = row(ICON.calendar, "#A9D8FF", "Resumen semanal", "Los lunes por la mañana");
+    week.setAttribute("role", "button"); week.tabIndex = 0;
+    week.hidden = true;
+    let weekly = null; // null: aún no se sabe
     let on = false;
     let canTest = false; // solo el entorno de pruebas
     const draw = () => {
-      avisos.querySelector("[data-sub]").textContent = on ? "Te avisamos de cada pago por revisar" : "Uno por cada pago nuevo";
+      avisos.querySelector("[data-sub]").textContent = on ? "De cada pago, y si dejan de llegar" : "Uno por cada pago nuevo";
       avisos.querySelector("[data-end]").innerHTML = pill(on);
       test.hidden = !(on && canTest);
+      week.hidden = !on || weekly === null;
+      week.querySelector("[data-end]").innerHTML = pill(weekly);
     };
     api("/push/key")
       .then((r) => {
         canTest = !!r.test;
+        weekly = r.weekly !== false;
         draw();
       })
       .catch(() => {});
@@ -306,6 +314,19 @@ export function renderAjustes() {
         busy(avisos, false);
       }
     });
+    week.addEventListener("click", async (e) => {
+      e.preventDefault();
+      error.textContent = "";
+      busy(week, true);
+      try {
+        weekly = (await api("/push/weekly", { on: !weekly })).weekly;
+        draw();
+      } catch (err) {
+        error.textContent = err.message;
+      } finally {
+        busy(week, false);
+      }
+    });
     test.addEventListener("click", async (e) => {
       e.preventDefault();
       error.textContent = "";
@@ -323,7 +344,7 @@ export function renderAjustes() {
 
   // Lo que más se toca, arriba; salir y borrar la cuenta, al final del todo.
   group("Tu dinero", cardsRow, cats, fixed, shops);
-  group("Apple Pay", pay, avisos, test);
+  group("Apple Pay", pay, avisos, week, test);
   group("La app", look, down, guide);
   group("Acceso", face, pass, code);
 

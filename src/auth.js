@@ -254,6 +254,7 @@ async function deleteAccount(request, env, user) {
     env.DB.prepare("DELETE FROM passkeys WHERE user_id = ?").bind(id),
     env.DB.prepare("DELETE FROM challenges WHERE user_id = ?").bind(id),
     env.DB.prepare("DELETE FROM push_subscriptions WHERE user_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM notices WHERE user_id = ?").bind(id),
     env.DB.prepare("DELETE FROM ingest_log WHERE user_id = ?").bind(id),
     env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id),
     env.DB.prepare("DELETE FROM login_failures WHERE email IN (?, ?)").bind(user.email, "codigo:" + user.email),

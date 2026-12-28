@@ -82,18 +82,19 @@ async function pendientes() {
 async function ultimo() {
   try {
     const res = await fetch("/api/push/ultimo", { credentials: "same-origin" });
-    if (res.ok) return (await res.json()).item || null;
+    if (res.ok) return await res.json();
   } catch {}
-  return null;
+  return {};
 }
 
 async function mostrar() {
-  const [items, last] = await Promise.all([pendientes(), ultimo()]);
+  const [items, { item: last, notice }] = await Promise.all([pendientes(), ultimo()]);
   const n = items ? items.length : 0;
   let title = "Dipper";
   let body = "Tienes pagos por revisar.";
   let path = "/por-revisar";
-  if (last && !last.pending) {
+  if (notice) ({ title, body, path } = notice); // pagos parados o resumen de la semana: el texto lo pone el servidor
+  else if (last && !last.pending) {
     // Pago registrado y categorizado solo: se dice dónde ha ido, y si queda algo por revisar.
     title = `${last.merchant} · ${euros(last.amountCents)}`;
     body = `Registrado en ${last.category || "su categoría"}.`;
@@ -116,7 +117,7 @@ async function mostrar() {
   // iOS exige enseñar siempre una notificación por cada aviso.
   await self.registration.showNotification(title, {
     body,
-    tag: "pendientes",
+    tag: notice ? notice.kind : "pendientes",
     renotify: true,
     icon: "/icon-192.png",
     data: { path },

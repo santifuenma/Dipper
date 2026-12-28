@@ -14,6 +14,11 @@ enabled = true
 # Registro: "si" deja crear cuentas a cualquiera; "no", solo la primera (app personal).
 [vars]
 REGISTRO_ABIERTO = "si"
+APP_URL = "https://dipper.dipper-app.workers.dev"
+
+# Avisos que salen solos (src/notices.js). En hora universal: una de las dos cae a las 10 en Madrid, según sea verano o invierno.
+[triggers]
+crons = ["0 8,9 * * *"]
 
 [assets]
 directory = "./public"
@@ -38,6 +43,10 @@ enabled = true
 REGISTRO_ABIERTO = "si"
 # Solo aquí se ve "Enviar aviso de prueba" en Ajustes.
 AVISO_PRUEBA = "si"
+APP_URL = "https://dipper-pruebas.dipper-app.workers.dev"
+
+[env.pruebas.triggers]
+crons = ["0 8,9 * * *"]
 
 [env.pruebas.assets]
 directory = "./public"
