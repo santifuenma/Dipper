@@ -40,7 +40,7 @@ export function renderCambiarContrasena() {
         </div>
         <div class="error" role="alert"></div>
         <div data-ok style="font-size:15px;font-weight:700;color:var(--ink)"></div>
-        <button type="submit" class="btn btn-lima" style="margin-top:auto" disabled>Guardar contraseña</button>
+        <button type="submit" class="btn btn-lima" style="margin-top:4px" disabled>Guardar contraseña</button>
       </form>
     </div>
   `);

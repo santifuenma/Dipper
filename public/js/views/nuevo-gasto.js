@@ -13,7 +13,7 @@ export function renderNuevoGasto(params) {
   const st = { refund: false, repeat: params.get("repetir") === "1", picked: false, merchants: [], amount: "", cat: null, card: null, date: "hoy", other: null, cats: [], cards: [], saving: false };
 
   const el = html(`
-    <div class="screen" style="gap:8px">
+    <div class="screen nuevo">
       <div class="topbar">
         <a href="#/" data-back class="icon-btn" aria-label="Cerrar">${ICON.close}</a>
         <span class="title">${fixedId ? "Gasto fijo" : "Nuevo gasto"}</span>
@@ -23,18 +23,18 @@ export function renderNuevoGasto(params) {
 
       <div data-amount-box></div>
 
-      <div class="campos">
-      <div style="flex:1;min-width:0;position:relative;z-index:3">
-        <label class="field" style="height:44px">
+      <div class="campos card-box">
+      <div style="min-width:0;position:relative;z-index:3">
+        <label>
           <span style="display:flex;color:var(--muted)">${ICON.store}</span>
-          <input name="merchant" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Comercio o nota" placeholder="${low ? "¿Dónde?" : "¿Dónde? Mercadona…"}">
+          <input name="merchant" class="en-fila" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Comercio o nota" placeholder="${low ? "¿Dónde?" : "¿Dónde? Mercadona…"}">
         </label>
         <div data-matches class="card-box" style="position:absolute;top:50px;left:0;right:0;border-radius:16px;overflow:hidden;box-shadow:0 14px 30px rgba(27,27,31,.18)" hidden></div>
       </div>
 
-      <label class="field" style="flex:1 0 auto;min-width:0;height:44px">
+      <label style="min-width:0">
         <span style="display:flex;color:var(--muted)">${ICON.edit}</span>
-        <input name="concept" type="text" maxlength="80" autocomplete="off" aria-label="Concepto" placeholder="${low ? "Concepto" : "Concepto (opcional)"}">
+        <input name="concept" class="en-fila" type="text" maxlength="80" autocomplete="off" aria-label="Concepto" placeholder="${low ? "Concepto" : "Concepto (opcional)"}">
       </label>
       </div>
 
@@ -48,10 +48,7 @@ export function renderNuevoGasto(params) {
         <div data-cards class="noscroll" style="display:flex;gap:8px;overflow-x:auto;margin:-4px -20px 0;padding:8px 20px"></div>
       </div>
 
-      <div style="flex:none">
-        <div class="label solo-alto" style="margin-bottom:6px">${fixedId ? "Día del mes" : "Fecha"}</div>
-        <div data-dates style="display:flex;gap:8px"></div>
-      </div>
+      <div data-dates role="group" aria-label="${fixedId ? "Día del mes" : "Fecha"}" style="flex:none;display:flex;gap:8px"></div>
 
       <div data-keys-box></div>
 
@@ -112,6 +109,7 @@ export function renderNuevoGasto(params) {
     newCat.scrollIntoView({ inline: "end", block: "nearest" });
   });
   newCat.style.height = "44px";
+  newCat.style.fontSize = "15px";
 
   // Al escribir el comercio: los tuyos que coinciden y, si aún no has elegido categoría, la que le toca.
   const merchant = q("[name=merchant]");

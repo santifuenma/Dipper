@@ -36,7 +36,7 @@ export function renderTarjetaForm(params) {
         </div>
 
         <div data-del-hint class="hint-danger" style="margin-top:10px"></div>
-        <form novalidate style="margin-top:12px;display:flex;flex-direction:column;gap:10px">
+        <form novalidate style="margin-top:16px;display:flex;flex-direction:column;gap:16px">
           <label style="display:block">
             <span class="label" style="margin-bottom:6px">Nombre</span>
             <input name="name" type="text" maxlength="22" placeholder="Día a día" class="input">
@@ -57,8 +57,8 @@ export function renderTarjetaForm(params) {
           </div>
 
           <div>
-            <div class="label" style="margin:6px 0 12px">Color</div>
-            <div data-swatches style="display:flex;gap:10px;flex-wrap:wrap;padding-left:4px"></div>
+            <div class="label" style="margin-bottom:8px">Color</div>
+            <div data-swatches class="siete"></div>
           </div>
           <div class="error" role="alert"></div>
         </form>
@@ -95,7 +95,8 @@ export function renderTarjetaForm(params) {
         const on = c.bg === st.color;
         b.setAttribute("aria-label", c.name);
         b.setAttribute("aria-pressed", on ? "true" : "false");
-        b.style.cssText = `width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;background:${c.bg};transform:${on ? "scale(1.1)" : "none"};box-shadow:${on ? "0 0 0 3px var(--bg),0 0 0 5px var(--ink)" : "none"}`;
+        b.className = "pick";
+        b.style.background = c.bg;
         b.addEventListener("click", () => {
           st.color = c.bg;
           draw();

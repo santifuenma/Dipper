@@ -1,6 +1,6 @@
 // Pantalla "Tap en categoría" (Categoria.dc.html). El botón de arriba abre "Editar categoría".
 import { onReturn, swr } from "../api.js";
-import { emptyNote, fitMovements, movementGroups, seeAllLink } from "../components.js";
+import { emptyNote, fitMovements, movementGroups, movementsHead } from "../components.js";
 import { html, ICON } from "../dom.js";
 import { euros, eurosInt, leftShown, monthLabel } from "../format.js";
 import { categoryIcon } from "../icons.js";
@@ -53,15 +53,14 @@ export function renderVerCategoria(params) {
               </div>
             </div>
           </div>
-          <div data-hint hidden style="margin-top:10px;display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border:1.5px dashed var(--line-dash);border-radius:20px">
+          <div data-hint hidden style="margin-top:12px;display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border:1.5px dashed var(--line-dash);border-radius:20px">
             <span style="flex:none;display:flex;margin-top:1px">${ICON.clock}</span>
             <span data-hint-txt style="font-size:16px;font-weight:600;line-height:1.35"></span>
           </div>
           <div data-bycard-wrap>
-            <div style="margin-top:16px;font-size:17px;font-weight:800">Por tarjeta</div>
+            <div style="margin-top:24px;font-size:17px;font-weight:800">Por tarjeta</div>
             <div data-bycard style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"></div>
           </div>
-          <div style="margin-top:16px;font-size:17px;font-weight:800">Movimientos</div>
         </div>
       `);
       const fill = top.querySelector("[data-fill]");
@@ -117,8 +116,9 @@ export function renderVerCategoria(params) {
       const groups = mine.length
         ? movementGroups(mine, { cats: data.categories, cards: data.cards, mode: "card" })
         : emptyNote("Todavía no hay pagos en esta categoría este mes.");
-      body.replaceChildren(top, groups, ...(mine.length ? [seeAllLink(`#/movimientos?categoria=${id}`)] : []));
-      if (mine.length) fitMovements(el, groups);
+      const head = movementsHead(`#/movimientos?categoria=${id}`);
+      body.replaceChildren(top, head, groups);
+      if (mine.length) fitMovements(el, groups, head.querySelector("[data-all]"));
     })
     .catch((err) => (el.querySelector(".error").textContent = err.message));
 

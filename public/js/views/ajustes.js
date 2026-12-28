@@ -9,7 +9,7 @@ import { enableFaceId, faceIdEnabledHere, faceIdError, passkeySupported } from "
 
 function row(icon, color, title, sub) {
   const r = html(`
-    <a data-press class="card-box" style="flex:none;padding:10px 12px;display:flex;align-items:center;gap:12px">
+    <a style="cursor:pointer;transition:background .2s">
       <span class="ic-circle" style="background:${color}">${icon}</span>
       <span style="flex:1;min-width:0">
         <span data-title style="display:block;font-size:16px;font-weight:700"></span>
@@ -112,13 +112,13 @@ function recoverySheet(onCreated) {
 export function renderAjustes() {
   const el = html(`
     <div class="screen">
-      <div class="topbar">
+      <div class="topbar fija">
         <a href="#/" data-back class="icon-btn" aria-label="Volver">${ICON.back}</a>
         <span class="title">Ajustes</span>
         <span style="width:44px"></span>
       </div>
 
-      <div style="flex:1;min-height:0;padding-top:8px;display:flex;flex-direction:column;gap:10px">
+      <div style="flex:none;padding:8px 0 12px">
         <div class="card-box" style="border-radius:28px;padding:16px 18px;display:flex;align-items:center;gap:14px">
           <span aria-hidden="true" style="display:flex;padding-left:8px;flex:none">
             ${dots(26)}
@@ -128,13 +128,13 @@ export function renderAjustes() {
             <span data-email style="display:block;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
           </span>
         </div>
-        <div data-rows class="noscroll" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -20px;padding:0 20px 4px;display:flex;flex-direction:column;gap:8px"></div>
-        <div class="error" role="alert"></div>
+        <div data-rows></div>
       </div>
 
-      <button type="button" data-logout class="btn btn-white" style="flex:none;margin-top:10px;color:var(--danger)">Salir</button>
-      <div data-version hidden style="flex:none;text-align:center;margin-top:4px;font-size:12px;font-weight:600;color:var(--faint)"></div>
-      <button type="button" data-delete-account class="link-u" style="flex:none;align-self:center;margin-top:6px;font-size:14px;color:var(--danger)">Borrar cuenta</button>
+      <div data-error-bar class="error" role="alert" style="position:sticky;bottom:0;z-index:3;padding:8px 4px;background:var(--bg)"></div>
+      <button type="button" data-logout class="btn btn-white" style="margin-top:8px">Salir</button>
+      <button type="button" data-delete-account class="link-u" style="flex:none;align-self:center;margin-top:20px;font-size:14px;color:var(--danger)">Borrar cuenta</button>
+      <div data-version hidden style="flex:none;text-align:center;margin-top:16px;font-size:12px;font-weight:600;color:var(--faint)"></div>
     </div>
   `);
 
@@ -205,16 +205,13 @@ export function renderAjustes() {
   drawLook();
   look.addEventListener("click", () => lookSheet(drawLook));
   // Filas por grupos, con su título.
-  const group = (title) => {
-    const l = html(`<div class="label" style="flex:none;margin:8px 4px 0"></div>`);
+  const group = (title, ...items) => {
+    const l = html(`<div class="label" style="margin:20px 4px 8px"></div>`);
     l.textContent = title;
-    if (!rows.children.length) l.style.marginTop = "0";
-    rows.append(l);
+    const box = html(`<div class="card-box grupo"></div>`);
+    box.append(...items.filter(Boolean));
+    rows.append(l, box);
   };
-  group("Tu dinero");
-  rows.append(cardsRow, cats, fixed, shops);
-  group("Apple Pay y avisos");
-  rows.append(pay);
 
   // Volver a ver la guía de bienvenida (vuelve al primer paso y a enseñar los globos del Inicio).
   const guide = row(ICON.info, "#FFA8D2", "Guía de bienvenida", "Volver a ver cómo se usa Dipper");
@@ -267,12 +264,12 @@ export function renderAjustes() {
   avisos.setAttribute("role", "button"); avisos.tabIndex = 0;
   const pill = (on) =>
     `<span class="papel" style="font-size:13px;font-weight:800;padding:5px 11px;border-radius:99px;background:${on ? "#CDF56B" : "var(--surface)"};border:1.5px solid var(--line)">${on ? "Activado" : "Activar"}</span>`;
+  let test = null;
   if (!pushSupported()) {
     avisos.querySelector("[data-sub]").textContent = "Instala Dipper en la pantalla de inicio (iOS 16.4 o más)";
     avisos.querySelector("[data-end]").innerHTML = "";
-    rows.append(avisos);
   } else {
-    const test = row(ICON.bell, "var(--surface)", "Enviar aviso de prueba", "Para comprobar que llegan");
+    test = row(ICON.bell, "var(--surface)", "Enviar aviso de prueba", "Para comprobar que llegan");
     test.setAttribute("role", "button"); test.tabIndex = 0;
     test.querySelector("[data-end]").innerHTML = "";
     test.hidden = true;
@@ -322,13 +319,13 @@ export function renderAjustes() {
         busy(test, false);
       }
     });
-    rows.append(avisos, test);
   }
 
-  group("Tu cuenta");
-  rows.append(look);
-  if (face) rows.append(face);
-  rows.append(pass, code, down, guide);
+  // Lo que más se toca, arriba; salir y borrar la cuenta, al final del todo.
+  group("Tu dinero", cardsRow, cats, fixed, shops);
+  group("Apple Pay", pay, avisos, test);
+  group("La app", look, down, guide);
+  group("Acceso", face, pass, code);
 
   // Borrar la cuenta: hoja con la explicación y, si se entró con contraseña, la contraseña.
   el.querySelector("[data-delete-account]").addEventListener("click", () => {

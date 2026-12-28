@@ -1,6 +1,6 @@
 // Pantalla "Comercios recordados" (Ajustes): los que Dipper coloca solos. Tocar uno cambia su categoría; deslizarlo, también lo olvida.
 import { api } from "../api.js";
-import { emptyNote, openSheet, swipeList, swipeRow } from "../components.js";
+import { categoryChip, emptyNote, openSheet, swipeList, swipeRow } from "../components.js";
 import { html, ICON } from "../dom.js";
 import { categoryIcon } from "../icons.js";
 
@@ -27,14 +27,7 @@ export function renderComercios() {
     const box = html(`<div><div data-cats class="chips-fill noscroll" style="margin-top:16px;max-height:40dvh;overflow-y:auto;padding:3px 1px"></div><div class="error" role="alert" style="margin-top:10px"></div></div>`);
     box.querySelector("[data-cats]").append(
       ...categories.map((c) => {
-        const b = document.createElement("button");
-        const on = c.id === m.categoryId;
-        b.type = "button";
-        b.className = "chip" + (on ? " on" : "");
-        b.setAttribute("aria-pressed", on ? "true" : "false");
-        if (on) b.style.background = c.color;
-        b.textContent = c.name;
-        b.addEventListener("click", async () => {
+        const onPick = async () => {
           try {
             await api("/remembered", { key: m.key, categoryId: c.id });
             m.categoryId = c.id;
@@ -43,8 +36,8 @@ export function renderComercios() {
           } catch (err) {
             box.querySelector(".error").textContent = err.message;
           }
-        });
-        return b;
+        };
+        return categoryChip(c, { on: c.id === m.categoryId, onPick });
       })
     );
     sheet.append(box);

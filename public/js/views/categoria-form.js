@@ -1,7 +1,7 @@
 // Pantalla "Editar categoría" (nueva, mismo estilo que Nueva tarjeta). Sin ?id= crea una categoría.
 import { api } from "../api.js";
 import { back } from "../nav.js";
-import { busy, html, ICON } from "../dom.js";
+import { busy, html, ICON, iconSize } from "../dom.js";
 import { CATEGORY_COLORS, CATEGORY_ICONS, PASTEL_COLORS, PASTEL_COLUMNS, categoryIcon } from "../icons.js";
 
 export function renderCategoriaForm(params) {
@@ -28,18 +28,18 @@ export function renderCategoriaForm(params) {
         <!-- Con tantos iconos y colores el formulario no cabe: la vista previa queda fija y esto se desplaza (el margen deja ver los anillos) -->
         <div data-scroll style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;margin:0 -8px;padding:0 8px 8px">
         <div data-delete-hint class="hint-danger" style="margin-top:10px"></div>
-        <form novalidate style="margin-top:12px;display:flex;flex-direction:column;gap:12px">
+        <form novalidate style="margin-top:16px;display:flex;flex-direction:column;gap:16px">
           <label style="display:block">
             <span class="label" style="margin-bottom:6px">Nombre</span>
             <input name="name" type="text" maxlength="24" placeholder="Súper" class="input">
           </label>
           <div>
             <div class="label" style="margin-bottom:8px">Icono</div>
-            <div data-icons style="display:flex;gap:10px;flex-wrap:wrap;padding:4px"></div>
+            <div data-icons class="siete"></div>
           </div>
           <div>
             <div class="label" style="margin-bottom:8px">Color</div>
-            <div data-swatches style="display:flex;gap:10px;flex-wrap:wrap;padding:4px"></div>
+            <div data-swatches class="siete"></div>
           </div>
           <div class="error" role="alert"></div>
         </form>
@@ -61,22 +61,22 @@ export function renderCategoriaForm(params) {
   const delHint = el.querySelector("[data-delete-hint]");
   const error = el.querySelector(".error");
 
-  const ring = (on) => (on ? "0 0 0 3px var(--bg),0 0 0 5px var(--ink)" : "none");
-
-  // De serie se ven los 6 iconos y los 6 colores de siempre; el resto está tras un botón. Si el elegido es de los extras, se ve igualmente.
+  // De serie se ven 6 iconos y 6 colores, y el séptimo hueco abre el resto. Si el elegido es de los extras, ocupa el sexto.
   const BASE_ICONS = CATEGORY_ICONS.slice(0, 6);
   const BASE_COLORS = CATEGORY_COLORS.slice(0, 6);
-  const visibleIcons = () => (st.moreIcons ? CATEGORY_ICONS : [...BASE_ICONS, ...(BASE_ICONS.includes(st.icon) ? [] : [st.icon])]);
+  const visibleIcons = () => (st.moreIcons ? CATEGORY_ICONS : BASE_ICONS.includes(st.icon) ? BASE_ICONS : [...BASE_ICONS.slice(0, 5), st.icon]);
   const knownColor = (c) => BASE_COLORS.includes(c) || PASTEL_COLORS.includes(c);
   // Un color que ya tenga la categoría y no esté en la gama (de versiones anteriores) se sigue viendo.
-  const visibleColors = () => [...BASE_COLORS, ...(st.moreColors ? (knownColor(st.color) ? [] : [st.color]) : BASE_COLORS.includes(st.color) ? [] : [st.color])];
+  const visibleColors = () => (BASE_COLORS.includes(st.color) || (st.moreColors && knownColor(st.color)) ? BASE_COLORS : [...BASE_COLORS.slice(0, 5), st.color]);
   function moreToggle(kind) {
     const open = kind === "icons" ? st.moreIcons : st.moreColors;
     const b = document.createElement("button");
     b.type = "button";
     b.setAttribute("aria-expanded", open ? "true" : "false");
-    b.textContent = open ? "Menos" : kind === "icons" ? "Más iconos" : "Más colores";
-    b.style.cssText = "height:44px;padding:0 16px;border-radius:99px;border:1.5px dashed var(--line-dash);background:transparent;color:var(--ink);font-size:14px;font-weight:700;cursor:pointer";
+    b.setAttribute("aria-label", (open ? "Menos " : "Más ") + (kind === "icons" ? "iconos" : "colores"));
+    b.className = "round-btn dash";
+    b.style.background = "transparent";
+    b.innerHTML = iconSize(ICON.chevron, 20).replace("<svg", `<svg style="transform:rotate(${open ? -90 : 90}deg)"`);
     b.addEventListener("click", () => {
       if (kind === "icons") st.moreIcons = !st.moreIcons;
       else st.moreColors = !st.moreColors;
@@ -91,7 +91,7 @@ export function renderCategoriaForm(params) {
     const g = document.createElement("div");
     g.setAttribute("role", "group");
     g.setAttribute("aria-label", "Más colores");
-    g.style.cssText = `flex:0 0 100%;display:grid;grid-template-columns:repeat(${PASTEL_COLUMNS},minmax(0,1fr));gap:6px;margin-top:2px`;
+    g.style.cssText = `grid-column:1/-1;display:grid;grid-template-columns:repeat(${PASTEL_COLUMNS},minmax(0,1fr));gap:6px;margin-top:2px`;
     PASTEL_COLORS.forEach((c, i) => {
       const b = document.createElement("button");
       b.type = "button";
@@ -125,8 +125,8 @@ export function renderCategoriaForm(params) {
         const on = ic === st.icon;
         b.setAttribute("aria-pressed", on ? "true" : "false");
         b.setAttribute("aria-label", "Icono " + ic);
-        b.style.cssText = `width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;background:${on ? st.color : "var(--surface)"};transform:${on ? "scale(1.1)" : "none"};box-shadow:${ring(on)}`;
-        b.classList.toggle("papel", on);
+        b.className = "pick" + (on ? " papel" : "");
+        if (on) b.style.background = st.color;
         b.innerHTML = categoryIcon(ic, 20);
         if (st.anim === "icons" && !BASE_ICONS.includes(ic)) {
           b.classList.add("pop");
@@ -148,7 +148,8 @@ export function renderCategoriaForm(params) {
         const on = c === st.color;
         b.setAttribute("aria-pressed", on ? "true" : "false");
         b.setAttribute("aria-label", "Color " + c);
-        b.style.cssText = `width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;background:${c};transform:${on ? "scale(1.1)" : "none"};box-shadow:${ring(on)}`;
+        b.className = "pick";
+        b.style.background = c;
         b.addEventListener("click", () => {
           st.color = c;
           draw();

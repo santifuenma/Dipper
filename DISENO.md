@@ -102,6 +102,18 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
 | Aspecto | círculo medio relleno (`ICON.contrast`) |
 | Borrar una cifra (teclado) | `ICON.keyDelete` |
 
+## Espacios y posiciones
+
+- Escala: 8 entre piezas de un grupo · 12 entre cajas seguidas · 16 entre bloques de un formulario · 24 antes de un
+  título de sección. En móviles de menos de 720 de alto, 8 en lugar de 12–16.
+- La acción principal va abajo, al alcance del pulgar. En los formularios de escribir (Entrar, Crear cuenta, Contraseña) va
+  justo debajo del último campo, donde el teclado no la tapa.
+- La papelera va a la izquierda de Confirmar o en la barra, nunca entre dos botones que se tocan a menudo.
+- Lo peligroso (borrar la cuenta) queda al final de la pantalla, no fijo a la vista.
+- Varias filas del mismo tema van en una sola caja con separadores (`.grupo`), no en una caja cada una.
+- "Ver todos" acompaña al título de su lista, y solo si hay más de lo que se ve.
+- En pantallas largas la barra se queda fija arriba (`.topbar.fija`).
+
 ## Patrones
 
 - **Editar**: en la barra superior de un detalle, botón redondo de 44 con `ICON.edit`. Junto a un texto,

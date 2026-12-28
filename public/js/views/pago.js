@@ -4,7 +4,7 @@ import { back } from "../nav.js";
 import { busy, html, ICON } from "../dom.js";
 import { dayFull, dayKey, euros, when } from "../format.js";
 import { parseAmount } from "../importe.js";
-import { cardChips, merchantEditor, penButton, rawLine } from "../components.js";
+import { cardChips, categoryChip, merchantEditor, penButton, rawLine } from "../components.js";
 
 export function renderPago(params) {
   const id = Number(params.get("id"));
@@ -24,23 +24,25 @@ export function renderPago(params) {
           <div data-merchant style="margin-top:10px"></div>
           <div data-sub style="margin-top:8px;font-size:14px;font-weight:600;color:var(--muted)"></div>
         </div>
-        <div data-cats-wrap hidden style="margin-top:14px">
+        <div data-cats-wrap hidden style="margin-top:16px">
           <div class="label">Categoría</div>
           <div data-cats class="chips-fill" style="margin-top:8px"></div>
         </div>
-        <div data-cards-wrap hidden style="margin-top:14px">
+        <div data-cards-wrap hidden style="margin-top:16px">
           <div class="label">Tarjeta</div>
-          <div data-cards class="noscroll" style="display:flex;gap:8px;overflow-x:auto;margin:2px -20px 0;padding:8px 20px"></div>
+          <div data-cards class="noscroll" style="display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:8px 20px"></div>
         </div>
-        <div data-concept-wrap hidden style="margin-top:10px">
-          <div class="label">Concepto</div>
-          <label class="field" style="margin-top:6px;height:44px">
-            <input data-concept type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Concepto" placeholder="Ej. regalo de Marta">
+        <div data-more-wrap hidden class="card-box grupo" style="margin-top:12px">
+          <label data-date-pill style="position:relative;cursor:pointer">
+            <span style="display:flex;color:var(--muted)">${ICON.calendar}</span>
+            <span style="flex:1;font-size:16px;font-weight:600">Fecha</span>
+            <span data-date-txt style="font-size:16px;font-weight:700"></span>
+            <span style="display:flex;margin-left:-6px;color:var(--muted)">${ICON.chevron}</span>
           </label>
-        </div>
-        <div data-date-wrap hidden style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:12px">
-          <div class="label">Fecha</div>
-          <label data-date-pill style="position:relative;height:38px;box-sizing:border-box;padding:0 14px;border-radius:99px;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;background:var(--surface);border:1.5px solid var(--line)">${ICON.calendar}<span data-date-txt></span></label>
+          <label>
+            <span style="display:flex;color:var(--muted)">${ICON.edit}</span>
+            <input data-concept class="en-fila" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Concepto" placeholder="Concepto (opcional)">
+          </label>
         </div>
         <div class="error" role="alert" style="margin-top:8px"></div>
       </div>
@@ -112,6 +114,7 @@ export function renderPago(params) {
     const c = st.charge;
     const box = q("[data-merchant]");
     const raw = c.source === "applepay" ? c.merchantRaw : null;
+    q("[data-more-wrap]").hidden = st.editing; // al cambiar el nombre se aparta, para que Guardar siga a la vista
     if (st.editing) {
       box.replaceChildren(
         merchantEditor({
@@ -188,18 +191,11 @@ export function renderPago(params) {
   function draw() {
     q("[data-cats]").replaceChildren(
       ...st.categories.map((c) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        const on = st.sel === c.id;
-        b.className = "chip" + (on ? " on" : "");
-        b.setAttribute("aria-pressed", on ? "true" : "false");
-        if (on) b.style.background = c.color;
-        b.textContent = c.name;
-        b.addEventListener("click", () => {
-          st.sel = c.id;
+        const onPick = (id) => {
+          st.sel = id;
           draw();
-        });
-        return b;
+        };
+        return categoryChip(c, { on: st.sel === c.id, onPick });
       })
     );
     q("[data-cards]").replaceChildren(
@@ -262,7 +258,7 @@ export function renderPago(params) {
     .then(({ charge, cards, categories, merchants }) => {
       Object.assign(st, { charge, cards, categories, merchants: merchants || [], sel: charge.categoryId, original: charge.categoryId, card: charge.cardId, originalCard: charge.cardId, name: charge.merchant, originalName: charge.merchant, date: charge.occurredAt, originalDate: charge.occurredAt });
       q("[data-card]").hidden = false;
-      q("[data-date-wrap]").hidden = false;
+      q("[data-more-wrap]").hidden = false;
       buildDate();
       q("[data-cats-wrap]").hidden = false;
       q("[data-cards-wrap]").hidden = false;
@@ -270,7 +266,6 @@ export function renderPago(params) {
       st.amount = st.originalAmount = charge.amountCents;
       st.originalConcept = charge.concept || "";
       q("[data-concept]").value = st.originalConcept;
-      q("[data-concept-wrap]").hidden = false;
       // Llegó sin importe legible o en otra moneda: se abre ya para escribirlo en euros.
       st.editingAmount = charge.amountRaw !== null;
       drawAmount();

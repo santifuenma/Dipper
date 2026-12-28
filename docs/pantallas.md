@@ -68,8 +68,8 @@ Movimientos y Presupuesto.
 
 - **Para qué**: acceder a la cuenta.
 - **Muestra**: "Dipper" 84/800 y "Tus gastos del mes, a la vista." sobre las olas de color; campo
-  de correo y campo de contraseña con "Mostrar"; "Olvidé mi contraseña"; botón lima **Entrar**;
-  si este iPhone tiene Face ID activado, separador "o" y botón oscuro **Entrar con Face ID**;
+  de correo y campo de contraseña con "Mostrar"; "Olvidé mi contraseña"; botón oscuro **Entrar**, justo debajo;
+  si este iPhone tiene Face ID activado, botón blanco **Entrar con Face ID**;
   "¿Primera vez? **Crear cuenta**".
 - **Acciones**: Entrar (sin correo o contraseña: "Escribe tu correo y tu contraseña."); Face ID;
   Olvidé mi contraseña abre la hoja "Contraseña nueva": correo, código de recuperación y contraseña
@@ -112,7 +112,7 @@ Movimientos y Presupuesto.
 - **Muestra**: tarjeta grande (con pastilla "Apple Pay activo" si tiene nombre de Wallet);
   "con esta tarjeta en octubre", importe 64/800 y "32 % de lo gastado"; "Su parte de cada
   categoría" (recuadros de 112×96, solo las categorías con gasto); "Movimientos" en modo categoría,
-  recortados para no hacer scroll, y "Ver todos los movimientos" → Movimientos de esa tarjeta.
+  recortados para no hacer scroll, y "Ver todos" junto al título (si no caben) → Movimientos de esa tarjeta.
 - **Vacía**: "Todavía no hay pagos con esta tarjeta este mes."
 - **API**: `GET /api/month`.
 
@@ -123,7 +123,7 @@ Movimientos y Presupuesto.
   "te pasas X €"); en el mes actual y con presupuesto, aviso punteado con reloj:
   "Te quedan 16 días. Para llegar a fin de mes, tocan unos **18,25 € al día**." (o "Último día del
   mes…", o "Te has pasado X € este mes."); "Por tarjeta" (pastillas con punto de color y
-  "Visa · 64 €"); "Movimientos" en modo tarjeta, recortados, y "Ver todos los movimientos".
+  "Visa · 64 €"); "Movimientos" en modo tarjeta, recortados, y "Ver todos" junto al título si no caben.
 - **Vacía**: "Todavía no hay pagos en esta categoría este mes."
 - **API**: `GET /api/month`.
 
@@ -243,13 +243,13 @@ Movimientos y Presupuesto.
 ## Ajustes
 
 - **Barra**: volver, "Ajustes".
-- **Muestra**: caja de cuenta (bolitas, nombre y correo) y las filas por grupos, con scroll propio:
+- **Muestra**: caja de cuenta (bolitas, nombre y correo) y las filas por grupos, cada grupo en una caja; se desliza la pantalla entera con la barra fija:
   - **Tu dinero**: Tarjetas, Categorías, Gastos fijos, Comercios recordados.
-  - **Apple Pay y avisos**: Conectar Apple Pay y Avisos de pagos (pastilla Activar / Activado; sin la app instalada en
+  - **Apple Pay**: Conectar Apple Pay y Avisos de pagos (pastilla Activar / Activado; sin la app instalada en
     la pantalla de inicio explica cómo; en el entorno de pruebas, además **Enviar aviso de prueba**).
-  - **Tu cuenta**: Aspecto (hoja con Claro, Oscuro y Automático; se aplica al tocar), Face ID (si el iPhone lo admite), Cambiar contraseña, Código de recuperación, Descargar mis pagos y
-    Guía de bienvenida.
-  - Abajo, siempre a la vista: botón blanco **Salir** con texto `--danger`, la versión y el enlace **Borrar cuenta**.
+  - **La app**: Aspecto (hoja con Claro, Oscuro y Automático; se aplica al tocar), Descargar mis pagos y Guía de bienvenida.
+  - **Acceso**: Face ID (si el iPhone lo admite), Cambiar contraseña y Código de recuperación.
+  - Al final del todo: botón blanco **Salir**, el enlace **Borrar cuenta** en `--danger` y la versión.
 - **Borrar cuenta**: hoja "¿Borrar tu cuenta?" que explica que se borra todo para siempre, pide la
   contraseña (no si se entró con Face ID) y ofrece **Borrar mi cuenta** (botón blanco con texto
   `--danger`) y **Cancelar** (lima). Al terminar, vuelve a Entrar.
@@ -303,8 +303,8 @@ Movimientos y Presupuesto.
 
 - **Barra**: volver, "Nueva categoría" o "Editar categoría", papelera con confirmación al editar
   ("…Sus 3 pagos volverán a Por revisar.").
-- **Muestra**: vista previa con líquido; campo **Nombre** (máx. 24); selector de **Icono** (6 y «Más iconos» hasta 26) y de
-  **Color** (6 y «Más colores»: gama de 45 pasteles); la vista previa queda fija y el formulario se desplaza; **Guardar categoría**.
+- **Muestra**: vista previa con líquido; campo **Nombre** (máx. 24); selector de **Icono** (6 y la flecha, hasta 26) y de
+  **Color** (6 y la flecha: gama de 45 pasteles); la vista previa queda fija y el formulario se desplaza; **Guardar categoría**.
 - **API**: `GET /api/categories`, `POST /api/categories` o `/api/categories/:id`, `POST /api/categories/:id/delete`.
 
 ## Cambiar contraseña

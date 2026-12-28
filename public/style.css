@@ -92,6 +92,8 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 .screen::-webkit-scrollbar { display: none; }
 
 .topbar { position: relative; display: flex; align-items: center; justify-content: space-between; height: 44px; flex: none; }
+/* Pantallas largas: la barra se queda arriba al bajar, para poder volver siempre */
+.topbar.fija { position: sticky; top: 0; z-index: 5; box-sizing: border-box; height: calc(44px + env(safe-area-inset-top)); margin: calc(-1 * env(safe-area-inset-top)) -20px 0; padding: env(safe-area-inset-top) 20px 0; background: var(--bg); }
 /* Título centrado en la pantalla (y bajo la isla dinámica), aunque los botones de los lados midan distinto */
 .topbar > :nth-child(2):not(:last-child) { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; }
 .icon-btn { width: 44px; height: 44px; margin-left: -12px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--ink); }
@@ -187,7 +189,24 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 .chip.on { border: 1.5px solid var(--ink); transform: translateY(-2px); }
 /* Fichas de categoría: rejilla de dos columnas iguales, sin huecos sueltos */
 .chips-fill { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.chips-fill > .chip { min-width: 0; padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chips-fill > .chip { display: flex; align-items: center; gap: 8px; min-width: 0; height: 44px; padding: 0 12px; text-align: left; white-space: nowrap; overflow: hidden; }
+.chips-fill > .chip > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 390px) { .chips-fill > .chip { gap: 6px; padding: 0 8px; } }
+@media (max-height: 720px) { .chips-fill > .chip { height: 40px; } }
+
+/* Filas agrupadas en una sola caja, con separador (Ajustes, detalles de un pago) */
+.grupo { flex: none; overflow: hidden; }
+.grupo > * { box-sizing: border-box; min-height: 56px; padding: 8px 14px; display: flex; align-items: center; gap: 12px; }
+.grupo > * + * { border-top: 1.5px solid var(--line-soft); }
+.grupo > :active { background: var(--surface-2); }
+
+.en-fila { flex: 1; min-width: 0; height: 40px; padding: 0; border: 0; background: transparent; font-size: 16px; font-weight: 600; color: var(--ink); }
+.en-fila:focus { outline: none; }
+.grupo > :focus-within { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: 22px; }
+
+/* Elegir entre círculos: siete por fila, repartidos de borde a borde */
+.siete { display: grid; grid-template-columns: repeat(7, 44px); justify-content: space-between; row-gap: 10px; padding: 4px; }
 .card-box { box-sizing: border-box; border: 1.5px solid var(--line); border-radius: 24px; background: var(--surface); }
 
 /* Lista vacía de Ajustes: el aviso o "Añadir" empiezan a la misma altura que la primera fila */
@@ -202,7 +221,9 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 
 /* Elegir icono o color: círculo de 44; el elegido, con anillo */
 .pick { flex: none; width: 44px; height: 44px; box-sizing: border-box; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: box-shadow .2s; }
-.pick[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+.pick[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bajo, var(--bg)), 0 0 0 4px var(--marca, var(--ink)); }
+.sheet .pick { --bajo: var(--surface); }
+:root[data-oscuro] .pick.papel { --bajo: #17161C; --marca: #F4F1FA; }
 
 /* Textos y piezas que se repiten en varias pantallas (ver docs/componentes.md) */
 .title { font-size: 20px; font-weight: 800; letter-spacing: -.3px; }
@@ -222,12 +243,19 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* Nuevo gasto en móviles bajos (iPhone SE): comercio y concepto en una fila y menos rótulos, para que las teclas sigan siendo cómodas */
-.campos { flex: none; display: flex; flex-direction: column; gap: 8px; }
+.nuevo { gap: 12px; }
+.campos { flex: none; border-radius: 20px; }
+.campos > div:first-child > label, .campos > label { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; box-sizing: border-box; }
+.campos > label { border-top: 1.5px solid var(--line-soft); }
 @media (max-height: 720px) {
-  .campos { flex-direction: row; }
-  .campos .field { flex: 1 !important; padding: 0 12px; gap: 8px; }
+  .nuevo { gap: 8px; }
+  .campos { display: flex; }
+  .campos > * { flex: 1; }
+  .campos > div:first-child > label, .campos > label { padding: 0 12px; gap: 8px; }
+  .campos > label { border-top: 0; border-left: 1.5px solid var(--line-soft); }
   .solo-alto { display: none; }
   /* Pago: los bloques se juntan para que Guardar quepa sin deslizar */
   .pago { padding: 4px 0 0 !important; }
   .pago > div:not(:first-child) { margin-top: 8px !important; }
+  .pago > .grupo > * { min-height: 48px; padding-top: 4px; padding-bottom: 4px; }
 }

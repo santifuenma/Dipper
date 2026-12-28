@@ -133,8 +133,8 @@ export function cardChips(cards, selectedId, onPick, firstId, { cash = true } = 
   });
 }
 
-// Quita movimientos del final hasta que la pantalla quepa sin scroll (deja al menos uno).
-export function fitMovements(screen, groupsEl) {
+// Quita movimientos del final hasta que la pantalla quepa sin scroll (deja al menos uno). Si quita alguno, enseña "Ver todos".
+export function fitMovements(screen, groupsEl, seeAll) {
   const run = () => {
     if (!screen.isConnected) return requestAnimationFrame(run);
     const overflow = () => screen.scrollHeight > screen.clientHeight + 1;
@@ -142,6 +142,7 @@ export function fitMovements(screen, groupsEl) {
       const rows = groupsEl.querySelectorAll("[data-rows] > a");
       if (rows.length <= 1) break;
       const last = rows[rows.length - 1];
+      seeAll.hidden = false;
       const list = last.parentElement;
       last.remove();
       if (!list.children.length) list.parentElement.remove();
@@ -151,13 +152,16 @@ export function fitMovements(screen, groupsEl) {
   requestAnimationFrame(run);
 }
 
-// Botón "Ver todos los movimientos"
-export function seeAllLink(href) {
-  const a = html(
-    `<a class="btn btn-white" style="margin-top:14px">Ver todos los movimientos</a>`
-  );
-  a.href = href;
-  return a;
+// Título "Movimientos" con "Ver todos" a su derecha (oculto mientras se vean todos).
+export function movementsHead(href) {
+  const h = html(`
+    <div style="margin-top:24px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <span style="font-size:17px;font-weight:800">Movimientos</span>
+      <a data-all hidden class="hit" style="display:flex;align-items:center;gap:2px;font-size:15px;font-weight:700">Ver todos${iconSize(ICON.chevron, 16)}</a>
+    </div>
+  `);
+  h.querySelector("[data-all]").href = href;
+  return h;
 }
 
 export function emptyNote(text) {
@@ -289,9 +293,21 @@ export function newCategorySheet(onCreated) {
   sheet.append(form);
 }
 
+// Ficha de categoría para las rejillas (.chips-fill): icono y nombre, siempre igual en toda la app.
+export function categoryChip(c, { on = false, suggested = false, onPick }) {
+  const b = html(`<button type="button" class="chip"><span aria-hidden="true" style="flex:none;display:flex">${categoryIcon(c.icon, 18)}</span><span data-n></span></button>`);
+  b.classList.toggle("sug", suggested);
+  b.classList.toggle("on", on);
+  if (on) b.style.background = c.color;
+  b.setAttribute("aria-pressed", on ? "true" : "false");
+  b.querySelector("[data-n]").textContent = c.name;
+  b.addEventListener("click", () => onPick(c.id));
+  return b;
+}
+
 // Ficha punteada "+ Nueva" al final de las categorías.
 export function newCategoryChip(onCreated) {
-  const b = html(`<button type="button" class="chip" style="display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px dashed var(--line-dash);background:transparent">${iconSize(ICON.plus, 16)}<span>Nueva</span></button>`);
+  const b = html(`<button type="button" class="chip" style="display:flex;align-items:center;gap:8px;border:1.5px dashed var(--line-dash);background:transparent">${iconSize(ICON.plus, 18)}<span>Nueva</span></button>`);
   b.addEventListener("click", () => newCategorySheet(onCreated));
   return b;
 }

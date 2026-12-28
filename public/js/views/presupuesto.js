@@ -35,14 +35,13 @@ export function renderPresupuesto() {
         </div>
       </div>
 
-      <div style="flex:none;margin-top:14px;display:flex;justify-content:space-between;align-items:baseline">
+      <div style="flex:none;margin-top:20px;display:flex;justify-content:space-between;align-items:baseline">
         <span style="font-size:17px;font-weight:800">Por categoría</span>
         <span style="font-size:13px;font-weight:600;color:var(--muted)">de 10 en 10 €</span>
       </div>
 
-      <div data-rows class="noscroll" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:8px -20px 0;padding:0 20px 4px;display:flex;flex-direction:column;gap:7px"></div>
+      <div data-rows class="noscroll" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:8px -20px 0;padding:0 20px 4px;display:flex;flex-direction:column;gap:8px"></div>
 
-      <div style="flex:none;margin-top:8px;font-size:13px;font-weight:500;line-height:1.35;color:var(--muted)">Los meses siguientes copian este reparto. Los anteriores no cambian.</div>
       <div class="error" role="alert"></div>
       <button type="button" data-save class="btn btn-lima" style="flex:none;margin-top:10px">Guardar presupuesto</button>
     </div>
@@ -117,7 +116,10 @@ export function renderPresupuesto() {
       for (const c of data.categories) st.bud.set(c.id, c.budgetCents);
       for (const c of data.categories) st.spent.set(c.id, c.spentCents);
       st.loaded = true;
-      q("[data-rows]").replaceChildren(...st.cats.map(rowFor));
+      q("[data-rows]").replaceChildren(
+        ...st.cats.map(rowFor),
+        html(`<div style="flex:none;padding:8px 4px;font-size:13px;font-weight:500;line-height:1.35;color:var(--muted)">Los meses siguientes copian este reparto. Los anteriores no cambian.</div>`)
+      );
       drawTotal();
     })
     .catch((err) => (q(".error").textContent = err.message));

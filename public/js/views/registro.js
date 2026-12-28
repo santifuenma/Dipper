@@ -65,9 +65,9 @@ export function renderRegistro() {
 
         <div class="error" role="alert"></div>
 
-        <button type="submit" class="btn btn-lima" style="margin-top:auto;margin-bottom:16px" disabled>Crear cuenta</button>
+        <button type="submit" class="btn btn-lima" style="margin-top:4px" disabled>Crear cuenta</button>
 
-        <div style="text-align:center;font-size:16px;font-weight:600;padding-bottom:6px">
+        <div style="margin-top:auto;text-align:center;font-size:16px;font-weight:600;padding:16px 0 6px">
           ¿Ya tienes cuenta? <a href="#/entrar" class="hit" style="font-weight:800;text-decoration:underline">Entrar</a>
         </div>
       </form>

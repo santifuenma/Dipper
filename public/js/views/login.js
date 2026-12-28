@@ -16,9 +16,9 @@ export function renderLogin() {
         <div class="lay" style="height:52.6%;--c:#CDF56B;--sw:6s;--dl:-3s;--sp:4s;--dir:reverse"></div>
       </div>
 
-      <div style="position:relative;z-index:2;flex:none;margin-top:96px;padding:0 4px">
+      <div style="position:relative;z-index:2;flex:none;margin-top:min(96px,9dvh);padding:0 4px">
         <h1 style="margin:0;font-size:84px;font-weight:800;letter-spacing:-3.5px;line-height:1">Dipper</h1>
-        <div style="margin-top:8px;font-size:18px;font-weight:600;line-height:1.3;max-width:220px;text-wrap:balance">Tus gastos del mes, a la vista.</div>
+        <div style="margin-top:8px;font-size:18px;font-weight:600;line-height:1.3">Tus gastos del mes,<br>a la vista.</div>
       </div>
 
       <form novalidate class="papel" style="position:relative;z-index:2;flex:1;min-height:0;margin-top:110px;display:flex;flex-direction:column;gap:12px">
@@ -36,14 +36,13 @@ export function renderLogin() {
           <button type="button" data-forgot class="link-u" style="font-size:14px;font-weight:700;margin-left:auto">Olvidé mi contraseña</button>
         </div>
 
-        <button type="submit" class="btn btn-lima" style="margin-top:auto">Entrar</button>
+        <button type="submit" class="btn btn-dark" style="margin-top:8px">Entrar</button>
 
         ${showFaceId ? `
-        <div class="divider"><span></span>o<span></span></div>
-        <button type="button" data-faceid class="btn btn-dark" style="margin-bottom:16px">Entrar con Face ID</button>
-        ` : `<div style="height:16px"></div>`}
+        <button type="button" data-faceid class="btn btn-white" style="gap:10px">${ICON.faceId}Entrar con Face ID</button>
+        ` : ""}
 
-        <div style="text-align:center;font-size:16px;font-weight:600;padding-bottom:6px">
+        <div style="margin-top:auto;text-align:center;font-size:16px;font-weight:600;padding:16px 0 6px">
           ¿Primera vez? <a href="#/crear-cuenta" class="hit" style="font-weight:800;text-decoration:underline">Crear cuenta</a>
         </div>
       </form>

@@ -1,6 +1,6 @@
 // Pantalla "Tap en tarjeta" (Tarjeta.dc.html).
 import { onReturn, swr } from "../api.js";
-import { emptyNote, fitMovements, movementGroups, seeAllLink } from "../components.js";
+import { emptyNote, fitMovements, movementGroups, movementsHead } from "../components.js";
 import { html, ICON, iconSize } from "../dom.js";
 import { eurosInt, monthLabel } from "../format.js";
 import { cardBorder, cardFg } from "../icons.js";
@@ -53,7 +53,7 @@ export function renderVerTarjeta(params) {
               </span>
             </span>
           </div>
-          <div style="margin-top:14px">
+          <div style="margin-top:16px">
             <div data-label style="font-size:15px;font-weight:600;color:var(--muted)"></div>
             <div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">
               <span data-spent style="font-size:64px;font-weight:800;line-height:1;letter-spacing:-2.5px"></span>
@@ -61,11 +61,10 @@ export function renderVerTarjeta(params) {
               <span data-pct style="margin-left:8px;font-size:15px;font-weight:700"></span>
             </div>
           </div>
-          <div data-tiles-wrap style="margin-top:16px">
+          <div data-tiles-wrap style="margin-top:24px">
             <div style="font-size:17px;font-weight:800">Su parte de cada categoría</div>
             <div data-tiles class="noscroll" style="display:flex;gap:10px;overflow-x:auto;margin:8px -20px 0;padding:2px 20px"></div>
           </div>
-          <div style="margin-top:16px;font-size:17px;font-weight:800">Movimientos</div>
         </div>
       `);
       const cardEl = top.querySelector("[data-card]");
@@ -106,8 +105,9 @@ export function renderVerTarjeta(params) {
       const groups = mine.length
         ? movementGroups(mine, { cats: data.categories, cards: data.cards, mode: "category" })
         : emptyNote("Todavía no hay pagos con esta tarjeta este mes.");
-      body.replaceChildren(top, groups, ...(mine.length ? [seeAllLink(`#/movimientos?tarjeta=${id}`)] : []));
-      if (mine.length) fitMovements(el, groups);
+      const head = movementsHead(`#/movimientos?tarjeta=${id}`);
+      body.replaceChildren(top, head, groups);
+      if (mine.length) fitMovements(el, groups, head.querySelector("[data-all]"));
     })
     .catch((err) => (el.querySelector(".error").textContent = err.message));
 

@@ -6,7 +6,7 @@ import { busy, html, ICON } from "../dom.js";
 export function renderHistorial() {
   const el = html(`
     <div class="screen" style="padding-bottom:0">
-      <div class="topbar">
+      <div class="topbar fija">
         <a href="#/" data-back class="icon-btn" aria-label="Volver">${ICON.back}</a>
         <span class="title">Historial</span>
         <span style="width:44px"></span>

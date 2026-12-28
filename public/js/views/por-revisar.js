@@ -3,7 +3,7 @@ import { api, onReturn } from "../api.js";
 import { go } from "../app.js";
 import { html, ICON, iconSize } from "../dom.js";
 import { euros, when } from "../format.js";
-import { cardChips, dots, merchantEditor, newCategoryChip, penButton, rawLine } from "../components.js";
+import { cardChips, categoryChip, dots, merchantEditor, newCategoryChip, penButton, rawLine } from "../components.js";
 
 
 export function renderPorRevisar() {
@@ -16,7 +16,7 @@ export function renderPorRevisar() {
 
   const el = html(`
     <div class="screen" style="padding-bottom:0">
-      <div class="topbar">
+      <div class="topbar fija">
         <a href="#/" data-back class="icon-btn" aria-label="Volver">${ICON.back}</a>
         <span class="title">Por revisar</span>
         <span data-count hidden style="min-width:44px;height:32px;box-sizing:border-box;padding:0 12px;border-radius:99px;background:var(--ink);color:var(--on-ink);font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center">·</span>
@@ -56,17 +56,17 @@ export function renderPorRevisar() {
           <div data-cats class="chips-fill" style="margin-top:10px"></div>
         </div>
         <div data-foot style="padding:10px 16px 16px;border-top:1.5px solid var(--line-soft)">
-          <div style="display:flex;align-items:center;gap:12px">
-          <button type="button" role="switch" data-rem style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:6px 0;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;text-align:left">
+          <button type="button" role="switch" data-rem style="width:100%;min-height:44px;display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:6px 0;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;text-align:left">
             <span aria-hidden="true" data-sw class="papel" style="position:relative;flex:none;width:44px;height:26px;border-radius:99px;box-sizing:border-box;border:1.5px solid var(--line);transition:background .2s">
               <span data-knob style="position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--ink);transition:translate .25s cubic-bezier(.3,1.6,.5,1)"></span>
             </span>
             Recordar este comercio
           </button>
-          <button type="button" data-discard class="round-btn dash" style="flex:none" aria-label="Descartar este pago">${ICON.trash}</button>
+          <div data-discard-hint class="hint-danger" style="margin:4px 0"></div>
+          <div style="margin-top:6px;display:flex;align-items:center;gap:12px">
+            <button type="button" data-discard class="round-btn dash" style="flex:none" aria-label="Descartar este pago">${ICON.trash}</button>
+            <button type="button" data-confirm class="btn btn-lima" style="flex:1;width:auto">Confirmar</button>
           </div>
-          <div data-discard-hint class="hint-danger" style="margin-top:6px"></div>
-          <button type="button" data-confirm class="btn btn-lima" style="margin-top:8px">Confirmar</button>
         </div>
       </div>
     `);
@@ -183,17 +183,11 @@ export function renderPorRevisar() {
     function drawCats() {
       chips.replaceChildren(
         ...ordered.map((c) => {
-          const chip = document.createElement("button");
-          chip.type = "button";
-          chip.className = "chip" + (c.id === it.suggestedCategoryId ? " sug" : "") + (st.sel === c.id ? " on" : "");
-          chip.setAttribute("aria-pressed", st.sel === c.id ? "true" : "false");
-          chip.textContent = c.name;
-          if (st.sel === c.id) chip.style.background = c.color;
-          chip.addEventListener("click", () => {
-            st.sel = c.id;
+          const onPick = (id) => {
+            st.sel = id;
             drawCats();
-          });
-          return chip;
+          };
+          return categoryChip(c, { on: st.sel === c.id, suggested: c.id === it.suggestedCategoryId, onPick });
         }),
         newCategoryChip((c) => {
           categories.push(c);
@@ -261,7 +255,7 @@ export function renderPorRevisar() {
 
   function allDoneView() {
     return html(`
-      <div style="margin-top:10px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:20px 0">
+      <div style="margin-top:14dvh;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:20px 0">
         <div class="stick" style="width:120px;height:120px;border-radius:28px;border:1.5px solid var(--line);background:var(--surface);display:flex;align-items:center;justify-content:center;margin-bottom:8px">
           <span aria-hidden="true" style="display:flex;padding-left:8px">
             ${dots(28)}
