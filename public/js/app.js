@@ -21,6 +21,7 @@ import { renderHistorial } from "./views/historial.js";
 import { renderOnboarding } from "./views/onboarding.js";
 import { renderPresupuesto } from "./views/presupuesto.js";
 import { renderNuevoGasto } from "./views/nuevo-gasto.js";
+import { renderComercios } from "./views/comercios.js";
 import { renderCambiarContrasena } from "./views/cambiar-contrasena.js";
 
 export { go } from "./nav.js";
@@ -67,6 +68,7 @@ const ROUTES = {
   "/ajustes": { view: renderAjustes, auth: true },
   "/cambiar-contrasena": { view: renderCambiarContrasena, auth: true },
   "/categorias": { view: renderCategorias, auth: true },
+  "/comercios": { view: renderComercios, auth: true },
   "/tarjetas": { view: renderTarjetas, auth: true },
 };
 

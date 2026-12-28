@@ -61,6 +61,17 @@ export function monthLabel(m) {
   return MONTHS[mo - 1] + (y === thisYear ? "" : " " + y);
 }
 
+// "120 € menos que en noviembre a estas alturas"; vacío si no hay mes anterior con el que comparar.
+export function compareText(data, short = false) {
+  const p = data.previous;
+  if (!p) return "";
+  const diff = Math.round(data.totalCents / 100) - Math.round(p.totalCents / 100);
+  const month = MONTHS[Number(p.month.slice(5)) - 1];
+  const than = short ? "que en " + month.slice(0, 3) : "que en " + month + (p.sameDay ? " a estas alturas" : "");
+  if (!diff) return short ? "igual " + than : "Lo mismo " + than;
+  return `${eurosInt(Math.abs(diff) * 100)} € ${diff > 0 ? "más" : "menos"} ${than}`;
+}
+
 export function shiftMonth(m, delta) {
   const [y, mo] = m.split("-").map(Number);
   const d = new Date(Date.UTC(y, mo - 1 + delta, 1));

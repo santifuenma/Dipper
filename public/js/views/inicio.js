@@ -3,7 +3,7 @@ import { dots, guidedTour, makeReorderable } from "../components.js";
 import { api, keepWarm, onReturn, prefetch, swr } from "../api.js";
 import { inOnboarding, session } from "../app.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
-import { eurosInt, leftShown, monthLabel, shiftMonth } from "../format.js";
+import { compareText, eurosInt, leftShown, monthLabel, shiftMonth } from "../format.js";
 import { cardBorder, cardFg, categoryIcon } from "../icons.js";
 import { setBadge } from "../push.js";
 import { enableFaceId, faceIdEnabledHere, faceIdError, passkeySupported } from "../passkey.js";
@@ -29,15 +29,18 @@ export function renderInicio() {
         </div>
       </div>
 
-      <div style="flex:none;margin-top:10px;display:flex;flex-direction:column">
-        <div data-spent-label style="font-size:15px;font-weight:600;color:#5A5470"></div>
+      <a href="#/movimientos" data-press aria-label="Ver todos los movimientos del mes" style="flex:none;margin-top:10px;display:flex;flex-direction:column">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px;font-size:15px;font-weight:600;color:#5A5470">
+          <span style="display:flex;align-items:center;gap:2px"><span data-spent-label></span>${iconSize(ICON.chevron, 16)}</span>
+          <span data-compare style="font-size:13px;white-space:nowrap"></span>
+        </div>
         <div style="display:flex;align-items:baseline;gap:6px;margin-top:2px">
           <span data-total style="font-size:min(92px,10.8dvh);font-weight:800;line-height:.9;letter-spacing:-3.5px">0</span>
           <span style="font-size:38px;font-weight:700">€</span>
         </div>
         <div data-sub style="font-size:17px;font-weight:700;margin-top:4px;min-height:22px"></div>
         <div data-segs style="flex:none;display:flex;gap:3px;height:14px;margin-top:10px"></div>
-      </div>
+      </a>
 
       <div data-cards class="noscroll" style="flex:none;margin:8px -20px 0;padding:10px 20px 6px;overflow-x:hidden;overscroll-behavior-x:contain;scroll-padding-left:20px">
         <div data-track style="position:relative;height:min(120px,14dvh)"></div>
@@ -60,7 +63,7 @@ export function renderInicio() {
           </span>
           <span style="display:block;min-width:0">
             <span data-pending style="display:block;font-size:17px;font-weight:800"></span>
-            <span style="display:block;font-size:13px;font-weight:500;color:#5A5470">Pagos nuevos sin categoría</span>
+            <span data-pending-sub style="display:block;font-size:13px;font-weight:500;color:#5A5470"></span>
           </span>
         </a>
         <a href="#/nuevo-gasto" data-press aria-label="Añadir gasto" style="flex:none;width:min(64px,7.6dvh);height:min(64px,7.6dvh);box-sizing:border-box;border-radius:50%;border:1.5px solid rgba(27,27,31,.22);background:#CDF56B;display:flex;align-items:center;justify-content:center">
@@ -127,6 +130,8 @@ export function renderInicio() {
 
   function drawCards() {
     const sorted = [...data.cards].sort((a, b) => b.spentCents - a.spentCents || a.id - b.id);
+    // Lo pagado sin tarjeta (efectivo, Bizum, recibos) cierra el abanico: así las tarjetas suman el total del mes.
+    if (sorted.length && data.noCardCents) sorted.push({ id: 0, name: "Sin tarjeta", color: "#FFFFFF", spentCents: data.noCardCents });
     cardEls = sorted.map((c, i) => {
       const a = html(`
         <a data-card style="position:absolute;top:0;width:${CARD_W}px;height:100%;scroll-snap-align:start;box-sizing:border-box;padding:14px;border:1.5px solid rgba(27,27,31,.22);border-radius:20px;display:flex;flex-direction:column;justify-content:space-between">
@@ -146,14 +151,15 @@ export function renderInicio() {
           </span>
         </a>
       `);
-      a.href = `#/ver-tarjeta?id=${c.id}`;
+      a.href = c.id ? `#/ver-tarjeta?id=${c.id}` : "#/movimientos?tarjeta=0";
       a.addEventListener("pointerdown", () => prefetch(`/month?month=${view.month || ""}&tarjeta=${c.id}`), { passive: true });
       a.style.zIndex = String(sorted.length - i);
       a.style.background = c.color;
       a.style.color = cardFg(c.color);
       a.style.borderColor = cardBorder(c.color);
       a.querySelector("[data-name]").textContent = c.name;
-      a.querySelector("[data-last]").textContent = "···· " + c.last4;
+      a.querySelector("[data-last]").textContent = c.id ? "···· " + c.last4 : "Efectivo y otros";
+      if (!c.id) a.querySelectorAll("[aria-hidden]").forEach((d) => (d.style.visibility = "hidden"));
       a.querySelector("[data-spent]").textContent = eurosInt(c.spentCents) + " €";
       a.addEventListener("click", (e) => {
         // Plegadas, el primer toque solo las despliega.
@@ -348,6 +354,8 @@ export function renderInicio() {
     q("[data-segs]").replaceChildren(...segs(data.totalCents, data.monthlyBudgetCents));
     if (!view.month || view.month === data.current) setBadge(data.pendingCount);
     q("[data-pending]").textContent = data.pendingCount ? `${data.pendingCount} por revisar` : "Nada por revisar";
+    q("[data-pending-sub]").textContent = data.pendingCents ? `${eurosInt(data.pendingCents)} € sin categoría` : "Pagos nuevos sin categoría";
+    q("[data-compare]").textContent = compareText(data, true);
     drawCards();
     drawTiles();
   }

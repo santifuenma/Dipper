@@ -139,7 +139,36 @@ export function renderAjustes() {
     e.preventDefault();
     recoverySheet(drawCode);
   });
-  rows.append(cardsRow, cats, pay, pass, code);
+  const shops = row(ICON.store, "#FFA8D2", "Comercios recordados", "Los que se colocan solos");
+  shops.href = "#/comercios";
+  // Todos los pagos en un CSV. En el iPhone se ofrece compartirlo (guardar en Archivos, correo…); si no, se descarga.
+  const down = row(ICON.download, "#98EBC6", "Descargar mis pagos", "Un archivo para Excel o Numbers");
+  down.setAttribute("role", "button");
+  down.tabIndex = 0;
+  down.querySelector("[data-end]").replaceChildren();
+  down.addEventListener("click", async (e) => {
+    e.preventDefault();
+    error.textContent = "";
+    busy(down, true);
+    try {
+      const res = await fetch("/api/export");
+      if (!res.ok) throw new Error();
+      const file = new File([await res.blob()], "dipper-pagos.csv", { type: "text/csv" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
+      else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(file);
+        a.download = file.name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      }
+    } catch (err) {
+      if (err.name !== "AbortError") error.textContent = "No se pudo descargar. Inténtalo de nuevo.";
+    } finally {
+      busy(down, false);
+    }
+  });
+  rows.append(cardsRow, cats, shops, pay, pass, code);
 
   // Volver a ver la guía de bienvenida (vuelve al primer paso y a enseñar los globos del Inicio).
   const guide = row(ICON.info, "#FFA8D2", "Guía de bienvenida", "Volver a ver cómo se usa Dipper");
@@ -158,7 +187,6 @@ export function renderAjustes() {
       busy(guide, false);
     }
   });
-  rows.append(guide);
 
   if (passkeySupported()) {
     const face = row(ICON.faceId, "#98EBC6", "Face ID", "");
@@ -250,6 +278,8 @@ export function renderAjustes() {
     });
     rows.append(avisos, test);
   }
+
+  rows.append(down, guide);
 
   // Borrar la cuenta: hoja con la explicación y, si se entró con contraseña, la contraseña.
   el.querySelector("[data-delete-account]").addEventListener("click", () => {

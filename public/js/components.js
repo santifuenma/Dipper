@@ -305,7 +305,7 @@ export function merchantEditor({ value, raw, merchants, categories, max = 8, not
 const ACT_W = 98; // dos botones redondos de 44 px y un hueco de 10
 const OPEN = ACT_W + 12; // lo que se aparta la tarjeta (con su hueco antes de los botones)
 
-export function swipeRow(card, { editHref, onDelete, onError }) {
+export function swipeRow(card, { editHref, onEdit, onDelete, onError }) {
   const row = html(`
     <div style="position:relative">
       <div data-acts style="position:absolute;top:0;right:0;bottom:0;width:${ACT_W}px;display:flex;align-items:center;justify-content:flex-end;gap:10px;opacity:0">
@@ -317,7 +317,15 @@ export function swipeRow(card, { editHref, onDelete, onError }) {
   const acts = row.querySelector("[data-acts]");
   const edit = row.querySelector("[data-edit]");
   const del = row.querySelector("[data-del]");
-  edit.href = editHref;
+  if (editHref) edit.href = editHref;
+  if (onEdit) {
+    edit.setAttribute("role", "button");
+    edit.tabIndex = 0;
+    edit.addEventListener("click", () => {
+      row.close();
+      onEdit();
+    });
+  }
   card.style.position = "relative";
   card.style.touchAction = "pan-y";
   card.style.willChange = "transform";

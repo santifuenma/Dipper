@@ -21,7 +21,7 @@ const sumBy = (list, key) => {
 
 // Las cifras que enseñan las pantallas, calculadas aquí para que la app (web o nativa) solo las muestre.
 // Los totales son siempre del mes entero; `charges` puede venir filtrada por tarjeta o categoría.
-export function monthSummary({ month, current, charges, cards, categories, monthlyBudgetCents, now = Date.now() }) {
+export function monthSummary({ month, current, charges, cards, categories, monthlyBudgetCents, previous = null, now = Date.now() }) {
   const total = charges.reduce((a, c) => a + c.amountCents, 0);
   const byCard = sumBy(charges, "cardId");
   const byCat = sumBy(charges, "categoryId");
@@ -32,6 +32,10 @@ export function monthSummary({ month, current, charges, cards, categories, month
     // Positivo: lo que queda del presupuesto ("quedan X € de aire"); negativo: lo que se ha pasado.
     leftCents: monthlyBudgetCents - total,
     daysLeft,
+    // Lo que no sale en ninguna tarjeta ni en ninguna categoría: con ello, todo suma el total.
+    noCardCents: charges.filter((c) => !c.cardId).reduce((a, c) => a + c.amountCents, 0),
+    pendingCents: charges.filter((c) => !c.categoryId).reduce((a, c) => a + c.amountCents, 0),
+    previous,
     cards: cards.map((k) => {
       const mine = charges.filter((c) => c.cardId === k.id);
       return {
@@ -57,6 +61,26 @@ export function monthSummary({ month, current, charges, cards, categories, month
   };
 }
 
+// Lo gastado el mes anterior. Con el mes en marcha, solo hasta el mismo día, para comparar lo mismo con lo mismo.
+// null si no hubo nada (no hay con qué comparar).
+export function previousMonth(rows, month, isCurrent, now = Date.now()) {
+  const today = Number(dayKeyFmt.format(now).slice(8, 10));
+  let cents = 0;
+  let any = false;
+  for (const r of rows) {
+    const day = dayKeyFmt.format(r.at);
+    if (day.slice(0, 7) !== month || (isCurrent && Number(day.slice(8, 10)) > today)) continue;
+    cents += r.cents;
+    any = true;
+  }
+  return any ? { month, totalCents: cents, sameDay: isCurrent } : null;
+}
+
+const prevKey = (m) => {
+  const [y, mo] = m.split("-").map(Number);
+  return new Date(Date.UTC(y, mo - 2, 1)).toISOString().slice(0, 7);
+};
+
 const CHARGE_COLS = `ch.id, ch.amount_cents AS amountCents, ch.merchant_name AS merchant, ch.merchant_raw AS merchantRaw,
   ch.card_id AS cardId, ch.wallet_card AS walletCard, ch.category_id AS categoryId, ch.status, ch.source,
   ch.occurred_at AS occurredAt, ch.created_at AS createdAt, ch.concept AS concept,
@@ -70,6 +94,11 @@ const MAX_PAST = 400 * 86400000;
 const MAX_AHEAD = 366 * 86400000;
 const validDate = (ts, now = Date.now()) => Number.isFinite(ts) && ts >= now - MAX_PAST && ts <= now + MAX_AHEAD;
 
+const filterId = (url, name) => {
+  const v = url.searchParams.get(name);
+  return v !== null && /^\d+$/.test(v) ? Number(v) : null;
+};
+
 async function month(env, url, user) {
   const m = /^\d{4}-\d{2}$/.test(url.searchParams.get("month") || "") ? url.searchParams.get("month") : monthKey(Date.now());
   const [y, mo] = m.split("-").map(Number);
@@ -77,7 +106,7 @@ async function month(env, url, user) {
   const from = Date.UTC(y, mo - 1, 1) - 86400000;
   const to = Date.UTC(y, mo, 1) + 86400000;
   // Todo lo que necesita la pantalla en un solo viaje a la base (cada consulta suelta cuesta una ida y vuelta).
-  const [monthRes, cardsRes, catsRes, userRes, pendingRes, lastRes, budgetsRes] = await env.DB.batch([
+  const [monthRes, cardsRes, catsRes, userRes, pendingRes, lastRes, budgetsRes, prevRes] = await env.DB.batch([
     env.DB.prepare(
       `SELECT ${CHARGE_COLS} FROM charges ch WHERE ch.user_id = ? AND ch.occurred_at >= ? AND ch.occurred_at < ? ORDER BY ch.occurred_at DESC`
     ).bind(user.id, from, to),
@@ -88,6 +117,11 @@ async function month(env, url, user) {
     // Último mes con pagos (puede ser futuro): hasta ahí se puede avanzar en el Inicio.
     env.DB.prepare("SELECT MAX(occurred_at) AS t FROM charges WHERE user_id = ?").bind(user.id),
     budgetsStmt(env, user.id, m),
+    env.DB.prepare("SELECT occurred_at AS at, amount_cents AS cents FROM charges WHERE user_id = ? AND occurred_at >= ? AND occurred_at < ?").bind(
+      user.id,
+      Date.UTC(y, mo - 2, 1) - 86400000,
+      Date.UTC(y, mo - 1, 1) + 86400000
+    ),
   ]);
   const all = monthRes.results.filter((c) => monthKey(c.occurredAt) === m);
   const cards = cardsRes.results;
@@ -98,12 +132,13 @@ async function month(env, url, user) {
 
   const current = monthKey(Date.now());
   const latest = last && last.t ? monthKey(last.t) : current;
-  const summary = monthSummary({ month: m, current, charges: all, cards, categories, monthlyBudgetCents: monthly });
+  const summary = monthSummary({ month: m, current, charges: all, cards, categories, monthlyBudgetCents: monthly, previous: previousMonth(prevRes.results, prevKey(m), m === current) });
 
   // ?tarjeta= o ?categoria= dejan solo esos pagos en la lista (los totales siguen siendo del mes).
-  const cardId = Number(url.searchParams.get("tarjeta")) || null;
-  const categoryId = Number(url.searchParams.get("categoria")) || null;
-  const charges = all.filter((c) => (!cardId || c.cardId === cardId) && (!categoryId || c.categoryId === categoryId));
+  // 0 = los que no tienen: sin tarjeta (efectivo y otros) o sin categoría (por revisar).
+  const cardId = filterId(url, "tarjeta");
+  const categoryId = filterId(url, "categoria");
+  const charges = all.filter((c) => (cardId === null || (c.cardId || 0) === cardId) && (categoryId === null || (c.categoryId || 0) === categoryId));
 
   return json({
     month: m,
@@ -131,14 +166,84 @@ async function getOne(env, user, id) {
   return json({ charge, card, cards, categories: catsRes.results, merchants: toMerchants(merchantsRes.results) });
 }
 
-// Historial: los últimos pagos registrados, del que entró más recientemente al más antiguo (da igual su fecha).
-async function history(env, user) {
+const PAGE = 100;
+
+// Historial: los pagos registrados, del que entró más recientemente al más antiguo (da igual su fecha), de 100 en 100.
+// `next` es lo que hay que mandar en ?antes= para pedir los siguientes; null = no hay más.
+async function history(env, url, user) {
+  const [at, id] = (url.searchParams.get("antes") || "").split("-").map(Number);
+  const after = at > 0 && id > 0;
   const [chargesRes, cardsRes, catsRes] = await env.DB.batch([
-    env.DB.prepare(`SELECT ${CHARGE_COLS} FROM charges ch WHERE ch.user_id = ? ORDER BY ch.created_at DESC, ch.id DESC LIMIT 150`).bind(user.id),
+    env.DB.prepare(`SELECT ${CHARGE_COLS} FROM charges ch WHERE ch.user_id = ? ${after ? "AND (ch.created_at < ? OR (ch.created_at = ? AND ch.id < ?))" : ""}
+       ORDER BY ch.created_at DESC, ch.id DESC LIMIT ${PAGE + 1}`
+    ).bind(user.id, ...(after ? [at, at, id] : [])),
     env.DB.prepare("SELECT id, name, last4, wallet_name AS walletName, color FROM cards WHERE user_id = ? ORDER BY id").bind(user.id),
     categoriesStmt(env, user.id),
   ]);
-  return json({ charges: chargesRes.results, cards: cardsRes.results, categories: catsRes.results });
+  const charges = chargesRes.results.slice(0, PAGE);
+  const last = charges[charges.length - 1];
+  const next = chargesRes.results.length > PAGE ? `${last.createdAt}-${last.id}` : null;
+  return json({ charges, next, cards: cardsRes.results, categories: catsRes.results });
+}
+
+const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+// Buscador: en todos los meses, por comercio, concepto, categoría, tarjeta o importe ("12,40"). Todas las palabras
+// tienen que aparecer. Sin tildes ni mayúsculas, por eso se compara aquí y no en la base.
+async function search(env, url, user) {
+  const words = fold(url.searchParams.get("q")).slice(0, 60).split(/\s+/).filter(Boolean);
+  const [chargesRes, cardsRes, catsRes] = await env.DB.batch([
+    env.DB.prepare(`SELECT ${CHARGE_COLS} FROM charges ch WHERE ch.user_id = ? ORDER BY ch.occurred_at DESC, ch.id DESC LIMIT 5000`).bind(user.id),
+    env.DB.prepare("SELECT id, name, last4, wallet_name AS walletName, color FROM cards WHERE user_id = ? ORDER BY id").bind(user.id),
+    categoriesStmt(env, user.id),
+  ]);
+  const cards = new Map(cardsRes.results.map((k) => [k.id, `${k.name} ${k.last4}`]));
+  const cats = new Map(catsRes.results.map((c) => [c.id, c.name]));
+  const found = !words.length
+    ? []
+    : chargesRes.results.filter((c) => {
+        const text = fold([c.merchant, c.merchantRaw, c.concept, cats.get(c.categoryId) || "por revisar", cards.get(c.cardId) || c.walletCard || "efectivo"].join(" "));
+        const amount = (Math.abs(c.amountCents) / 100).toFixed(2).replace(".", ",");
+        return words.every((w) => text.includes(w) || (/^[\d.,]+$/.test(w) && amount.startsWith(w.replace(".", ","))));
+      });
+  return json({
+    charges: found.slice(0, 200),
+    count: found.length,
+    totalCents: found.reduce((a, c) => a + c.amountCents, 0),
+    cards: cardsRes.results,
+    categories: catsRes.results,
+  });
+}
+
+// Todos los pagos en un CSV que abren Excel y Numbers en español (punto y coma, coma decimal).
+async function exportCsv(env, user) {
+  const { results } = await env.DB.prepare(
+    `SELECT ch.occurred_at AS at, ch.merchant_name AS merchant, ch.concept, c.name AS category, k.name AS card, k.last4, ch.wallet_card AS wallet,
+            ch.amount_cents AS cents, ch.source
+     FROM charges ch LEFT JOIN categories c ON c.id = ch.category_id LEFT JOIN cards k ON k.id = ch.card_id
+     WHERE ch.user_id = ? ORDER BY ch.occurred_at DESC, ch.id DESC`
+  )
+    .bind(user.id)
+    .all();
+  // Un texto que empieza por = + - @ lo ejecutaría la hoja de cálculo como fórmula: se le antepone un apóstrofo.
+  const cell = (v) => {
+    const s = String(v ?? "");
+    return `"${(/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""')}"`;
+  };
+  const lines = results.map((r) =>
+    [
+      dayKeyFmt.format(r.at),
+      cell(r.merchant),
+      cell(r.concept),
+      cell(r.category || "Por revisar"),
+      cell(r.card ? `${r.card} ${r.last4}` : r.wallet || "Efectivo u otros"),
+      (r.cents / 100).toFixed(2).replace(".", ","),
+      r.source === "applepay" ? "Apple Pay" : "A mano",
+    ].join(";")
+  );
+  return new Response("\ufeff" + ["Fecha;Comercio;Concepto;Categoría;Tarjeta;Importe (€);Origen", ...lines].join("\r\n") + "\r\n", {
+    headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="dipper-pagos.csv"', "cache-control": "no-store" },
+  });
 }
 
 // Cambia la categoría, la tarjeta, la fecha y/o el nombre del comercio de un pago. cardId: null = efectivo u otros.
@@ -247,7 +352,9 @@ export async function handleCharges(request, env, url, user) {
   const p = url.pathname;
   const m = request.method;
   if (p === "/api/month" && m === "GET") return month(env, url, user);
-  if (p === "/api/history" && m === "GET") return history(env, user);
+  if (p === "/api/history" && m === "GET") return history(env, url, user);
+  if (p === "/api/search" && m === "GET") return search(env, url, user);
+  if (p === "/api/export" && m === "GET") return exportCsv(env, user);
   if (p === "/api/charges" && m === "POST") return createManual(request, env, user);
   const match = p.match(/^\/api\/charges\/(\d+)(\/delete)?$/);
   if (!match) return null;

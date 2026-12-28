@@ -71,3 +71,91 @@ describe("recuperar la cuenta", () => {
     expect((await a.call("/categories")).status).toBe(200);
   });
 });
+
+describe("movimientos", () => {
+  const DIA = 86400000;
+  it("las tarjetas más lo que no tiene tarjeta suman el total, y se puede filtrar por lo que falta", async () => {
+    const a = await cuenta();
+    const { data: k } = await a.call("/cards", { name: "Visa", last4: "1111", walletName: "Mi Visa", color: "#1B1B1F" });
+    await a.ingest(pago("BAR", "10 €", 1));
+    await a.call("/charges", { amountCents: 500, categoryId: a.cat("Ocio") });
+    const { data } = await a.call("/month");
+    expect(data).toMatchObject({ totalCents: 1500, noCardCents: 500, pendingCents: 1000, previous: null });
+    expect(data.cards[0].spentCents + data.noCardCents).toBe(data.totalCents);
+    const ids = async (f) => (await a.call("/month?" + f)).data.charges.map((c) => c.amountCents);
+    expect(await ids("tarjeta=0")).toEqual([500]);
+    expect(await ids("categoria=0")).toEqual([1000]);
+    expect(await ids("tarjeta=" + k.card.id)).toEqual([1000]);
+  });
+
+  it("compara con el mes anterior hasta el mismo día", async () => {
+    const { previousMonth } = await import("../src/charges.js");
+    const hoy = Date.UTC(2026, 11, 10, 12);
+    const rows = [
+      { at: Date.UTC(2026, 10, 10, 12), cents: 100 },
+      { at: Date.UTC(2026, 10, 11, 12), cents: 1000 },
+      { at: Date.UTC(2026, 9, 31, 12), cents: 9 },
+      { at: Date.UTC(2026, 11, 1, 12), cents: 9 },
+    ];
+    expect(previousMonth(rows, "2026-11", true, hoy)).toEqual({ month: "2026-11", totalCents: 100, sameDay: true });
+    expect(previousMonth(rows, "2026-11", false, hoy).totalCents).toBe(1100);
+    expect(previousMonth(rows, "2026-08", false, hoy)).toBeNull();
+  });
+
+  it("busca en todos los meses sin mirar tildes, por concepto, categoría o importe", async () => {
+    const a = await cuenta();
+    const nuevo = (merchant, amountCents, extra) => a.call("/charges", { merchant, amountCents, categoryId: a.cat("Ocio"), ...extra });
+    await nuevo("Panadería Sol", 240, { date: Date.now() - 90 * DIA });
+    await nuevo("Cine", 1250, { concept: "regalo de Marta" });
+    const busca = async (q) => (await a.call("/search?q=" + encodeURIComponent(q))).data;
+    expect((await busca("panaderia")).charges.map((c) => c.merchant)).toEqual(["Panadería Sol"]);
+    expect((await busca("MARTA cine")).count).toBe(1);
+    expect((await busca("12,5")).charges[0].merchant).toBe("Cine");
+    expect(await busca("ocio")).toMatchObject({ count: 2, totalCents: 1490 });
+    expect((await busca("   ")).count).toBe(0);
+    const b = await cuenta("otra@dipper.test");
+    expect((await b.call("/search?q=cine")).data.count).toBe(0);
+  });
+
+  it("el historial llega hasta el primer pago", async () => {
+    const a = await cuenta();
+    await a.ingest({ cola: Array.from({ length: 130 }, (_, i) => JSON.stringify(pago("KIOSKO", "2 €", i))).join("\n") });
+    const uno = (await a.call("/history")).data;
+    expect(uno.charges).toHaveLength(100);
+    const dos = (await a.call("/history?antes=" + uno.next)).data;
+    expect(dos.charges).toHaveLength(30);
+    expect(dos.next).toBeNull();
+    expect(new Set([...uno.charges, ...dos.charges].map((c) => c.id)).size).toBe(130);
+  });
+
+  it("descarga los pagos sin que un comercio pueda colar una fórmula", async () => {
+    const a = await cuenta();
+    await a.call("/charges", { merchant: '=1+1 "x"', amountCents: 123456, categoryId: a.cat("Ocio") });
+    const { text } = await a.call("/export");
+    expect(text).toContain(`"'=1+1 ""x""";"";"Ocio";"Efectivo u otros";1234,56;A mano`);
+  });
+});
+
+describe("comercios recordados", () => {
+  it("se ven, se cambian y se olvidan", async () => {
+    const a = await cuenta();
+    await a.ingest(pago("BAR PEPE", "3", 9));
+    const [p] = (await a.call("/pending")).data.items;
+    await a.call(`/pending/${p.id}/confirm`, { categoryId: a.cat("Ocio"), remember: true, name: "Pepe" });
+    const ver = async () => (await a.call("/remembered")).data.merchants;
+    expect(await ver()).toEqual([{ key: "BAR PEPE", categoryId: a.cat("Ocio"), payments: 1, name: "Pepe" }]);
+
+    const b = await cuenta("otra@dipper.test");
+    expect((await b.call("/remembered", { key: "BAR PEPE", categoryId: null })).status).toBe(404);
+    expect((await a.call("/remembered", { key: "BAR PEPE", categoryId: b.cat("Ocio") })).status).toBe(400);
+
+    await a.call("/remembered", { key: "BAR PEPE", categoryId: a.cat("Ropa") });
+    await a.ingest(pago("BAR PEPE", "4", 5));
+    expect((await a.call("/history")).data.charges.map((c) => c.categoryId)).toEqual([a.cat("Ropa"), a.cat("Ocio")]);
+
+    await a.call("/remembered", { key: "BAR PEPE", categoryId: null });
+    expect(await ver()).toEqual([]);
+    await a.ingest(pago("BAR PEPE", "5", 1));
+    expect((await a.call("/pending/count")).data.count).toBe(1);
+  });
+});
