@@ -140,9 +140,8 @@ Historial y Presupuesto.
 
 - **Barra**: volver, nombre de la categoría, lápiz → Editar categoría.
 - **Muestra**: cabecera con líquido (icono, lo que queda en grande, con su pastilla "restantes" o "de más", como en los
-  recuadros de Inicio; "de 380 €" arriba y "gastado 210 € este mes" debajo); en el mes actual y si aún queda, una caja con dos
-  cifras (`.ritmo`): "18 € al día" y "16 días hasta fin de mes" (el último día, "30 € para hoy" y "Hoy acaba el mes"); si otras se
-  han pasado, debajo y en melocotón, "Otras se han pasado: aquí, hasta 58 €" (sin margen, solo "mejor no gastes más aquí"); "Por tarjeta" (pastillas con punto de color y
+  recuadros de Inicio; "de 380 €" arriba y "gastado 210 € este mes" debajo); en el mes actual, solo si otras se han pasado, aviso melocotón
+  (`.tope`): "Otras se han pasado: aquí, hasta 58 €" (sin margen, "mejor no gastes más aquí"); "Por tarjeta" (pastillas con punto de color y
   "Visa · 64 €", que abren esa tarjeta); "Movimientos" en modo tarjeta, recortados, y "Ver todos" junto al título si no caben.
 - **Vacía**: "Todavía no hay pagos en esta categoría este mes."
 - **API**: `GET /api/month`.

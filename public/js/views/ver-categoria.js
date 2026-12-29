@@ -55,10 +55,7 @@ export function renderVerCategoria(params) {
               </div>
             </div>
           </div>
-          <div data-pace hidden class="ritmo">
-            <div data-pace-nums><div><b data-day></b><span data-day-txt></span></div><div><b data-days></b><span data-days-txt></span></div></div>
-            <div data-warn hidden><span style="flex:none;display:flex">${iconSize(ICON.alert, 18)}</span><span data-warn-txt></span></div>
-          </div>
+          <div data-warn hidden class="tope"><span style="flex:none;display:flex">${iconSize(ICON.alert, 18)}</span><span data-warn-txt></span></div>
           <div data-bycard-wrap>
             <div style="margin-top:24px;font-size:17px;font-weight:800">Por tarjeta</div>
             <div data-bycard style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"></div>
@@ -82,20 +79,10 @@ export function renderVerCategoria(params) {
         pill.classList.toggle("restan", left >= 0);
       }
 
-      // Cómo llegar a fin de mes, en dos cifras: "29 € al día · 2 días". El aviso, solo si otras categorías se han pasado.
-      if (isCurrent && budget > 0 && left > 0) {
-        const set = (k, v) => (top.querySelector(`[data-${k}]`).textContent = v);
-        const days = data.daysLeft;
-        const none = !!cat.cutCents && room <= 0;
-        top.querySelector("[data-pace]").hidden = false;
-        top.querySelector("[data-pace-nums]").hidden = none;
-        const perDay = cat.perDayCents;
-        set("day", perDay === null ? `${eurosInt(room)} €` : perDay >= 100 ? `${eurosInt(Math.floor(perDay / 100) * 100)} €` : "< 1 €");
-        set("day-txt", perDay === null ? "para hoy" : "al día");
-        set("days", perDay === null ? "Hoy" : `${days} ${days === 1 ? "día" : "días"}`);
-        set("days-txt", perDay === null ? "acaba el mes" : "hasta fin de mes");
-        top.querySelector("[data-warn]").hidden = !cat.cutCents;
-        set("warn-txt", none ? "Otras se han pasado: mejor no gastes más aquí" : `Otras se han pasado: aquí, hasta ${eurosInt(room)} €`);
+      // Solo si otras categorías se han pasado: entonces aquí se puede gastar menos de lo que queda.
+      if (isCurrent && budget > 0 && left > 0 && cat.cutCents) {
+        top.querySelector("[data-warn]").hidden = false;
+        top.querySelector("[data-warn-txt]").textContent = room > 0 ? `Otras se han pasado: aquí, hasta ${eurosInt(room)} €` : "Otras se han pasado: mejor no gastes más aquí";
       }
 
       const byCard = new Map(cat.byCard.map((x) => [x.cardId, x.spentCents]));
