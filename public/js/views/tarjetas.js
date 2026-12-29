@@ -1,7 +1,7 @@
 // Pantalla "Tarjetas" (Ajustes › Tarjetas): tocar una la edita; deslizarla deja ver Editar y Borrar.
 import { api } from "../api.js";
 import { html } from "../dom.js";
-import { cardBorder, cardFg } from "../icons.js";
+import { paintCard } from "../icons.js";
 import { listScreen, swipeList, swipeRow } from "../components.js";
 
 // Tarjetas: deslizar una hacia la izquierda deja ver Editar y Borrar (con confirmación).
@@ -20,9 +20,7 @@ export function renderTarjetas() {
           </a>
         `);
         a.href = "#/tarjeta?id=" + c.id;
-        a.style.background = c.color;
-        a.style.color = cardFg(c.color);
-        a.style.borderColor = cardBorder(c.color);
+        paintCard(a, c.color);
         a.querySelector("[data-name]").textContent = c.name;
         a.querySelector("[data-last]").textContent = "···· " + c.last4 + (c.walletName && c.walletName !== c.name ? "  ·  " + c.walletName : "");
         return swipeRow(a, {

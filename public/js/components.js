@@ -2,7 +2,7 @@
 import { api, changed, prefetch } from "./api.js";
 import { busy, html, ICON, iconSize } from "./dom.js";
 import { dayKey, dayTitle, euros, eurosInt, leftShown, monthLabel, paidOn, timeOf, typedAmount } from "./format.js";
-import { cardBorder, cardFg, CATEGORY_COLORS, CATEGORY_ICONS, categoryIcon } from "./icons.js";
+import { CATEGORY_COLORS, CATEGORY_ICONS, categoryIcon, paintCard } from "./icons.js";
 
 // Agrupa pagos (ya ordenados del más reciente al más antiguo) por día.
 export function groupByDay(charges, field = "occurredAt") {
@@ -153,8 +153,8 @@ export function movementGroups(charges, { cats, cards, mode = "category" }) {
 // firstId: la tarjeta con la que se pagó va la primera (en Pago). cash: false quita "Efectivo".
 export function cardChips(cards, selectedId, onPick, firstId, { cash = true } = {}) {
   const opts = [
-    ...cards.map((k) => ({ id: k.id, name: k.name, sub: "···· " + k.last4, bg: k.color, fg: cardFg(k.color) })),
-    ...(cash ? [{ id: null, name: "Efectivo", sub: "Otros", bg: "#FFFFFF", fg: "#1B1B1F" }] : []),
+    ...cards.map((k) => ({ id: k.id, name: k.name, sub: "···· " + k.last4, bg: k.color })),
+    ...(cash ? [{ id: null, name: "Efectivo", sub: "Otros", bg: "var(--surface)" }] : []),
   ];
   if (firstId !== undefined) {
     const i = opts.findIndex((o) => o.id === firstId);
@@ -169,9 +169,7 @@ export function cardChips(cards, selectedId, onPick, firstId, { cash = true } = 
       </button>
     `);
     b.setAttribute("aria-pressed", on ? "true" : "false");
-    b.style.background = o.bg;
-    b.style.color = o.fg;
-    b.style.borderColor = cardBorder(o.bg);
+    paintCard(b, o.bg);
     b.style.boxShadow = on ? "0 0 0 2px var(--bg),0 0 0 4px var(--ink)" : "none";
     b.querySelector("[data-n]").textContent = o.name;
     b.querySelector("[data-s]").textContent = o.sub;

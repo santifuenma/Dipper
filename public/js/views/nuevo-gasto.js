@@ -287,10 +287,10 @@ export function renderNuevoGasto(params) {
     const done = html(`
       <div style="position:absolute;inset:0;z-index:10;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:32px;text-align:center">
         <div style="position:relative;width:200px;height:200px;margin-bottom:12px">
-          <div class="plop papel" style="position:absolute;inset:0;box-sizing:border-box;border-radius:56px;border:1.5px solid var(--line);background:var(--surface);overflow:hidden">
-            <div data-fill style="position:absolute;left:0;right:0;bottom:0;height:62%"></div>
+          <div class="plop" style="position:absolute;inset:0;box-sizing:border-box;border-radius:56px;border:1.5px solid var(--line);background:var(--surface);overflow:hidden">
+            <div data-fill class="tinte" style="background:var(--tinte);position:absolute;left:0;right:0;bottom:0;height:62%"></div>
           </div>
-          <span class="plop papel" style="position:absolute;left:68px;top:68px;display:flex">${iconSize(ICON.check, 64)}</span>
+          <span class="plop" style="position:absolute;left:68px;top:68px;display:flex">${iconSize(ICON.check, 64)}</span>
         </div>
         <div data-title style="font-size:30px;font-weight:800;letter-spacing:-.8px"></div>
         <div data-sub style="font-size:16px;font-weight:600;color:var(--muted)"></div>
@@ -299,7 +299,7 @@ export function renderNuevoGasto(params) {
         <button type="button" data-home class="btn btn-white">Volver al inicio</button>
       </div>
     `);
-    done.querySelector("[data-fill]").style.background = cat ? cat.color : "#CDF56B";
+    done.querySelector("[data-fill]").style.setProperty("--color", cat ? cat.color : "#CDF56B");
     done.querySelector("[data-title]").textContent = "Pegado en " + (cat ? cat.name : "");
     if (offline) {
       const pill = done.querySelector("[data-left]");

@@ -2,7 +2,7 @@
 import { api } from "../api.js";
 import { back } from "../nav.js";
 import { busy, html, ICON } from "../dom.js";
-import { CARD_COLORS, cardBorder } from "../icons.js";
+import { CARD_COLORS, paintCard } from "../icons.js";
 
 export function renderTarjetaForm(params) {
   const id = Number(params.get("id")) || null;
@@ -20,7 +20,7 @@ export function renderTarjetaForm(params) {
 
       <div class="noscroll" style="flex:1;min-height:0;overflow-y:auto;margin:0 -20px;padding:8px 20px 6px">
         <div data-preview style="position:relative;overflow:hidden;width:100%;height:min(164px,17dvh);box-sizing:border-box;padding:14px 18px;border:1.5px solid var(--line);border-radius:28px;display:flex;flex-direction:column;justify-content:space-between;transition:background .35s,color .35s">
-          <span aria-hidden="true" style="position:absolute;right:-56px;top:-56px;width:190px;height:190px;border-radius:50%;background:rgba(255,255,255,.22)"></span>
+          <span aria-hidden="true" style="position:absolute;right:-56px;top:-56px;width:190px;height:190px;border-radius:50%;background:var(--brillo, rgba(255,255,255,.22))"></span>
           <span aria-hidden="true" style="position:absolute;left:-40px;bottom:-70px;width:150px;height:150px;border-radius:50%;background:var(--line-soft)"></span>
           <span style="position:relative;display:flex;justify-content:space-between;align-items:center">
             <span data-pname style="font-size:24px;font-weight:800;letter-spacing:-.5px"></span>
@@ -81,9 +81,7 @@ export function renderTarjetaForm(params) {
 
   function draw() {
     const col = CARD_COLORS.find((c) => c.bg === st.color) || CARD_COLORS[0];
-    preview.style.background = col.bg;
-    preview.style.color = col.fg;
-    preview.style.borderColor = cardBorder(col.bg);
+    paintCard(preview, col.bg);
     pname.textContent = st.name.trim() || "Nombre de la tarjeta";
     pname.style.opacity = st.name.trim() ? "1" : ".55";
     plast.textContent = "···· " + (st.last4 + "••••").slice(0, 4);

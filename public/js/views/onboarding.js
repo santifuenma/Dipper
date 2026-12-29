@@ -5,7 +5,7 @@ import { go, session } from "../app.js";
 import { askAmount, balanceRow, budgetRow, dots, fitBudget, paydayChip, ROUND } from "../components.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
 import { eurosInt } from "../format.js";
-import { cardBorder, cardFg } from "../icons.js";
+import { paintCard } from "../icons.js";
 import { enableFaceId, faceIdEnabledHere, faceIdError, passkeySupported } from "../passkey.js";
 import { enablePush, pushSupported } from "../push.js";
 import { applePayGuide, connectionBox } from "./applepay.js";
@@ -302,9 +302,7 @@ export function renderOnboarding() {
               </div>
             `);
             const dot = row.querySelector("[data-dot]");
-            dot.style.background = c.color;
-            dot.style.borderColor = cardBorder(c.color);
-            dot.style.color = cardFg(c.color);
+            paintCard(dot, c.color);
             row.querySelector("[data-n]").textContent = c.name;
             row.querySelector("[data-l]").textContent = "···· " + c.last4;
             return row;

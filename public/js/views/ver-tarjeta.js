@@ -3,7 +3,7 @@ import { onReturn, swr } from "../api.js";
 import { emptyNote, fitMovements, movementGroups, movementsHead } from "../components.js";
 import { html, ICON, iconSize } from "../dom.js";
 import { eurosInt, monthLabel } from "../format.js";
-import { cardBorder, cardFg } from "../icons.js";
+import { paintCard } from "../icons.js";
 import { view } from "./inicio.js";
 
 
@@ -33,7 +33,7 @@ export function renderVerTarjeta(params) {
       const top = html(`
         <div>
           <div class="card-in" data-card style="position:relative;overflow:hidden;width:100%;height:164px;box-sizing:border-box;padding:16px 18px;border:1.5px solid var(--line);border-radius:28px;display:flex;flex-direction:column;justify-content:space-between">
-            <span aria-hidden="true" style="position:absolute;right:-56px;top:-56px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.28)"></span>
+            <span aria-hidden="true" style="position:absolute;right:-56px;top:-56px;width:200px;height:200px;border-radius:50%;background:var(--brillo, rgba(255,255,255,.28))"></span>
             <span aria-hidden="true" style="position:absolute;left:-40px;bottom:-70px;width:150px;height:150px;border-radius:50%;background:var(--line-soft)"></span>
             <span style="position:relative;display:flex;justify-content:space-between;align-items:center">
               <span data-name style="font-size:26px;font-weight:800;letter-spacing:-.5px"></span>
@@ -47,7 +47,7 @@ export function renderVerTarjeta(params) {
                 <span aria-hidden="true" style="display:block;width:36px;height:26px;box-sizing:border-box;border-radius:7px;border:2.5px solid currentColor;margin-bottom:10px"></span>
                 <span data-last style="font-size:24px;font-weight:700;letter-spacing:3px"></span>
               </span>
-              <span data-ap hidden style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:6px 11px;border-radius:99px;background:#FFFFFF;color:#1B1B1F">
+              <span data-ap hidden style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:6px 11px;border-radius:99px;background:var(--surface);color:var(--ink)">
                 ${iconSize(ICON.check, 14)}
                 Apple Pay activo
               </span>
@@ -68,9 +68,7 @@ export function renderVerTarjeta(params) {
         </div>
       `);
       const cardEl = top.querySelector("[data-card]");
-      cardEl.style.background = card.color;
-      cardEl.style.color = cardFg(card.color);
-      cardEl.style.borderColor = cardBorder(card.color);
+      paintCard(cardEl, card.color);
       top.querySelector("[data-name]").textContent = card.name;
       top.querySelector("[data-last]").textContent = "···· " + card.last4;
       top.querySelector("[data-ap]").hidden = !card.walletName;
@@ -85,7 +83,7 @@ export function renderVerTarjeta(params) {
         ...tiles.map((t) => {
           const amount = byCat.get(t.id);
           const tile = html(`
-            <a data-press class="papel" style="display:block;flex:none;position:relative;overflow:hidden;width:112px;height:96px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:20px;background:var(--tile)">
+            <a data-press style="display:block;flex:none;position:relative;overflow:hidden;width:112px;height:96px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:20px;background:var(--tile)">
               <div data-fill class="fill"></div>
               <div style="position:relative;z-index:2;height:100%;box-sizing:border-box;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between">
                 <div data-name style="font-size:13px;font-weight:700;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden"></div>
@@ -94,7 +92,7 @@ export function renderVerTarjeta(params) {
             </a>
           `);
           const fill = tile.querySelector("[data-fill]");
-          fill.style.color = t.color;
+          fill.style.setProperty("--color", t.color);
           fill.style.height = (t.budgetCents > 0 ? Math.min(100, (amount / t.budgetCents) * 100) : 100) + "%";
           tile.href = "#/ver-categoria?id=" + t.id;
           tile.querySelector("[data-name]").textContent = t.name;

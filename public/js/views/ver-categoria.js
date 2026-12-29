@@ -38,7 +38,7 @@ export function renderVerCategoria(params) {
 
       const top = html(`
         <div>
-          <div class="papel" style="position:relative;overflow:hidden;width:100%;height:164px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:28px;background:var(--tile)">
+          <div style="position:relative;overflow:hidden;width:100%;height:164px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:28px;background:var(--tile)">
             <div data-fill class="fill"></div>
             <div style="position:relative;z-index:2;height:100%;box-sizing:border-box;padding:14px 18px;display:flex;flex-direction:column;justify-content:space-between">
               <div style="display:flex;justify-content:space-between;align-items:flex-start">
@@ -65,7 +65,7 @@ export function renderVerCategoria(params) {
         </div>
       `);
       const fill = top.querySelector("[data-fill]");
-      fill.style.color = cat.color;
+      fill.style.setProperty("--color", cat.color);
       fill.style.height = (budget > 0 ? Math.min(100, (spent / budget) * 100) : 0) + "%";
       top.querySelector("[data-ic]").innerHTML = categoryIcon(cat.icon, 34, 2);
       // Igual que en Inicio: en grande lo que queda; sin presupuesto, lo gastado.

@@ -19,13 +19,16 @@ se elige en Ajustes › Aspecto (Claro de partida, Oscuro o Automático); `js/as
 | `--muted` | `#4F4966` | `#B9B3CB` | Texto secundario: subtítulos, etiquetas de sección, fechas |
 | `--faint` | `#6B6485` | `#9A94AF` | Texto terciario: placeholders, "Apple Pay: …", botón desactivado |
 | `--track` | tinta al 14 % | claro al 18 % | Segmentos y puntos apagados |
-| `--tile` | `#FFFFFF` | `#E4DFEF` | Fondo de los recuadros con líquido (`.papel`) |
+| `--tile` | `#FFFFFF` | `#232229` | Fondo de los recuadros con líquido |
+| `--tinte` | su color | su color al 32 % sobre `--surface` | Tarjetas de pago (`paintCard()`) y líquido (`.fill`) |
 | `--danger` | `#B3261E` | `#FF9C94` | Errores y textos de borrar. Nunca otro rojo |
 | `--danger-fill` | `#B3261E` | `#B3261E` | Relleno de la papelera que espera el segundo toque |
 | `--lima` | `#CDF56B` | `#CDF56B` | Acción principal (Confirmar, Guardar, +) e interruptor encendido |
 
 - **Contraste**: todo texto pequeño llega a 4,5:1 sobre su fondo en los dos modos, y el de 24 px o más, a 3:1.
-- **`.papel`**: los pasteles, la lima, las tarjetas y los recuadros con líquido se ven igual en los dos modos, así
+- **Tarjetas y recuadros con líquido**: en oscuro también son oscuros. Conservan su tono, apagado, con la letra clara (5:1
+  o más). El color se pasa en `--color`; nunca se pinta directamente.
+- **`.papel`**: los demás pasteles (iconos, fichas elegidas) y la lima se ven igual en los dos modos, así
   que dentro la tinta y las líneas son siempre las claras. Una pieza con fondo de color lleva la clase `.papel`
   (`.btn-lima`, las fichas y los `.ic-circle` con color ya se comportan así solos).
 

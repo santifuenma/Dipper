@@ -17,7 +17,7 @@ export function renderCategoriaForm(params) {
       </div>
 
       <div style="flex:1;min-height:0;padding:8px 0 4px;display:flex;flex-direction:column">
-        <div class="papel" style="flex:none;position:relative;overflow:hidden;width:100%;height:min(164px,16dvh);box-sizing:border-box;border:1.5px solid var(--line);border-radius:28px;background:var(--tile)">
+        <div style="flex:none;position:relative;overflow:hidden;width:100%;height:min(164px,16dvh);box-sizing:border-box;border:1.5px solid var(--line);border-radius:28px;background:var(--tile)">
           <div data-fill class="fill" style="height:62%"></div>
           <div style="position:relative;z-index:2;height:100%;box-sizing:border-box;padding:14px 18px;display:flex;flex-direction:column;justify-content:space-between">
             <span data-picon></span>
@@ -112,7 +112,7 @@ export function renderCategoriaForm(params) {
   }
 
   function draw() {
-    fill.style.color = st.color;
+    fill.style.setProperty("--color", st.color);
     picon.innerHTML = categoryIcon(st.icon, 34, 2);
     pname.textContent = st.name.trim() || "Nombre";
     pname.style.opacity = st.name.trim() ? "1" : ".45";

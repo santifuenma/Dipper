@@ -5,7 +5,7 @@ import { queued } from "../cola.js";
 import { inOnboarding, session } from "../app.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
 import { compareText, euros, eurosInt, leftShown, monthLabel, shiftMonth, when } from "../format.js";
-import { cardBorder, cardFg, categoryIcon } from "../icons.js";
+import { categoryIcon, paintCard } from "../icons.js";
 import { setBadge } from "../push.js";
 import { enableFaceId, faceIdEnabledHere, faceIdError, passkeySupported } from "../passkey.js";
 
@@ -110,7 +110,7 @@ export function renderInicio() {
         ? `translate .6s cubic-bezier(.3,1.25,.5,1) ${(open ? i : n - 1 - i) * 35}ms`
         : "none";
       a.style.translate = (open ? i * (CARD_W + CARD_GAP) : i * PEEK) + "px 0"; // translate y no left: lo mueve la GPU
-      a.style.boxShadow = open || i === n - 1 ? "none" : "6px 0 12px var(--track)";
+      a.style.boxShadow = open || i === n - 1 ? "none" : "6px 0 12px var(--sombra)";
       // Plegadas, solo la de encima enseña lo gastado (de las demás asomaría un trozo de la pastilla).
       const pill = a.querySelector("[data-spent]");
       pill.style.transition = "opacity .3s";
@@ -138,7 +138,7 @@ export function renderInicio() {
   function drawCards() {
     const sorted = [...data.cards].sort((a, b) => b.spentCents - a.spentCents || a.id - b.id);
     // Lo pagado sin tarjeta (efectivo, Bizum, recibos) cierra el abanico: así las tarjetas suman el total del mes.
-    if (sorted.length && data.noCardCents) sorted.push({ id: 0, name: "Sin tarjeta", color: "#FFFFFF", spentCents: data.noCardCents });
+    if (sorted.length && data.noCardCents) sorted.push({ id: 0, name: "Sin tarjeta", color: "var(--surface)", spentCents: data.noCardCents });
     cardEls = sorted.map((c, i) => {
       const a = html(`
         <a data-card style="position:absolute;top:0;left:0;width:${CARD_W}px;height:100%;scroll-snap-align:start;box-sizing:border-box;padding:14px;border:1.5px solid var(--line);border-radius:20px;display:flex;flex-direction:column;justify-content:space-between">
@@ -154,16 +154,14 @@ export function renderInicio() {
               <span aria-hidden="true" class="tarjeta-chip" style="width:26px;height:19px;box-sizing:border-box;border-radius:5px;border:2px solid currentColor;margin-bottom:7px"></span>
               <span data-last style="font-size:14px;font-weight:600;letter-spacing:1.5px"></span>
             </span>
-            <span data-spent style="flex:none;white-space:nowrap;font-size:15px;font-weight:800;padding:4px 10px;border-radius:99px;background:#FFFFFF;color:#1B1B1F"></span>
+            <span data-spent style="flex:none;white-space:nowrap;font-size:15px;font-weight:800;padding:4px 10px;border-radius:99px;background:var(--surface);color:var(--ink)"></span>
           </span>
         </a>
       `);
       a.href = c.id ? `#/ver-tarjeta?id=${c.id}` : "#/historial?tarjeta=0";
       a.addEventListener("pointerdown", () => prefetch(`/month?month=${view.month || ""}&tarjeta=${c.id}`), { passive: true });
       a.style.zIndex = String(sorted.length - i);
-      a.style.background = c.color;
-      a.style.color = cardFg(c.color);
-      a.style.borderColor = cardBorder(c.color);
+      paintCard(a, c.color);
       a.querySelector("[data-name]").textContent = c.name;
       a.querySelector("[data-last]").textContent = c.id ? "···· " + c.last4 : "Efectivo y otros";
       if (!c.id) a.querySelector("[data-last]").style.cssText = "display:block;font-size:14px;font-weight:600;line-height:1.2;text-wrap:balance";
@@ -274,7 +272,7 @@ export function renderInicio() {
         const spent = t.spentCents;
         const over = t.budgetCents > 0 && spent > t.budgetCents;
         const a = html(`
-          <a data-press class="papel" style="display:block;position:relative;overflow:hidden;min-height:0;box-sizing:border-box;border:1.5px solid var(--line-soft);border-radius:20px;background:var(--tile)">
+          <a data-press style="display:block;position:relative;overflow:hidden;min-height:0;box-sizing:border-box;border:1.5px solid var(--line-soft);border-radius:20px;background:var(--tile)">
             <div data-fill class="fill"></div>
             <div style="position:relative;z-index:2;height:100%;box-sizing:border-box;padding:min(8px,.72dvh) 10px;display:flex;flex-direction:column;justify-content:space-between">
               <div data-top style="display:flex;justify-content:space-between;align-items:flex-start">
@@ -304,7 +302,7 @@ export function renderInicio() {
         });
         if (over) a.classList.add("wob");
         const fill = a.querySelector("[data-fill]");
-        fill.style.color = t.color;
+        fill.style.setProperty("--color", t.color);
         a.dataset.pct = String(t.budgetCents > 0 ? Math.max(0, Math.min(100, (spent / t.budgetCents) * 100)) : 0);
         fill.style.height = a.dataset.pct + "%";
         // El icono va en un círculo de su color: así la categoría tiene color aunque esté vacía.
