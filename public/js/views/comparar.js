@@ -41,7 +41,7 @@ export function renderComparar() {
         </div>
 
         <div style="margin:24px 0 8px;display:flex;align-items:baseline;justify-content:space-between;gap:12px">
-          <span style="font-size:17px;font-weight:800">En qué se fue</span>
+          <span style="font-size:17px;font-weight:800">En qué has gastado</span>
           <span data-before style="font-size:13px;font-weight:600;color:var(--muted)"></span>
         </div>
         <div data-cats class="card-box grupo"></div>
@@ -143,7 +143,7 @@ export function renderComparar() {
     if (before) change(diff, m.totalCents, before.totalCents, `que en ${short(before.month)}${before.sameDay ? " a estas alturas" : ""}`);
     else {
       diff.style.background = "var(--surface)";
-      diff.textContent = "Sin mes anterior con el que comparar";
+      diff.textContent = "No hay un mes anterior para comparar";
     }
     q("[data-before]").textContent = before && m.categories.length ? before.sameDay ? `frente a ${short(before.month)} a estas alturas` : `frente a ${monthLabel(before.month)}` : "";
     q("[data-cats]").hidden = !m.categories.length;

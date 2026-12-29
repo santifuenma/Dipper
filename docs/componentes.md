@@ -76,7 +76,7 @@ Etiquetas redondeadas (radio 99) que informan o cambian de estado. No son fichas
 | Pasado de presupuesto (recuadro de categoría) | 12/800, fondo `--ink`, texto `#FFC2A1`: "+23 €" |
 | "quedan X €" (detalle de categoría) | 14/700, fondo `--ink`, texto blanco |
 | Activar / Activado (Face ID en Ajustes) | 13/800, padding 5 11, borde `--line`; blanca o lima |
-| Sin asignar / Todo asignado / Te pasas (Presupuesto) | 15/800, padding 5 14; blanca, lima o `#FFC2A1` |
+| Sin repartir / Todo repartido / Te pasas (Presupuesto) | 15/800, padding 5 14; blanca, lima o `#FFC2A1` |
 | Apple Pay activo (detalle de tarjeta) | 13/700, blanca, con `ICON.check` 14 |
 | Fecha: Hoy / Ayer / Otra fecha (Nuevo gasto) | Alto 44, 14/700. Elegida: fondo `--ink` y texto blanco. "Otra fecha" abre el selector de fecha del sistema y muestra la elegida |
 

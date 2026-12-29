@@ -298,7 +298,7 @@ describe("recorte cuando te pasas", () => {
     expect(m.plan).toMatchObject({ overCents: 22500, spareCents: 10000, cutCents: 12500 });
     expect(m.categories.reduce((s, c) => s + c.cutCents, 0)).toBe(12500);
     for (const c of m.categories) expect(c.limitCents).toBe(c.budgetCents - c.cutCents);
-    expect((await a.call("/push/ultimo")).data.item.note).toBe("Te has pasado 225 € en Ocio. Toca recortar 125 € del resto.");
+    expect((await a.call("/push/ultimo")).data.item.note).toBe("Te has pasado 225 € en Ocio. Gasta 125 € menos en lo demás.");
     await a.call("/charges", { amountCents: -30000, merchant: "Cinesa", categoryId: a.cat("Ocio") });
     m = await mesDe();
     expect(m.plan).toBeNull();

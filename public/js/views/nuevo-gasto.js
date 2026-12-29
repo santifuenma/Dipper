@@ -301,7 +301,7 @@ export function renderNuevoGasto(params) {
       </div>
     `);
     done.querySelector("[data-fill]").style.setProperty("--color", cat ? cat.color : "#CDF56B");
-    done.querySelector("[data-title]").textContent = "Pegado en " + (cat ? cat.name : "");
+    done.querySelector("[data-title]").textContent = "Guardado en " + (cat ? cat.name : "");
     if (offline) {
       const pill = done.querySelector("[data-left]");
       pill.textContent = "Pendiente de enviar";
@@ -316,7 +316,7 @@ export function renderNuevoGasto(params) {
         if (!c || !(c.budgetCents > 0)) return;
         const left = leftShown(c.budgetCents, c.spentCents);
         const pill = done.querySelector("[data-left]");
-        pill.textContent = left >= 0 ? `quedan ${eurosInt(left)} €` : `te pasas ${eurosInt(-left)} €` + (data.plan && data.plan.cutCents ? ` · recorta ${eurosInt(data.plan.cutCents)} € del resto` : "");
+        pill.textContent = left >= 0 ? `quedan ${eurosInt(left)} €` : `te has pasado ${eurosInt(-left)} €` + (data.plan && data.plan.cutCents ? ` · recorta ${eurosInt(data.plan.cutCents)} €` : "");
         pill.style.background = c.state === "over" ? "#FFC2A1" : c.state === "near" ? "#FFC93C" : "#CDF56B";
         pill.style.visibility = "visible";
       })
@@ -340,7 +340,7 @@ export function renderNuevoGasto(params) {
       draw();
     });
     done.querySelector("[data-home]").addEventListener("click", () => back("/"));
-    // Las olas de la categoría lo tapan todo y al retirarse está el "Pegado en…".
+    // Las olas de la categoría lo tapan todo y al retirarse está el "Guardado en…".
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) el.append(done);
     else waves(el, { color: cat ? cat.color : "#CDF56B", icon: cat && cat.icon }, () => el.append(done));
   }
@@ -414,7 +414,7 @@ export function renderNuevoGasto(params) {
       if (!sure) {
         sure = true;
         del.classList.add("danger");
-        q("[data-del-hint]").textContent = "Toca otra vez la papelera. Lo ya apuntado se queda.";
+        q("[data-del-hint]").textContent = "Toca otra vez la papelera. Los pagos ya apuntados no se borran.";
         return;
       }
       try {

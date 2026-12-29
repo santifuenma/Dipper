@@ -28,7 +28,7 @@ export function renderPago(params) {
           <div data-twin-text style="font-size:15px;font-weight:700"></div>
           <div class="chips-fill" style="margin-top:10px">
             <button type="button" data-twin-del class="chip" style="justify-content:center">Borrar uno</button>
-            <button type="button" data-twin-two class="chip" style="justify-content:center">Son dos</button>
+            <button type="button" data-twin-two class="chip" style="justify-content:center">No, son distintos</button>
           </div>
         </div>
         <div data-cats-wrap hidden style="margin-top:16px">

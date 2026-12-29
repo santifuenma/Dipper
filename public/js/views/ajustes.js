@@ -56,7 +56,7 @@ function recoverySheet(onCreated) {
   const faceId = session.authMethod === "passkey";
   const { sheet, close } = openSheet(
     "Código de recuperación",
-    "Con él puedes poner una contraseña nueva si olvidas la tuya. Se enseña una sola vez" + (session.user.recovery ? " y el anterior deja de valer." : ".")
+    "Con él puedes poner una contraseña nueva si olvidas la tuya. Solo lo verás una vez" + (session.user.recovery ? " y el anterior deja de valer." : ".")
   );
   const form = html(`
     <form novalidate>
@@ -100,7 +100,7 @@ function recoverySheet(onCreated) {
         }
       });
       done.querySelector("[data-ok]").addEventListener("click", close);
-      sheet.querySelector("[data-sheet-text]").textContent = "Guárdalo en tus contraseñas o en papel. No volverá a verse.";
+      sheet.querySelector("[data-sheet-text]").textContent = "Guárdalo en tus contraseñas o en papel. No podrás volver a verlo.";
       form.replaceWith(done);
     } catch (err) {
       error.textContent = err.message;
@@ -168,7 +168,7 @@ export function renderAjustes() {
     e.preventDefault();
     recoverySheet(drawCode);
   });
-  const shops = row(ICON.store, "#FFA8D2", "Comercios recordados", "Los que se colocan solos");
+  const shops = row(ICON.store, "#FFA8D2", "Comercios recordados", "Dipper ya sabe su categoría");
   shops.href = "#/comercios";
   const fixed = row(ICON.repeat, "#CDB6FF", "Gastos fijos", "Se apuntan solos cada mes");
   fixed.href = "#/fijos";

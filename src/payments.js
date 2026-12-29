@@ -389,8 +389,8 @@ export async function connection(env, user, now = Date.now()) {
     out.problem = reason.startsWith("importe ilegible")
       ? "Llegó un pago sin importe. En «Guarda cada pago», elige la variable Cantidad."
       : reason.startsWith("sin objetos") || reason.startsWith("cuerpo")
-        ? "Llegó un envío que no se entiende. Revisa el campo cola de DIPPER SEND."
-        : "El último envío falló. Haz otro pago o vuelve a lanzar DIPPER SEND.";
+        ? "Llegó un pago que no se puede leer. Revisa el campo «cola» de DIPPER SEND."
+        : "El último envío falló. Haz otro pago o vuelve a ejecutar DIPPER SEND.";
   } else if (reason === "cola vacía" && !paid) out.state = "empty";
   return out;
 }

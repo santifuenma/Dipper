@@ -325,7 +325,7 @@ export function openSheet(title, text = "") {
   return { bg, sheet, close };
 }
 
-// Hoja "Toca recortar": quién se ha pasado y cuánto baja cada una de las demás (data = respuesta de /month).
+// Hoja "Gasta menos este mes": quién se ha pasado y cuánto baja cada una de las demás (data = respuesta de /month).
 export function planSheet(data) {
   const { plan } = data;
   const cat = (id) => data.categories.find((c) => c.id === id);
@@ -334,11 +334,11 @@ export function planSheet(data) {
   const names = who.length > 3 ? `${who.length} categorías` : who.length > 1 ? who.slice(0, -1).join(", ") + " y " + who.at(-1) : who[0];
   const parts = [];
   if (who.length) parts.push(`Te has pasado ${eur(plan.overCents)} en ${names}.`);
-  if (plan.outsideCents) parts.push(`${who.length ? "Además, hay" : "Hay"} ${eur(plan.outsideCents)} sin categoría o sin presupuesto.`);
+  if (plan.outsideCents) parts.push(`${who.length ? "Además, has" : "Has"} gastado ${eur(plan.outsideCents)} en pagos sin categoría o en categorías sin presupuesto.`);
   const late = plan.uncoveredCents > 0; // ni sin gastar nada más se llega
   const past = -leftShown(data.monthlyBudgetCents, data.totalCents); // la misma cifra que Inicio
-  parts.push(late ? `Ya vas ${past > 0 ? eur(past) + " por encima" : "justo al límite"} del total del mes, así que no queda de dónde recortar.` : "Para no pasarte del total del mes, gasta menos en:");
-  const { sheet, close } = openSheet(late ? "Sin margen este mes" : "Toca recortar", parts.join(" "));
+  parts.push(late ? (past > 0 ? `Este mes ya has gastado ${eur(past)} más de lo que tenías.` : "Ya has gastado todo tu presupuesto de este mes.") : "Para no pasarte este mes, gasta menos en estas categorías:");
+  const { sheet, close } = openSheet(late ? "Ya no te queda dinero" : "Gasta menos este mes", parts.join(" "));
   const box = html(`<div><div data-list class="card-box grupo noscroll" style="margin-top:16px;max-height:38dvh;overflow-y:auto"></div><div data-rest style="margin-top:12px;font-size:14px;font-weight:600;line-height:1.35;color:var(--muted)"></div><button type="button" class="btn btn-lima" style="margin-top:16px">Entendido</button><a href="#/presupuesto" class="btn btn-white" style="margin-top:8px">Cambiar el presupuesto</a></div>`);
   box.querySelector("[data-list]").append(
     ...plan.cuts.map((x) => {
@@ -347,7 +347,7 @@ export function planSheet(data) {
       r.querySelector("[data-ic]").style.background = c.color;
       r.querySelector("[data-ic]").innerHTML = categoryIcon(c.icon, 18);
       r.querySelector("[data-n]").textContent = c.name;
-      r.querySelector("[data-s]").textContent = `quedan ${eurosInt(leftShown(c.limitCents, c.spentCents))} € de ${eurosInt(c.limitCents)}`;
+      r.querySelector("[data-s]").textContent = `puedes gastar ${eurosInt(Math.max(0, leftShown(c.limitCents, c.spentCents)))} €`;
       r.querySelector("[data-c]").textContent = eurosInt(-x.cents) + " €";
       return r;
     })
@@ -371,8 +371,8 @@ export function savingsSheet(turn) {
     <div>
       <div class="error" role="alert" style="margin-top:10px"></div>
       <button type="button" data-ok class="btn btn-lima" style="margin-top:16px">Ya los he apartado</button>
-      <button type="button" data-other class="btn btn-white" style="margin-top:8px">Esta vez, otra cantidad</button>
-      <button type="button" data-later class="link-u" style="display:block;margin:16px auto 0;font-size:15px">Luego</button>
+      <button type="button" data-other class="btn btn-white" style="margin-top:8px">Apartar otra cantidad</button>
+      <button type="button" data-later class="link-u" style="display:block;margin:16px auto 0;font-size:15px">Más tarde</button>
     </div>
   `);
   const q = (s) => box.querySelector(s);
@@ -399,7 +399,7 @@ export function savingsSheet(turn) {
 export function endCategorySheet(c, onDone) {
   const now = monthKey(Date.now());
   const next = shiftMonth(now, 1);
-  const { sheet, close } = openSheet(`¿Quitar ${c.name}?`, "Si la quitas, los meses de antes se quedan como están y podrás recuperarla. Lo que tenía de presupuesto queda libre.");
+  const { sheet, close } = openSheet(`¿Quitar ${c.name}?`, "Si la quitas, los meses de antes se quedan como están y podrás recuperarla. Podrás usar su presupuesto en otras categorías.");
   const box = html(`
     <div>
       <div class="error" role="alert" style="margin-top:10px"></div>
@@ -1099,7 +1099,7 @@ export function paydayChip(day, onChange) {
 }
 
 // Cómo cuadra el reparto, siempre con 44 px de alto (la caja no salta al tocar − y +). Con nómina, lo que no se reparte es Ahorro;
-// sin ella, "300 € sin asignar · Repartir". Si te pasas, "Te pasas 300 € · Ajustar". onFit(objetivo): cuadrarlo de un toque.
+// sin ella, "300 € sin repartir · Repartir". Si te pasas, "Te pasas 300 € · Ajustar". onFit(objetivo): cuadrarlo de un toque.
 export function balanceRow(onFit, onSavings) {
   const el = html(`<div style="display:flex;justify-content:center;min-height:44px"></div>`);
   el.draw = ({ assigned, monthly, income, savings = 0, saved = 0 }) => {
@@ -1133,13 +1133,13 @@ export function balanceRow(onFit, onSavings) {
       return el.replaceChildren(r);
     }
     if (!free) {
-      const p = html(`<span class="papel pill" style="align-self:center;font-size:15px;font-weight:800;background:#CDF56B">Todo asignado</span>`);
+      const p = html(`<span class="papel pill" style="align-self:center;font-size:15px;font-weight:800;background:#CDF56B">Todo repartido</span>`);
       return el.replaceChildren(p);
     }
     const b = html(`<button type="button" data-press class="chip" style="height:44px;display:flex;align-items:center;gap:6px;font-size:15px;font-weight:800"><span data-t></span><span style="text-decoration:underline"></span></button>`);
     b.classList.toggle("papel", free < 0);
     if (free < 0) b.style.background = "#FFC2A1";
-    b.firstElementChild.textContent = free < 0 ? `Te pasas ${eurosInt(-free)} € ·` : `${eurosInt(free)} € sin asignar ·`;
+    b.firstElementChild.textContent = free < 0 ? `Te pasas ${eurosInt(-free)} € ·` : `${eurosInt(free)} € sin repartir ·`;
     b.lastElementChild.textContent = free < 0 ? "Ajustar" : "Repartir";
     b.addEventListener("click", () => fit(b));
     el.replaceChildren(b);

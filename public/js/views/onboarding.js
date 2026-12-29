@@ -137,7 +137,7 @@ export function renderOnboarding() {
   // ── Pasos ──────────────────────────────────────────────────────────────────
 
   function bienvenida() {
-    frame(first ? `Hola, ${first}` : "Hola", "Dipper te dice cuánto aire te queda este mes. Así funciona:", {
+    frame(first ? `Hola, ${first}` : "Hola", "Dipper te dice cuánto dinero te queda este mes. Así funciona:", {
       mainLabel: "Empezar",
       onMain: next,
       skip: false,
@@ -145,8 +145,8 @@ export function renderOnboarding() {
     const list = html(`<div style="display:flex;flex-direction:column;gap:8px"></div>`);
     list.append(
       numbered(1, "#FFC93C", "Tus pagos llegan solos", "Cada pago con Apple Pay aparece en Dipper al momento."),
-      numbered(2, "#FFA8D2", "Tú los colocas", "Eliges la categoría una vez y Dipper la recuerda para ese comercio."),
-      numbered(3, "#98EBC6", "Ves cuánto te queda", "Por categoría y en el mes entero, con lo que te queda de aire.")
+      numbered(2, "#FFA8D2", "Tú eliges la categoría", "Solo la primera vez: Dipper la recuerda para ese comercio."),
+      numbered(3, "#98EBC6", "Ves cuánto te queda", "En cada categoría y en todo el mes.")
     );
     body.replaceChildren(list, note("Son unos 2 minutos. Puedes saltar lo que quieras y hacerlo luego desde Ajustes."));
     loadBudget().catch(() => {});
@@ -155,7 +155,7 @@ export function renderOnboarding() {
   function presupuesto() {
     const pay = data.salary;
     const key = pay ? "income" : "monthly";
-    frame(pay ? "¿Cuánto cobras?" : "¿Cuánto quieres gastar al mes?", pay ? "Tu nómina de cada mes. Ahora la repartes por categorías." : "Es el techo de tu mes. Lo puedes cambiar cuando quieras.", {
+    frame(pay ? "¿Cuánto cobras?" : "¿Cuánto quieres gastar al mes?", pay ? "Tu nómina de cada mes. Ahora la repartes por categorías." : "Es lo máximo que quieres gastar. Lo puedes cambiar cuando quieras.", {
       altLabel: pay ? "No tengo nómina fija" : "Tengo nómina",
       onAlt: () => {
         data.salary = !pay;
@@ -206,7 +206,7 @@ export function renderOnboarding() {
     const day = html(`<div style="display:flex;justify-content:center;margin-top:12px"></div>`);
     const putDay = () => pay && day.replaceChildren(paydayChip(data.payday, (d) => (data.payday = d)));
     putDay();
-    body.replaceChildren(card, day, note(pay ? "Ahora eliges cuánto apartas para ahorro y repartes el resto. Lo que cobras a final de mes es para vivir el siguiente." : "Piensa en lo que gastas en un mes normal, sin el alquiler ni los recibos fijos si no los vas a apuntar."));
+    body.replaceChildren(card, day, note(pay ? "Ahora eliges cuánto apartas para ahorro y repartes el resto. Lo que cobras a final de mes es para vivir el siguiente." : "Piensa en lo que gastas en un mes normal. No cuentes el alquiler ni los recibos si no los vas a apuntar."));
     const my = ++token;
     main.disabled = true;
     loadBudget()

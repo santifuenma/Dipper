@@ -52,7 +52,7 @@ export function renderTarjetaForm(params) {
             <span style="display:block;margin-top:6px;font-size:13px;font-weight:500;color:var(--muted)">Así reconocemos la tarjeta cuando llega un pago de Apple Pay.</span>
           </label>
           <div data-seen hidden>
-            <div class="label" style="margin-bottom:8px">Llegaron en tus pagos</div>
+            <div class="label" style="margin-bottom:8px">Nombres que aparecen en tus pagos</div>
             <div data-seen-chips style="display:flex;flex-wrap:wrap;gap:8px"></div>
           </div>
 

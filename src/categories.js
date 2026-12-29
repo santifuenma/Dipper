@@ -149,7 +149,7 @@ async function reorder(request, env, user) {
   const list = Array.isArray(ids) ? ids : [];
   const missing = results.filter((c) => !list.includes(c.id));
   const valid = list.length && new Set(list).size === list.length && list.every((id) => mine.has(id)) && missing.every((c) => breaksOf(c).length);
-  if (!valid) return json({ error: "Ese orden no encaja con tus categorías." }, 400);
+  if (!valid) return json({ error: "No se ha podido guardar el orden. Inténtalo de nuevo." }, 400);
   await env.DB.batch([...list, ...missing.map((c) => c.id)].map((id, i) => env.DB.prepare("UPDATE categories SET position = ? WHERE id = ? AND user_id = ?").bind(i, id, user.id)));
   return json({ ok: true });
 }

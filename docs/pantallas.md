@@ -110,7 +110,7 @@ Historial y Presupuesto.
      ("306 € más que en nov ›"; si no cabe, "comparar ›"), que abre Comparar. Si hay ahorro, en su sitio va "300 € apartados ›"
      (abre Presupuesto) o, sin confirmar, "ahorro 300 € ›" (abre la *Hoja del ahorro*).
   2. Barra de 20 segmentos (gastado ÷ presupuesto del mes). Si hay que recortar, justo encima del ahorro (o la comparación) y con su mismo largo, etiqueta
-     melocotón "recorta 70 €" (o "sin margen"): abre la hoja **Toca recortar** (`planSheet`), que además sale sola la
+     melocotón "recorta 70 €" (o "mes agotado"): abre la hoja **Gasta menos este mes** (`planSheet`), que además sale sola la
      primera vez que una categoría se pasa en el mes, y lleva a Presupuesto. El recorte solo se cuenta ahí:
      las demás categorías conservan su presupuesto y su nivel.
   3. Abanico de tarjetas (ver *Tarjeta de pago*); si hay pagos sin tarjeta, una última blanca "Sin tarjeta".
@@ -141,7 +141,7 @@ Historial y Presupuesto.
 - **Barra**: volver, nombre de la categoría, lápiz → Editar categoría.
 - **Muestra**: cabecera con líquido (icono, lo que queda en grande, con "restantes" en texto o la pastilla "de más", como en los
   recuadros de Inicio; "de 380 €" arriba y "gastado 210 € este mes" debajo); en el mes actual, solo si otras se han pasado, aviso melocotón
-  (`.tope`): "Otras se han pasado: aquí, hasta 58 €" (sin margen, "mejor no gastes más aquí"); "Por tarjeta" (pastillas con punto de color y
+  (`.tope`): "Te has pasado en otras categorías. Aquí puedes gastar 58 € como mucho." (o "Mejor no gastes más aquí."); "Por tarjeta" (pastillas con punto de color y
   "Visa · 64 €", que abren esa tarjeta); "Movimientos" en modo tarjeta, recortados, y "Ver todos" junto al título si no caben.
 - **Vacía**: "Todavía no hay pagos en esta categoría este mes."
 - **API**: `GET /api/month`.
@@ -151,7 +151,7 @@ Historial y Presupuesto.
 - **Barra**: volver, "Pago", papelera con confirmación (aviso "Toca otra vez la papelera para borrar
   este pago."). Al borrar vuelve atrás y queda 6 s la franja **"Pago borrado · Deshacer"**.
 - **Repetido**: si hay otro igual (mismo comercio, importe y tarjeta en 10 minutos), recuadro punteado "Hay otro igual a las
-  21:01. ¿Está repetido?" con **Borrar uno** y **Son dos** (no se vuelve a preguntar).
+  21:01. ¿Está repetido?" con **Borrar uno** y **No, son distintos** (no se vuelve a preguntar).
 - **Muestra**: caja con importe 52/800 con su lápiz (al tocarlo, campo numérico con "Listo"), nombre del comercio 22/800 con el lápiz, línea de Apple Pay
   y "hoy · 18:42 · Visa ···· 1234"; "Concepto" (nota propia, opcional, hasta 80 caracteres; distinta del comercio); "Fecha" (pastilla con calendario nativo, vale cualquier día, también de meses futuros; se conserva la hora); "Categoría" en rejilla de fichas; "Tarjeta" en fichas de
   tarjeta (la usada primero, más Efectivo); botón **Guardar** (activo solo si algo cambió).
@@ -170,9 +170,9 @@ Historial y Presupuesto.
   **Saltar** (no en el primero ni en el último).
 - **Pasos** (título 32/800, subtítulo 15/500 `--muted`, botón lima abajo; ninguno hace scroll a 402×778 ni
   a 375×667):
-  1. **Bienvenida** — "Hola, Nombre" y 3 *pasos numerados*: tus pagos llegan solos, tú los colocas, ves cuánto te queda. Nota punteada "Son unos 2 minutos…". **Empezar**.
+  1. **Bienvenida** — "Hola, Nombre" y 3 *pasos numerados*: tus pagos llegan solos, tú eliges la categoría, ves cuánto te queda. Nota punteada "Son unos 2 minutos…". **Empezar**.
   2. **Nómina** — "¿Cuánto cobras?" y la ficha "¿Qué día cobras?"; "No tengo nómina fija" la cambia por "¿Cuánto quieres gastar al mes?". Importe 64/800 con − y + (de 50 en 50 €) y hoja de teclado al tocarlo (`askAmount`). **Continuar** guarda.
-  3. **Categorías** — "Reparte tu nómina" (o "tu presupuesto"): arriba, cómo cuadra (*Cuadre del reparto*: Ahorro, "sin asignar · Repartir" o "Te pasas · Ajustar"), y una fila por categoría (`budgetRow`, sin "gastado"). **Continuar** guarda total y categorías.
+  3. **Categorías** — "Reparte tu nómina" (o "tu presupuesto"): arriba, cómo cuadra (*Cuadre del reparto*: Ahorro, "sin repartir · Repartir" o "Te pasas · Ajustar"), y una fila por categoría (`budgetRow`, sin "gastado"). **Continuar** guarda total y categorías.
   4. **Tarjetas** — lista de las que ya hay (mini tarjeta de color, nombre, ···· 1234) y recuadro punteado **Añadir tarjeta** → Nueva tarjeta (al guardar vuelve aquí).
   5. **Apple Pay** — la *guía del atajo* de 8 pasos ahí mismo (la misma de Conectar Apple Pay), un paso por pantalla: **Siguiente** avanza, ‹ retrocede dentro de la guía y, en el último, el botón pasa a **Continuar**. **Lo haré luego** salta el paso.
   6. **Avisos** — si el servidor no tiene claves VAPID, se salta. Sin la app instalada en la pantalla de inicio: 3 pasos para instalarla. Con ella: **Activar avisos** (pide el permiso) o **Ahora no**.
@@ -241,7 +241,7 @@ Historial y Presupuesto.
 - **Sin conexión** (o sin respuesta en 10 s): el gasto se guarda en el móvil y la pantalla de éxito dice "Pendiente de enviar". Sale
   solo al volver la red. Mientras, está arriba en Historial; al tocarlo (`?cola=CLAVE`) se corrige o se borra.
 - **Tras guardar**: pantalla de éxito sobre el fondo con un recuadro que se llena del color de la
-  categoría y un check, "Pegado en Súper", "12,50 € · Visa · hoy" (o "cada mes"), pastilla "quedan 20 €" / "te pasas
+  categoría y un check, "Guardado en Súper", "12,50 € · Visa · hoy" (o "cada mes"), pastilla "quedan 20 €" / "te has pasado
   20 €" si la categoría tiene presupuesto, **Añadir otro** y **Volver al inicio**.
 - **Editar un gasto fijo** (`?fijo=ID`): título "Gasto fijo", papelera con confirmación, todo relleno, "Día del mes" en
   lugar de la fecha y **Guardar cambios**. Con `?repetir=1` se abre con "Cada mes" puesto.
@@ -254,7 +254,7 @@ Historial y Presupuesto.
 - **Mes**: cada mes tiene su presupuesto; uno sin tocar parte del último anterior. Lo tocado en varios meses se guarda
   todo junto. Un mes futuro solo se ve aquí; los demás cambian también en Inicio e Historial.
 - **Muestra**: caja "para gastar en el mes" con contador de 50 en 50 €, barra de 20 segmentos (asignado ÷ total; en melocotón
-  si se pasa) y el *Cuadre del reparto*: "350 € sin asignar · **Repartir**", "Todo asignado" o "Te pasas 40 € · **Ajustar**"; "Por categoría" con una fila por
+  si se pasa) y el *Cuadre del reparto*: "350 € sin repartir · **Repartir**", "Todo repartido" o "Te pasas 40 € · **Ajustar**"; "Por categoría" con una fila por
   categoría (con scroll propio) y, al final, **Añadir categoría** y **Gastos fijos**.
 - **Nómina**: "Poner mi nómina" (primera de la lista) abre la hoja de importe con el día de cobro. Con ella la caja dice "tu nómina ·
   cobras el día 28" y debajo van **Ahorro** (tocarlo lo cambia) y lo que queda sin repartir. Escribir 0 en la nómina la quita.
@@ -277,7 +277,7 @@ Historial y Presupuesto.
 - **Gráfica**: una barra redonda por mes (6 a la vista, hasta 12 deslizando), con su cifra encima; más alta, más gasto.
   Lila; melocotón si ese mes se pasó del presupuesto. La elegida se abre en los colores de sus categorías. La raya
   discontinua es la media de los meses cerrados. Un mes sin pagos es un hueco punteado.
-- **En qué se fue**: por categoría, dos barras con su mes escrito al lado: arriba el elegido, en su color, y debajo el
+- **En qué has gastado**: por categoría, dos barras con su mes escrito al lado: arriba el elegido, en su color, y debajo el
   anterior, en gris ("nada" si no hubo gasto). A la derecha, lo gastado y la diferencia con palabras: "↑ 95 € más" o
   "↓ 36 € menos". Todas las barras comparten escala. Tocarla abre sus movimientos de ese mes.
 - **Datos**: `GET /api/compare`.

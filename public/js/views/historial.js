@@ -142,7 +142,7 @@ export function renderHistorial(params) {
     list(shown, data, "history", "Aún no hay pagos registrados.");
   }
   function loadAll(id) {
-    note("Según fueron llegando, el último primero");
+    note("Primero los últimos que llegaron");
     const pages = kept.all && kept.all.shown.length > 100 ? kept.all : null;
     if (pages) drawAll(id);
     return swr("/history", (data) => {
@@ -177,7 +177,7 @@ export function renderHistorial(params) {
     q("[data-total]").textContent = euros(data.totalCents);
     q("[data-sum]").hidden = false;
     note("En todos los meses");
-    list(data.charges, data, "category", `Nada con «${text}».`);
+    list(data.charges, data, "category", `No hay pagos con «${text}».`);
   }
 
   // Pinta lo que toque: lo buscado, el mes o todos.

@@ -324,7 +324,7 @@ export function renderInicio() {
         a.querySelector("[data-before]").textContent = "gastado";
         a.querySelector("[data-before]").hidden = t.budgetCents > 0;
         a.querySelector("[data-amount]").textContent = eurosInt(t.budgetCents > 0 ? Math.abs(left) : spent) + " €";
-        a.querySelector("[data-of]").textContent = t.budgetCents > 0 ? `de ${eurosInt(t.budgetCents)} €` : "sin tope";
+        a.querySelector("[data-of]").textContent = t.budgetCents > 0 ? `de ${eurosInt(t.budgetCents)} €` : "sin presupuesto";
         const more = a.querySelector("[data-more]");
         more.hidden = !(t.budgetCents > 0);
         more.textContent = over ? "de más" : left === 100 ? "restante" : "restantes";
@@ -414,7 +414,7 @@ export function renderInicio() {
     const plan = data.plan && (data.plan.cutCents || data.plan.uncoveredCents) ? data.plan : null;
     q("[data-plan]").hidden = !plan;
     if (plan) {
-      q("[data-plan-text]").textContent = plan.uncoveredCents ? "sin margen" : `recorta ${eurosInt(plan.cutCents)} €`;
+      q("[data-plan-text]").textContent = plan.uncoveredCents ? "mes agotado" : `recorta ${eurosInt(plan.cutCents)} €`;
       announcePlan(plan);
     }
     fit();
@@ -558,7 +558,7 @@ export function renderInicio() {
   const payday = () => !!data && !!(data.savingsTurn || data.paydayToday) && localStorage.dipper_cobro !== paydayKey();
   function payStrip() {
     const t = data.savingsTurn;
-    if (!t) return { text: "¡Hoy cobras! Repasa tu reparto", href: "#/presupuesto" };
+    if (!t) return { text: "¡Hoy cobras! Revisa tu presupuesto", href: "#/presupuesto" };
     return { text: t.today ? `¡Hoy cobras! Aparta ${eurosInt(t.cents)} €` : `¿Has apartado ${eurosInt(t.cents)} € para ahorro?`, href: "#/presupuesto", turn: t };
   }
   q("[data-reminder-link]").addEventListener("click", (e) => {

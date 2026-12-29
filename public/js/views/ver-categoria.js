@@ -71,7 +71,7 @@ export function renderVerCategoria(params) {
       big.textContent = eurosInt(budget > 0 ? Math.abs(left) : spent);
       if (big.textContent.length > 5) big.style.fontSize = "54px"; // 12.222: que quepa con su pastilla
       top.querySelector("[data-of]").textContent = `gastado ${budget > 0 ? eurosInt(spent) + " € " : ""}${isCurrent ? "este mes" : "en " + monthLabel(data.month)}`;
-      top.querySelector("[data-budget]").textContent = budget > 0 ? `de ${eurosInt(budget)} €` : "sin tope";
+      top.querySelector("[data-budget]").textContent = budget > 0 ? `de ${eurosInt(budget)} €` : "sin presupuesto";
       if (budget > 0) {
         const pill = top.querySelector("[data-pill]");
         pill.hidden = false;
@@ -82,7 +82,7 @@ export function renderVerCategoria(params) {
       // Solo si otras categorías se han pasado: entonces aquí se puede gastar menos de lo que queda.
       if (isCurrent && budget > 0 && left > 0 && cat.cutCents) {
         top.querySelector("[data-warn]").hidden = false;
-        top.querySelector("[data-warn-txt]").textContent = room > 0 ? `Otras se han pasado: aquí, hasta ${eurosInt(room)} €` : "Otras se han pasado: mejor no gastes más aquí";
+        top.querySelector("[data-warn-txt]").textContent = room > 0 ? `Te has pasado en otras categorías. Aquí puedes gastar ${eurosInt(room)}\u00a0€ como mucho.` : "Te has pasado en otras categorías. Mejor no gastes más aquí.";
       }
 
       const byCard = new Map(cat.byCard.map((x) => [x.cardId, x.spentCents]));

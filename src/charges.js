@@ -449,7 +449,7 @@ export async function budgetNote(env, userId, categoryId, at) {
   if (!cat) return null;
   const { state } = cat;
   const left = eurosInt(Math.abs(leftShown(cat.budgetCents, cat.spentCents))); // la misma cifra que Inicio
-  if (state === "over") return `Te has pasado ${left} € en ${cat.name}.` + (plan && plan.uncoveredCents ? " Ya no queda margen este mes." : plan && plan.cutCents ? ` Toca recortar ${eurosInt(plan.cutCents)} € del resto.` : "");
+  if (state === "over") return `Te has pasado ${left} € en ${cat.name}.` + (plan && plan.uncoveredCents ? " Ya has gastado todo el dinero de este mes." : plan && plan.cutCents ? ` Gasta ${eurosInt(plan.cutCents)} € menos en lo demás.` : "");
   return state === "near" ? `Quedan ${left} € en ${cat.name}.` : null;
 }
 

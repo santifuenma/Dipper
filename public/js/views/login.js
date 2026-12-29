@@ -94,7 +94,7 @@ export function renderLogin() {
           </label>
           <label class="field has-btn">
             ${ICON.lock}
-            <input name="next" data-pw type="password" autocomplete="new-password" aria-label="Contraseña nueva" placeholder="Nueva, mínimo 8 letras">
+            <input name="next" data-pw type="password" autocomplete="new-password" aria-label="Contraseña nueva" placeholder="Mínimo 8 caracteres">
             <button type="button" class="toggle" aria-label="Mostrar contraseña">Mostrar</button>
           </label>
           <div class="error" role="alert"></div>

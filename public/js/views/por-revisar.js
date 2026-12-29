@@ -144,7 +144,7 @@ export function renderPorRevisar() {
         const fix = card.querySelector("[data-fixamount]");
         fix.hidden = false;
         fix.href = "#/pago?id=" + it.id;
-        fix.querySelector("[data-fixtxt]").textContent = it.amountCents ? `Llegó como ${it.amountRaw} · Poner euros` : "Importe sin leer · Escribirlo";
+        fix.querySelector("[data-fixtxt]").textContent = it.amountCents ? `Llegó como ${it.amountRaw} · Escribir en euros` : "Falta el importe · Escribirlo";
       }
       // Pago de una tarjeta de Wallet que aún no está en Dipper: ofrecer guardarla ya rellenada.
       if (!it.card && it.walletCard && !it.cardCheck) {

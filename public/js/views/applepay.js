@@ -17,12 +17,12 @@ const PART_B = { n: "2", name: "Automatización", color: "#98EBC6" };
 const STEPS = [
   { part: PART_A, title: "Copia tu enlace personal", body: "Une tus pagos con tu cuenta. No lo compartas con nadie.", kind: "link" },
   { part: PART_A, title: "Crea el atajo DIPPER SEND", body: "En Atajos toca + (arriba a la derecha) y ponle de nombre DIPPER SEND.", kind: "open" },
-  { part: PART_A, title: "Lee la cola de pagos", body: "Añade la acción Obtener archivo y elige dipper-cola.txt, en iCloud Drive › Atajos." },
-  { part: PART_A, title: "Envíala a Dipper", body: "Añade la acción Obtener contenido de URL: pega tu enlace, método POST y cuerpo JSON con un campo cola cuyo valor sea el texto del archivo.", kind: "link" },
-  { part: PART_A, title: "Vacía la cola", body: "Añade la acción Guardar archivo: el mismo dipper-cola.txt, vacío y sobrescribiendo. Así ningún pago se envía dos veces." },
+  { part: PART_A, title: "Lee los pagos guardados", body: "Añade la acción Obtener archivo y elige dipper-cola.txt, en iCloud Drive › Atajos." },
+  { part: PART_A, title: "Envíalos a Dipper", body: "Añade la acción Obtener contenido de URL: pega tu enlace, método POST y cuerpo JSON con un campo cola cuyo valor sea el texto del archivo.", kind: "link" },
+  { part: PART_A, title: "Vacía el archivo", body: "Añade la acción Guardar archivo: el mismo dipper-cola.txt, vacío y sobrescribiendo. Así ningún pago se envía dos veces." },
   { part: PART_B, title: "Crea la automatización", body: "En Atajos ve a Automatización, toca +, elige Transacción, marca tus tarjetas y pon Ejecutar inmediatamente." },
   { part: PART_B, title: "Guarda cada pago", body: "Añade la acción Añadir al archivo en dipper-cola.txt con este texto y un salto de línea. En cada [corchete], toca y elige la variable del pago.", kind: "json" },
-  { part: PART_B, title: "Lanza el envío", body: "Añade la acción Ejecutar atajo y elige DIPPER SEND. Listo: haz un pago con Apple Pay y aparecerá en Dipper." },
+  { part: PART_B, title: "Envía el pago", body: "Añade la acción Ejecutar atajo y elige DIPPER SEND. Listo: haz un pago con Apple Pay y aparecerá en Dipper." },
 ];
 
 const loadIndex = () => {
@@ -187,10 +187,10 @@ export function connectionBox({ onState = () => {} } = {}) {
   };
   const paint = (c) => {
     if (c.state === "ok") show(ICON.check, "#CDF56B", "Conectado", `Último pago recibido: ${when(c.lastPaymentAt)}`);
-    else if (c.state === "quiet") show(ICON.alert, "#FFC93C", `Hace ${c.quietDays} días que no llega nada`, "¿Has pagado con Apple Pay? Abre Atajos y lanza DIPPER SEND: si falla, te dirá por qué.");
+    else if (c.state === "quiet") show(ICON.alert, "#FFC93C", `Hace ${c.quietDays} días que no llega nada`, "¿Has pagado con Apple Pay? Abre Atajos y ejecuta DIPPER SEND: si falla, te dirá por qué.");
     else if (c.state === "error") show(ICON.alert, "#FFC2A1", `Fallo del atajo · ${when(c.lastAttemptAt)}`, c.problem);
-    else if (c.state === "empty") show(ICON.clock, "#FFC93C", "El atajo llega, falta un pago", "Paga algo con Apple Pay y aparecerá aquí.");
-    else show(ICON.clock, "#A9D8FF", "Esperando tu primer pago", "Solo llegan los pagos con Apple Pay. El resto, a mano.");
+    else if (c.state === "empty") show(ICON.clock, "#FFC93C", "El atajo funciona. Falta el primer pago", "Paga algo con Apple Pay y aparecerá aquí.");
+    else show(ICON.clock, "#A9D8FF", "Esperando tu primer pago", "Solo llegan los pagos con Apple Pay. Los demás los añades tú.");
     onState(c);
   };
   show(ICON.clock, "#A9D8FF", "Comprobando la conexión…", "");
@@ -274,7 +274,7 @@ export function renderApplePay() {
   // Enlace nuevo: dos toques, porque hay que volver a pegarlo en el atajo.
   let sure = false;
   const drawRenew = () => {
-    renew.textContent = sure ? "Toca otra vez: el atajo dejará de valer" : "Cambiar mi enlace";
+    renew.textContent = sure ? "Toca otra vez: el atajo dejará de funcionar" : "Cambiar mi enlace";
     renew.style.color = sure ? "var(--danger)" : "";
   };
   drawRenew();
