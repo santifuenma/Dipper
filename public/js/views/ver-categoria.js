@@ -1,7 +1,7 @@
 // Pantalla "Tap en categoría" (Categoria.dc.html). El botón de arriba abre "Editar categoría".
 import { onReturn, swr } from "../api.js";
 import { emptyNote, fitMovements, movementGroups, movementsHead } from "../components.js";
-import { html, ICON } from "../dom.js";
+import { html, ICON, iconSize } from "../dom.js";
 import { euros, eurosInt, leftShown, monthLabel } from "../format.js";
 import { categoryIcon } from "../icons.js";
 import { view } from "./inicio.js";
@@ -43,20 +43,21 @@ export function renderVerCategoria(params) {
             <div style="position:relative;z-index:2;height:100%;box-sizing:border-box;padding:14px 18px;display:flex;flex-direction:column;justify-content:space-between">
               <div style="display:flex;justify-content:space-between;align-items:flex-start">
                 <span data-ic></span>
-                <span data-pill hidden style="font-size:14px;font-weight:700;padding:5px 12px;border-radius:99px;background:var(--ink);color:var(--on-ink)"></span>
+                <span data-budget style="font-size:16px;font-weight:700"></span>
               </div>
               <div>
                 <div style="display:flex;align-items:baseline;gap:8px">
                   <span data-spent style="font-size:64px;font-weight:800;line-height:1;letter-spacing:-2.5px"></span>
                   <span style="font-size:30px;font-weight:700">€</span>
+                  <span data-pill hidden class="de-mas" style="font-size:15px;padding:5px 12px"></span>
                 </div>
                 <div data-of style="font-size:16px;font-weight:700"></div>
               </div>
             </div>
           </div>
-          <div data-hint hidden style="margin-top:12px;display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border:1.5px dashed var(--line-dash);border-radius:20px">
-            <span style="flex:none;display:flex;margin-top:1px">${ICON.clock}</span>
-            <span data-hint-txt style="font-size:16px;font-weight:600;line-height:1.35"></span>
+          <div data-pace hidden class="ritmo">
+            <div data-pace-nums><div><b data-day></b><span data-day-txt></span></div><div><b data-days></b><span data-days-txt></span></div></div>
+            <div data-warn hidden><span style="flex:none;display:flex">${iconSize(ICON.alert, 18)}</span><span data-warn-txt></span></div>
           </div>
           <div data-bycard-wrap>
             <div style="margin-top:24px;font-size:17px;font-weight:800">Por tarjeta</div>
@@ -69,38 +70,32 @@ export function renderVerCategoria(params) {
       fill.style.height = (budget > 0 ? Math.min(100, (spent / budget) * 100) : 0) + "%";
       top.querySelector("[data-ic]").innerHTML = categoryIcon(cat.icon, 34, 2);
       // Igual que en Inicio: en grande lo que queda; sin presupuesto, lo gastado.
-      top.querySelector("[data-spent]").textContent = eurosInt(budget > 0 ? Math.abs(left) : spent);
-      const monthTxt = isCurrent ? "este mes" : "en " + monthLabel(data.month);
-      top.querySelector("[data-of]").textContent = budget > 0 ? `gastado ${eurosInt(spent)} de ${eurosInt(budget)} € ${monthTxt}` : `gastado ${monthTxt}`;
-
+      const big = top.querySelector("[data-spent]");
+      big.textContent = eurosInt(budget > 0 ? Math.abs(left) : spent);
+      if (big.textContent.length > 5) big.style.fontSize = "54px"; // 12.222: que quepa con su pastilla
+      top.querySelector("[data-of]").textContent = `gastado ${budget > 0 ? eurosInt(spent) + " € " : ""}${isCurrent ? "este mes" : "en " + monthLabel(data.month)}`;
+      top.querySelector("[data-budget]").textContent = budget > 0 ? `de ${eurosInt(budget)} €` : "sin tope";
       if (budget > 0) {
         const pill = top.querySelector("[data-pill]");
         pill.hidden = false;
-        pill.textContent = left >= 0 ? (isCurrent ? "te quedan" : "te quedaron") : isCurrent ? "te has pasado" : "te pasaste";
+        pill.textContent = left < 0 ? "de más" : left === 100 ? "restante" : "restantes";
+        pill.classList.toggle("restan", left >= 0);
       }
 
-      // "Te quedan 18 días. Para llegar a fin de mes, tocan unos 3,80 € al día."
-      if (isCurrent && cat.budgetCents > 0) {
-        const hint = top.querySelector("[data-hint]");
-        const txt = top.querySelector("[data-hint-txt]");
+      // Cómo llegar a fin de mes, en dos cifras: "29 € al día · 2 días". El aviso, solo si otras categorías se han pasado.
+      if (isCurrent && budget > 0 && left > 0) {
+        const set = (k, v) => (top.querySelector(`[data-${k}]`).textContent = v);
         const days = data.daysLeft;
-        hint.hidden = false;
-        if (left < 0) {
-          txt.textContent = `Te has pasado ${eurosInt(-left)} € este mes.`;
-        } else if (!left) {
-          txt.textContent = "Ya no te queda nada en esta categoría.";
-        } else if (cat.cutCents && room <= 0) {
-          txt.textContent = "Aún te queda aquí, pero otras categorías se han pasado y el mes ya no tiene margen.";
-        } else if (cat.perDayCents === null) {
-          txt.textContent = `Último día del mes. Puedes gastar ${eurosInt(room)} €.`;
-        } else {
-          txt.append(`Te quedan ${days} ${days === 1 ? "día" : "días"}. Para llegar a fin de mes, puedes gastar `);
-          const b = document.createElement("b");
-          b.style.fontWeight = "800";
-          b.textContent = cat.perDayCents >= 100 ? `${eurosInt(Math.floor(cat.perDayCents / 100) * 100)}\u00a0€ al día` : "menos de 1\u00a0€ al día";
-          txt.append(b, ".");
-        }
-        if (cat.cutCents && room > 0) txt.append(` Otras categorías se han pasado: mejor no gastes más de ${eurosInt(room)}\u00a0€.`);
+        const none = !!cat.cutCents && room <= 0;
+        top.querySelector("[data-pace]").hidden = false;
+        top.querySelector("[data-pace-nums]").hidden = none;
+        const perDay = cat.perDayCents;
+        set("day", perDay === null ? `${eurosInt(room)} €` : perDay >= 100 ? `${eurosInt(Math.floor(perDay / 100) * 100)} €` : "< 1 €");
+        set("day-txt", perDay === null ? "para hoy" : "al día");
+        set("days", perDay === null ? "Hoy" : `${days} ${days === 1 ? "día" : "días"}`);
+        set("days-txt", perDay === null ? "acaba el mes" : "hasta fin de mes");
+        top.querySelector("[data-warn]").hidden = !cat.cutCents;
+        set("warn-txt", none ? "Otras se han pasado: mejor no gastes más aquí" : `Otras se han pasado: aquí, hasta ${eurosInt(room)} €`);
       }
 
       const byCard = new Map(cat.byCard.map((x) => [x.cardId, x.spentCents]));

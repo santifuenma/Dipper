@@ -281,7 +281,7 @@ export function renderInicio() {
         const a = html(`
           <a data-press style="display:block;position:relative;overflow:hidden;min-height:0;box-sizing:border-box;border:1.5px solid var(--line-soft);border-radius:20px;background:var(--tile)">
             <div data-fill class="fill"></div>
-            <div style="position:relative;z-index:2;height:100%;box-sizing:border-box;padding:min(8px,.72dvh) 10px;display:flex;flex-direction:column;justify-content:space-between">
+            <div style="position:relative;z-index:2;height:100%;box-sizing:border-box;padding:min(13px,1.6dvh) 10px min(8px,.72dvh);display:flex;flex-direction:column;justify-content:space-between">
               <div data-top style="display:flex;justify-content:space-between;align-items:flex-start">
                 <span data-ic class="ic-circle tile-ic" style="width:min(32px,3.5dvh);height:min(32px,3.5dvh)"></span>
                 <span data-of style="padding:3px 2px 0 0;font-size:13px;font-weight:600"></span>
