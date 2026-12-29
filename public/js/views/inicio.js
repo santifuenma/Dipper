@@ -281,10 +281,10 @@ export function renderInicio() {
               </div>
               <div data-bottom>
                 <div data-name style="font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
-                <div style="display:flex;align-items:baseline;gap:5px;white-space:nowrap">
+                <div data-line style="display:flex;align-items:baseline;gap:5px;white-space:nowrap">
                   <span data-before style="font-size:13px;font-weight:600"></span>
                   <span data-amount style="font-size:24px;font-weight:800;letter-spacing:-.6px;line-height:1.1"></span>
-                  <span data-more hidden class="de-mas">de más</span>
+                  <span data-more hidden class="de-mas"></span>
                 </div>
               </div>
             </div>
@@ -312,16 +312,29 @@ export function renderInicio() {
         a.querySelector("[data-name]").textContent = t.name;
         // Lo que queda (o lo que sobra de gasto, dicho con palabras); sin presupuesto, lo gastado.
         const left = leftShown(t.budgetCents, spent);
-        a.querySelector("[data-before]").textContent = !(t.budgetCents > 0) ? "gastado" : over ? "" : "quedan";
-        a.querySelector("[data-before]").hidden = over;
+        a.querySelector("[data-before]").textContent = "gastado";
+        a.querySelector("[data-before]").hidden = t.budgetCents > 0;
         a.querySelector("[data-amount]").textContent = eurosInt(t.budgetCents > 0 ? Math.abs(left) : spent) + " €";
         a.querySelector("[data-of]").textContent = t.budgetCents > 0 ? `de ${eurosInt(t.budgetCents)} €` : "sin tope";
-        a.querySelector("[data-more]").hidden = !over;
+        const more = a.querySelector("[data-more]");
+        more.hidden = !(t.budgetCents > 0);
+        more.textContent = over ? "de más" : left === 100 ? "restante" : "restantes";
+        more.classList.toggle("restan", !over);
         return a;
       })
     );
     tiles.resetOrder();
     layoutTiles(false, () => placeEmptyWave(tiles));
+    fitPills(tiles);
+  }
+
+  // Con importes largos en pantallas estrechas la cifra y su pastilla se encogen un poco, para que nada salga cortado.
+  function fitPills(tiles, tries = 0) {
+    if (!tiles.clientWidth) return void (tries < 40 && setTimeout(() => fitPills(tiles, tries + 1), 25));
+    for (const l of tiles.querySelectorAll("[data-line]")) {
+      l.classList.remove("justo");
+      l.classList.toggle("justo", l.scrollWidth > l.clientWidth);
+    }
   }
 
   // El líquido marca exactamente lo gastado. Sin gasto, la ola queda en la franja de debajo del

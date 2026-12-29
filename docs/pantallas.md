@@ -113,7 +113,7 @@ Historial y Presupuesto.
      primera vez que una categoría se pasa en el mes, y lleva a Presupuesto. El recorte solo se cuenta ahí:
      las demás categorías conservan su presupuesto y su nivel.
   3. Abanico de tarjetas (ver *Tarjeta de pago*); si hay pagos sin tarjeta, una última blanca "Sin tarjeta".
-  4. Rejilla de categorías con líquido ("de 380 €" 13 arriba; abajo "quedan" 13 y "170 €" 24/800, o "551 € de más"), que ocupa el alto que queda (con más de 6 se apilan y se abren al tocar; ver *Categorías apiladas* en [`componentes.md`](componentes.md)).
+  4. Rejilla de categorías con líquido ("de 380 €" 13 arriba; abajo "170 €" 24/800 con la pastilla "restantes", o "551 €" con "de más"; sin presupuesto, "gastado 40 €"), que ocupa el alto que queda (con más de 6 se apilan y se abren al tocar; ver *Categorías apiladas* en [`componentes.md`](componentes.md)).
   5. Entre las tarjetas y las categorías, **una sola** franja punteada, por este orden: "1 gasto por enviar · 12,50 €" o "Sin
      conexión · datos de hoy · 21:02"; **"3 pagos por revisar · 72 € ›"**; el día de cobro, "¡Hoy cobras! Repasa tu reparto" (→
      Presupuesto; quitarla vale para ese mes); "Hace 6 días que no llega ningún pago" (→ Conectar Apple Pay; quitarlo vale para ese parón) o, si no, "Falta …".

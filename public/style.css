@@ -258,10 +258,14 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 .casilla { appearance: none; -webkit-appearance: none; flex: none; width: 24px; height: 24px; margin: 0; box-sizing: border-box; border: 1.5px solid var(--line-dash); border-radius: 8px; background: var(--surface) center/16px no-repeat; }
 .casilla:checked { border-color: #1B1B1F; background-color: #CDF56B; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231B1B1F' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
 input[type="search"]::-webkit-search-cancel-button { display: none; }
-/* "551 € de más": con palabras y en oscuro, para que se entienda sin depender del color */
+/* "551 € de más" y "170 € restantes": con palabras y en oscuro, para que se entienda sin depender del color */
 .de-mas { flex: none; align-self: center; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 99px; background: var(--ink); color: #FFC2A1; }
 /* Alto del Inicio: en móviles bajos el abanico cede sitio para que se vean todas las categorías */
 :root { --inicio-hueco: 8px; }
+.de-mas.restan { color: #F4F1FA; }
+.justo { gap: 3px !important; }
+.justo > [data-amount] { font-size: 19px !important; }
+.justo > .de-mas { font-size: 11px; padding: 3px 5px; letter-spacing: -.2px; }
 :root[data-oscuro] .de-mas { background: var(--bg); }
 .abanico { height: min(120px, 14dvh); --sombra: var(--track); }
 :root[data-oscuro] .abanico { --sombra: rgba(0, 0, 0, .4); }
