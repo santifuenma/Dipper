@@ -236,8 +236,8 @@ Historial y Presupuesto.
 ## Nuevo gasto
 
 - **Sube desde abajo**; se cierra con ✕. Va en **dos pasos**, y cada uno pregunta una sola cosa.
-- **1. El importe**: la cifra muy grande y centrada; debajo, dos filas de fichas: **fecha** (Hoy) y **con qué se paga** (la del último
-  gasto a mano), ya rellenas, y **Cada mes** y **Devolución**, siempre a la vista y que se encienden con un toque. La fecha abre la
+- **1. El importe**: la cifra muy grande y centrada; debajo, una línea con cuatro fichas (icono y nombre): **fecha** (Hoy) y **con qué se
+  paga** (la del último gasto a mano), ya rellenas; una raya muy suave; y **Cada mes** y **Devolución**, que se encienden con un toque. La fecha abre la
   hoja "¿Cuándo?" (Hoy, Ayer, Otra fecha) y la tarjeta, "¿Con qué has pagado?". Teclado redondo con **÷ × − +** a la derecha: el
   total sale en grande mientras se escribe y la cuenta, en pequeño encima ("27 × 25 ÷ 30" → 22,50). Se guarda solo el resultado.
   El botón dice lo que falta: "Escribe el importe" o **Elegir categoría**.

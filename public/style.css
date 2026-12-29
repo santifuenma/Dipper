@@ -309,10 +309,14 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .cifra [data-cuenta] { height: 24px; font-size: 18px; font-weight: 700; line-height: 24px; color: var(--muted); white-space: nowrap; }
 .cifra [data-valor] { display: flex; align-items: baseline; gap: 6px; font-size: calc(var(--k, 1) * min(108px, 13dvh, 26vw)); font-weight: 800; line-height: 1; letter-spacing: -.03em; white-space: nowrap; }
 .cifra .caret { height: .74em; margin-left: 0; }
-.datos { flex: none; display: flex; justify-content: center; gap: 8px; }
-.datos > * { position: relative; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; overflow: hidden; }
-.datos svg { flex: none; width: 18px; height: 18px; }
-.datos > * > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Fecha y tarjeta | Cada mes y Devolución: una línea, con el icono sobre el nombre para que quepan los cuatro */
+.datos { flex: none; display: flex; align-items: center; gap: 6px; }
+.datos > div { display: contents; }
+.datos > span { flex: none; width: 1.5px; height: 32px; margin: 0 3px; border-radius: 1px; background: var(--line-soft); }
+.datos .chip { position: relative; flex: 1 1 auto; min-width: 58px; height: 58px; padding: 0 5px; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; letter-spacing: -.1px; line-height: 16px; overflow: hidden; }
+.datos [data-tipo] .chip { flex-shrink: 0; }
+.datos svg { flex: none; width: 20px; height: 20px; }
+.datos .chip > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cuentas { --t: min(76px, 9.6dvh, 20vw); flex: none; display: grid; grid-template-columns: repeat(4, var(--t)); grid-auto-rows: var(--t); justify-content: space-between; row-gap: min(12px, 1.2dvh); padding: 4px 0; }
 .cuentas > button { padding: 0; border: 1.5px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .cuentas > button:active { background: var(--ink); color: var(--on-ink); }

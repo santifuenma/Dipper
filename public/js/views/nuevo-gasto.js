@@ -37,8 +37,7 @@ export function renderNuevoGasto(params) {
           <div data-cuenta></div>
           <div data-valor aria-live="polite"><span data-n></span><span class="caret" aria-hidden="true"></span><span style="font-size:.44em;letter-spacing:0;font-weight:700">€</span></div>
         </div>
-        <div data-datos class="datos"></div>
-        <div data-tipo class="datos"></div>
+        <div class="datos"><div data-datos></div><span aria-hidden="true"></span><div data-tipo></div></div>
         <div data-keys-box></div>
         <div class="error" role="alert"></div>
         <button type="button" data-next class="btn btn-lima" disabled></button>
@@ -102,7 +101,7 @@ export function renderNuevoGasto(params) {
     next.textContent = value > MAX ? "Es demasiado dinero" : valid() ? "Elegir categoría" : sum && !/[+−×÷]$/.test(st.amount) ? "La cuenta tiene que dar más de 0 €" : "Escribe el importe";
   }
 
-  // Fecha y con qué se paga: fichas ya rellenas que abren una hoja.
+  // En una sola línea: a la izquierda, fecha y con qué se paga (ya rellenas, abren una hoja); a la derecha, lo que se enciende.
   const pill = (icon, text, onClick) => {
     const b = html(`<button type="button" class="chip">${icon}<span></span></button>`);
     b.lastElementChild.textContent = text;
@@ -112,7 +111,7 @@ export function renderNuevoGasto(params) {
   function drawData() {
     const card = st.cards.find((k) => k.id === st.card);
     q("[data-datos]").replaceChildren(
-      fixedId ? dayPill : pill(ICON.calendar, dayTitle(when()), dateSheet),
+      fixedId ? dayPill : pill(ICON.calendar, dayTitle(when()).replace(/^\S+ (?=\d)/, ""), dateSheet),
       pill(card ? ICON.card : ICON.cash, card ? card.name : "Efectivo", cardSheet)
     );
     toggles.forEach((b) => b.paint());

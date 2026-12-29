@@ -78,7 +78,7 @@ Etiquetas redondeadas (radio 99) que informan o cambian de estado. No son fichas
 | Activar / Activado (Face ID en Ajustes) | 13/800, padding 5 11, borde `--line`; blanca o lima |
 | Sin repartir / Todo repartido / Te pasas (Presupuesto) | 15/800, padding 5 14; blanca, lima o `#FFC2A1` |
 | Apple Pay activo (detalle de tarjeta) | 13/700, blanca, con `ICON.check` 14 |
-| Fecha, tarjeta, Cada mes y Devolución (Nuevo gasto) | Ficha de 44 con icono de 18 y nombre 15/700, en dos filas centradas (`.datos`). Encendidas: Cada mes `#CDB6FF`, Devolución `#98EBC6` y borde `--ink` |
+| Fecha, tarjeta, Cada mes y Devolución (Nuevo gasto) | Ficha de 58 de alto y radio 20, con el icono de 20 sobre el nombre 13/700; las cuatro en una línea, con una raya `--line-soft` entre las dos primeras y las dos últimas (`.datos`). Encendidas: Cada mes `#CDB6FF`, Devolución `#98EBC6` y borde `--ink` |
 
 ## Tarjeta de pago
 
