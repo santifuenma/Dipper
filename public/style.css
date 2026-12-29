@@ -261,11 +261,12 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 .casilla { appearance: none; -webkit-appearance: none; flex: none; width: 24px; height: 24px; margin: 0; box-sizing: border-box; border: 1.5px solid var(--line-dash); border-radius: 8px; background: var(--surface) center/16px no-repeat; }
 .casilla:checked { border-color: #1B1B1F; background-color: #CDF56B; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231B1B1F' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
 input[type="search"]::-webkit-search-cancel-button { display: none; }
-/* "551 € de más" y "170 € restantes": con palabras y en oscuro, para que se entienda sin depender del color */
+/* "551 € de más": con palabras y en oscuro, para que se entienda sin depender del color */
 .de-mas { flex: none; align-self: center; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 99px; background: var(--ink); color: #FFC2A1; }
 /* Alto del Inicio: en móviles bajos el abanico cede sitio para que se vean todas las categorías */
 :root { --inicio-hueco: 8px; }
-.de-mas.restan { color: #F4F1FA; }
+/* "restantes": solo texto, sin pastilla */
+.de-mas.restan, :root[data-oscuro] .de-mas.restan { align-self: baseline; padding: 0 !important; background: none; color: inherit; font-weight: 700; }
 .justo { gap: 3px !important; }
 /* Categoría: aviso de que otras se han pasado y aquí hay menos margen */
 .tope { margin-top: 12px; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1.5px solid var(--line); border-radius: 20px; font-size: 14px; font-weight: 700; line-height: 1.25; background: #FFC2A1; color: #1B1B1F; }
@@ -328,7 +329,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 
 /* Olas a pantalla completa (olas.js): cada capa lleva el borde ondulado arriba y abajo. */
 .olas { position: absolute; inset: 0; z-index: 40; overflow: hidden; color: var(--ink); }
-.olas > div { --c: color-mix(in srgb, var(--tinte) 40%, var(--bg)); position: absolute; inset: 0; background: var(--c); transform: translateY(112%); will-change: transform; }
+.olas > div { --c: color-mix(in srgb, var(--tinte) 40%, var(--bg)); position: absolute; inset: 0; background: var(--c); will-change: transform; }
 .olas > div:nth-child(2) { --c: color-mix(in srgb, var(--tinte) 72%, var(--bg)); }
 .olas > div:nth-child(3) { --c: var(--tinte); }
 .olas > div::before, .olas > div::after { content: ""; position: absolute; left: -48px; right: -48px; height: 24px; background: radial-gradient(circle at 24px 24px, var(--c) 21px, transparent 21.5px) 0 0/48px 24px repeat-x; }
