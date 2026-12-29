@@ -1,9 +1,11 @@
 // Movimientos: datos de un mes (Inicio, tarjeta, categoría, lista) y cambiar o borrar un pago.
 import { eurosInt, leftShown } from "../public/js/format.js";
-import { applyBudgets, budgetsStmt, cutPlan, isPayday } from "./budget.js";
+import { applyBudgets, budgetsStmt, cutPlan } from "./budget.js";
 import { activeIn, categoriesStmt, choosable } from "./categories.js";
 import { applyFixed, createFixed, dueStmt } from "./fixed.js";
 import { merchantInfo, normalize } from "./merchants.js";
+import { isPayday } from "./payday.js";
+import { savedStmt, savingsTurn } from "./savings.js";
 import { cleanMerchantName, merchantsStmt, renameMerchantStmts, toMerchants } from "./payments.js";
 import { dateKey, json, monthKey, readJson, shiftMonth } from "./util.js";
 
@@ -129,7 +131,7 @@ async function month(env, url, user) {
   const from = Date.UTC(y, mo - 1, 1) - 86400000;
   const to = Date.UTC(y, mo, 1) + 86400000;
   // Todo lo que necesita la pantalla en un solo viaje a la base (cada consulta suelta cuesta una ida y vuelta).
-  const [monthRes, cardsRes, catsRes, userRes, pendingRes, lastRes, budgetsRes, prevRes, fixedRes] = await env.DB.batch([
+  const [monthRes, cardsRes, catsRes, userRes, pendingRes, lastRes, budgetsRes, prevRes, fixedRes, savedRes, allBudgetsRes] = await env.DB.batch([
     env.DB.prepare(
       `SELECT ${CHARGE_COLS} FROM charges ch WHERE ch.user_id = ? AND ch.occurred_at >= ? AND ch.occurred_at < ? ORDER BY ch.occurred_at DESC`
     ).bind(user.id, from, to),
@@ -146,16 +148,21 @@ async function month(env, url, user) {
       Date.UTC(y, mo - 1, 1) + 86400000
     ),
     dueStmt(env, user.id),
+    savedStmt(env, user.id),
+    // Con los de todos los meses, para el del último cobro, que puede ser el que viene.
+    env.DB.prepare("SELECT category_id AS id, cents, from_month AS month FROM budgets WHERE user_id = ? ORDER BY from_month").bind(user.id),
   ]);
   // Gastos fijos que ya tocaban: se apuntan y se vuelve a leer el mes (como mucho una vez al mes por cada uno).
   if (await applyFixed(env, user.id, fixedRes.results)) return month(env, url, user);
   const all = markRepeated(monthRes.results).filter((c) => monthKey(c.occurredAt) === m);
   const cards = cardsRes.results;
   // El presupuesto que valía en ese mes, no el de hoy.
-  const { categories: mine, monthly, incomeCents, savingsCents } = applyBudgets(budgetsRes.results, catsRes.results, userRes.results[0].b, m);
+  const { categories: mine, monthly, incomeCents, savingsCents, unassignedCents } = applyBudgets(budgetsRes.results, catsRes.results, userRes.results[0].b, m);
   // Las terminadas no salen, salvo que tengan pagos de ese mes: si no, los recuadros no sumarían el total.
   const categories = mine.filter((c) => activeIn(c, m) || all.some((x) => x.categoryId === c.id));
   const { payday } = userRes.results[0];
+  const saved = savedRes.results;
+  const budgetOf = (k) => applyBudgets(allBudgetsRes.results.filter((b) => b.month <= k), catsRes.results, userRes.results[0].b, k);
   const pendingCount = pendingRes.results[0].c;
   const last = lastRes.results[0];
 
@@ -176,9 +183,14 @@ async function month(env, url, user) {
     charges,
     chargesTotalCents: charges.reduce((a, c) => a + c.amountCents, 0),
     monthlyBudgetCents: monthly,
-    // Nómina del mes y lo que queda de ella sin repartir; null si no la ha puesto.
+    // Nómina con la que se vive este mes, lo que se aparta de ella y lo que queda sin repartir; null si no la ha puesto.
     incomeCents,
     savingsCents,
+    unassignedCents,
+    // ¿Ha dicho que lo ha apartado? Y todo lo apartado hasta ahora.
+    savingsDone: saved.some((s) => s.month === m),
+    savedTotalCents: saved.reduce((a, s) => a + s.cents, 0),
+    savingsTurn: savingsTurn(payday, saved, budgetOf),
     payday,
     paydayToday: !!incomeCents && isPayday(payday),
     pendingCount,

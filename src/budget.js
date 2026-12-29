@@ -1,12 +1,14 @@
 // Presupuesto: total del mes y reparto por categoría. Cada mes puede tener el suyo (only) o valer también para los
 // siguientes. Un mes sin tocar copia el último anterior; los pasados conservan el que tenían.
-// Con nómina, el total para gastar no se escribe: es lo repartido entre las categorías, y el resto va a ahorro.
-import { activeIn } from "./categories.js";
-import { dateKey, json, monthKey, readJson, shiftMonth } from "./util.js";
+// Con nómina, el total para gastar no se escribe: es la nómina menos el ahorro, y eso es lo que se reparte.
+import { activeIn, categoriesStmt } from "./categories.js";
+import { LAST_WORKDAY } from "./payday.js";
+import { json, monthKey, readJson, shiftMonth } from "./util.js";
 
 const MAX = 100000000; // 1.000.000 €
 const TOTAL = 0; // category_id del total del mes
 const INCOME = -1; // category_id de la nómina (0 = sin nómina)
+const SAVINGS = -2; // category_id del ahorro que se aparta al cobrar
 const BASE = "0000-00"; // lo que valía antes del primer cambio
 
 const sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
@@ -21,20 +23,17 @@ export function applyBudgets(rows, categories, monthly, month) {
   const mine = categories.map((c) => ({ ...c, budgetCents: month && !activeIn(c, month) ? 0 : saved.get(c.id) ?? c.budgetCents }));
   const income = saved.get(INCOME) || 0;
   const assigned = sum(mine, (c) => c.budgetCents);
+  // Quien no ha elegido cuánto ahorrar (antes era lo que no se repartía) sigue ahorrando ese resto.
+  const chosen = saved.has(SAVINGS);
+  const savings = chosen ? Math.min(saved.get(SAVINGS), income) : Math.max(0, income - assigned);
   return {
-    monthly: income ? assigned : (saved.get(TOTAL) ?? monthly),
+    monthly: income ? (chosen ? income - savings : assigned) : (saved.get(TOTAL) ?? monthly),
     incomeCents: income || null,
-    // Negativo: se ha repartido más de lo que se cobra.
-    savingsCents: income ? income - assigned : null,
+    savingsCents: income ? savings : null,
+    // Lo que queda sin repartir después del ahorro. Negativo: se ha repartido de más.
+    unassignedCents: income ? income - savings - assigned : null,
     categories: mine,
   };
-}
-
-// ¿Hoy se cobra? El 31 vale por el último día de los meses más cortos.
-export function isPayday(payday, now = Date.now()) {
-  if (!payday) return false;
-  const [y, m, d] = dateKey(now).split("-").map(Number);
-  return d === Math.min(payday, new Date(Date.UTC(y, m, 0)).getUTCDate());
 }
 
 // Lleva el reparto a un total, en proporción a lo que tiene cada categoría y en euros enteros que suman justo.
@@ -60,11 +59,14 @@ async function fit(request) {
 }
 
 async function save(request, env, user) {
-  const { monthlyBudgetCents, categories, month, only, incomeCents, payday } = await readJson(request);
+  const { monthlyBudgetCents, categories, month, only, incomeCents, savingsCents, payday } = await readJson(request);
   // incomeCents es opcional (la app nativa no lo manda): sin él, la nómina no se toca. 0 la quita.
   const income = incomeCents === undefined ? null : Math.round(Number(incomeCents));
   if (income !== null && (!Number.isFinite(income) || income < 0 || income > MAX)) return json({ error: "Esa nómina no es válida." }, 400);
-  if (payday !== undefined && payday !== null && !(Number.isInteger(payday) && payday >= 1 && payday <= 31)) return json({ error: "Elige el día en que cobras." }, 400);
+  if (payday !== undefined && payday !== null && !(Number.isInteger(payday) && payday >= 1 && payday <= LAST_WORKDAY)) return json({ error: "Elige el día en que cobras." }, 400);
+  // El ahorro solo cuenta con nómina; sin mandarlo, no se toca.
+  const savings = income && savingsCents !== undefined ? Math.round(Number(savingsCents)) : null;
+  if (savings !== null && !(savings >= 0 && savings <= income)) return json({ error: "El ahorro no puede ser más que la nómina." }, 400);
   // Con nómina el total sale del reparto; se guarda igual, por si se quita la nómina.
   const monthly = income ? sum(Array.isArray(categories) ? categories : [], (c) => Math.round(Number(c && c.budgetCents))) : Math.round(Number(monthlyBudgetCents));
   if (!Number.isFinite(monthly) || monthly < 0 || monthly > MAX) return json({ error: "Ese total no es válido." }, 400);
@@ -87,6 +89,13 @@ async function save(request, env, user) {
     stmts.push(
       env.DB.prepare("INSERT OR IGNORE INTO budgets (user_id, category_id, from_month, cents) VALUES (?, ?, ?, 0)").bind(user.id, INCOME, BASE),
       ...set(env, user.id, INCOME, from, income)
+    );
+  }
+  if (savings !== null) {
+    stmts.push(
+      ...(await savingsStmts(env, user.id, from, savings, only === true)),
+      // Si el de ese mes ya estaba apartado, el cambio es lo que de verdad se ha apartado.
+      env.DB.prepare(`UPDATE savings SET cents = ?, planned_cents = ? WHERE user_id = ? AND month ${only === true ? "=" : ">="} ?`).bind(savings, savings, user.id, from)
     );
   }
   if (payday !== undefined) stmts.push(env.DB.prepare("UPDATE users SET payday = ? WHERE id = ?").bind(payday, user.id));
@@ -133,6 +142,17 @@ function setOnly(env, userId, categoryId, month, cents) {
     ).bind(next, userId, categoryId, next),
     env.DB.prepare("INSERT OR REPLACE INTO budgets (user_id, category_id, from_month, cents) VALUES (?, ?, ?, ?)").bind(userId, categoryId, month, cents),
   ];
+}
+
+// El ahorro de un mes. Si es solo para ese y nunca se había elegido, el siguiente se queda con el resto que ahorraba.
+export async function savingsStmts(env, userId, month, cents, only) {
+  if (!only) return setFrom(env, userId, SAVINGS, month, cents);
+  const next = shiftMonth(month, 1);
+  const [rows, cats] = await env.DB.batch([budgetsStmt(env, userId, next), categoriesStmt(env, userId)]);
+  const keep = rows.results.some((r) => r.id === SAVINGS)
+    ? []
+    : [env.DB.prepare("INSERT INTO budgets (user_id, category_id, from_month, cents) VALUES (?, ?, ?, ?)").bind(userId, SAVINGS, next, applyBudgets(rows.results, cats.results, 0, next).savingsCents || 0)];
+  return [...keep, ...setOnly(env, userId, SAVINGS, month, cents)];
 }
 
 // Recorte del mes en marcha: lo que se pasa en unas categorías lo cubre primero lo que no estaba asignado y, después,

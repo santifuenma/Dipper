@@ -1,5 +1,5 @@
 // Pantalla "Inicio" (Inicio.dc.html).
-import { closeSheet, dots, guidedTour, makeReorderable, monthNav, planSheet, tabBar } from "../components.js";
+import { closeSheet, dots, guidedTour, makeReorderable, monthNav, planSheet, savingsSheet, tabBar } from "../components.js";
 import { api, keepWarm, net, onReturn, prefetch, swr } from "../api.js";
 import { queued } from "../cola.js";
 import { inOnboarding, session } from "../app.js";
@@ -23,9 +23,9 @@ export function renderInicio() {
       </div>
 
       <div style="flex:none">
-      <div style="margin-top:4px;display:flex;align-items:center;justify-content:space-between;gap:8px;height:32px;font-size:15px;font-weight:600;color:var(--muted)">
+      <div style="margin-top:-8px;display:flex;align-items:center;justify-content:space-between;gap:8px;height:32px;font-size:15px;font-weight:600;color:var(--muted)">
         <span data-label style="white-space:nowrap"></span>
-        <button type="button" data-plan data-press hidden class="papel hit" style="flex:none;border:0;padding:0;background:transparent;color:var(--ink);cursor:pointer">
+        <button type="button" data-plan data-press hidden class="papel hit" style="flex:none;margin-top:18px;border:0;padding:0;background:transparent;color:var(--ink);cursor:pointer">
           <span class="pill" style="display:flex;align-items:center;gap:6px;background:#FFC2A1;padding:5px 8px 5px 10px;white-space:nowrap">${iconSize(ICON.alert, 16)}<span data-plan-text></span>${iconSize(ICON.chevron, 14)}</span>
         </button>
       </div>
@@ -388,15 +388,18 @@ export function renderInicio() {
     q("[data-pending]").textContent = `${data.pendingCount} ${data.pendingCount === 1 ? "pago" : "pagos"} por revisar`;
     q("[data-pending-sub]").textContent = data.pendingCents ? `${eurosInt(data.pendingCents)} €` : "";
     showReminder();
-    // Va junto a lo gastado, que es lo que compara. Si con cifras largas no cabe, se queda en "comparar".
+    // Junto a lo gastado, en pequeño: el ahorro del mes o, si no hay, la comparación con el anterior. Con cifras largas, lo corto.
     const cmp = q("[data-compare]");
-    cmp.textContent = compareText(data, true) || "comparar";
+    const saves = data.savingsCents > 0 && (data.savingsDone || m >= data.current) ? eurosInt(data.savingsCents) + " €" : "";
+    cmp.textContent = saves ? (data.savingsDone ? saves + " apartados" : "ahorro " + saves) : compareText(data, true) || "comparar";
+    cmp.parentElement.setAttribute("href", saves ? "#/presupuesto" : "#/comparar");
     const fit = (tries = 0) => {
       const row = cmp.closest("div");
       if (!row.clientWidth) return void (tries < 40 && setTimeout(() => fit(tries + 1), 25));
-      if (row.scrollWidth > row.clientWidth) cmp.textContent = "comparar";
+      if (row.scrollWidth > row.clientWidth) cmp.textContent = saves ? "ahorro " + saves : "comparar";
     };
     fit();
+    announcePayday();
     const plan = data.plan && (data.plan.cutCents || data.plan.uncoveredCents) ? data.plan : null;
     q("[data-plan]").hidden = !plan;
     if (plan) {
@@ -406,7 +409,25 @@ export function renderInicio() {
     drawCards();
     drawTiles();
   }
+  // Sin confirmar: se dice desde aquí. Ya apartado, lleva a Presupuesto.
+  q("[data-compare]").parentElement.addEventListener("click", (e) => {
+    if (!data || !(data.savingsCents > 0) || data.savingsDone || data.month < data.current) return;
+    e.preventDefault();
+    savingsSheet({ month: data.month, cents: data.savingsCents, leftCents: data.monthlyBudgetCents, today: false });
+  });
   q("[data-plan]").addEventListener("click", () => planSheet(data));
+
+  // Al cobrar, la hoja del ahorro sale sola una vez; después queda la franja hasta decir que está apartado.
+  function announcePayday() {
+    const t = data.savingsTurn;
+    const tour = session.user && session.user.onboarding && session.user.onboarding.tour;
+    if (!t || tour || inOnboarding() || localStorage.dipper_ahorro === t.month) return;
+    setTimeout(() => {
+      if (!el.isConnected || !data.savingsTurn || localStorage.dipper_ahorro === t.month || document.querySelector(".deshacer, .sheet-bg")) return;
+      localStorage.dipper_ahorro = t.month;
+      savingsSheet(data.savingsTurn);
+    }, 600);
+  }
 
   // La explicación sale sola la primera vez que una categoría se pasa en el mes; después, tocando la etiqueta.
   function announcePlan(plan) {
@@ -484,12 +505,24 @@ export function renderInicio() {
     if (net.offline) return { text: "Sin conexión" + (net.dataAt ? ` · datos de ${when(net.dataAt)}` : ""), href: "" };
     return null;
   }
-  const paydayKey = () => "cobro " + data.current;
+  const paydayKey = () => "cobro " + (data.savingsTurn ? data.savingsTurn.month : data.current);
+  const payday = () => !!data && !!(data.savingsTurn || data.paydayToday) && localStorage.dipper_cobro !== paydayKey();
+  function payStrip() {
+    const t = data.savingsTurn;
+    if (!t) return { text: "¡Hoy cobras! Repasa tu reparto", href: "#/presupuesto" };
+    return { text: t.today ? `¡Hoy cobras! Aparta ${eurosInt(t.cents)} €` : `¿Has apartado ${eurosInt(t.cents)} € para ahorro?`, href: "#/presupuesto", turn: t };
+  }
+  q("[data-reminder-link]").addEventListener("click", (e) => {
+    if (!showing || !showing.turn) return;
+    e.preventDefault();
+    savingsSheet(showing.turn);
+  });
+  let showing = null; // lo que enseña ahora la franja
   function showReminder() {
     const now = urgent();
     const review = !now && !!(data && data.pendingCount);
-    const pay = !now && !review && data && data.paydayToday && localStorage.dipper_cobro !== paydayKey() ? { text: "¡Hoy cobras! Repasa tu reparto", href: "#/presupuesto" } : null;
-    const strip = now || pay || (review ? null : reminding);
+    const pay = !now && !review && payday() ? payStrip() : null;
+    const strip = (showing = now || pay || (review ? null : reminding));
     q("[data-revisar]").hidden = !review;
     q("[data-reminder]").hidden = !strip;
     if (!strip) return;
@@ -523,7 +556,7 @@ export function renderInicio() {
     } catch {}
   }
   q("[data-reminder-off]").addEventListener("click", () => {
-    if (data && data.paydayToday && localStorage.dipper_cobro !== paydayKey()) {
+    if (payday()) {
       localStorage.dipper_cobro = paydayKey(); // hasta el próximo mes
       return showReminder();
     }

@@ -1,7 +1,8 @@
 // Los 10 arreglos de la auditoría: nómina y ahorro, ajustar el reparto, deshacer un borrado, repetidos y envío sin conexión.
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { fitBudget, isPayday } from "../src/budget.js";
+import { fitBudget } from "../src/budget.js";
+import { isPayday } from "../src/payday.js";
 import { markRepeated } from "../src/charges.js";
 import { runNotices } from "../src/notices.js";
 import { euros, eurosInt, typedAmount } from "../public/js/format.js";
@@ -47,7 +48,7 @@ describe("nómina y ahorro", () => {
 
   it("rechaza una nómina o un día que no valen", async () => {
     const a = await cuenta();
-    for (const mal of [{ incomeCents: -1 }, { incomeCents: "x" }, { incomeCents: 100, payday: 32 }, { incomeCents: 100, payday: 0 }])
+    for (const mal of [{ incomeCents: -1 }, { incomeCents: "x" }, { incomeCents: 100, payday: 33 }, { incomeCents: 100, payday: 0 }])
       expect((await a.call("/budget", { monthlyBudgetCents: 0, categories: [], ...mal })).status).toBe(400);
   });
 

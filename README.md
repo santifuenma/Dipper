@@ -56,7 +56,7 @@ tarjeta y por categoría.
 | **Pagos de Apple Pay** | Llegan solos por el atajo, incluso los que se hicieron sin conexión (cola en el iPhone). Los repetidos se descartan. |
 | **Por revisar** | Pagos de comercios nuevos: se elige categoría (con sugerencia por el nombre), se puede poner un nombre propio al comercio y unir nombres distintos de Apple Pay con las fichas de "Tus comercios". "Recordar este comercio" coloca solos los siguientes. |
 | **Tarjetas iguales** | Si el nombre que manda Wallet coincide con varias tarjetas guardadas, el pago siempre pasa por Por revisar para elegir con cuál se pagó (viene marcada la última usada en ese comercio). |
-| **Nómina y ahorro** | Dices cuánto cobras y qué día, lo repartes por categorías y lo que no repartes es ahorro. Si no cuadra, se ajusta de un toque. |
+| **Nómina y ahorro** | Dices cuánto cobras y qué día (también "el último día hábil") y cuánto apartas para ahorro; el resto lo repartes por categorías. El día de cobro te lo recuerda. Si no cuadra, se ajusta de un toque. |
 | **Sin conexión** | Un gasto a mano se guarda en el móvil y se envía solo al volver la red, sin duplicarse. |
 | **Navegación** | Barra fija con nombres: Inicio, Historial, + (nuevo gasto), Comparar y Presupuesto. El mes elegido se conserva entre ellas. |
 | **Historial** | Todos los pagos, por mes o todos seguidos según llegaron. Buscador en todos los meses, filtros por tarjeta, sin tarjeta y por revisar que siempre suman el total, y comparación con el mes anterior a estas alturas. Marca los pagos que parecen repetidos y deja deshacer un borrado. |

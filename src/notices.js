@@ -1,12 +1,14 @@
 // Avisos que salen solos, sin que llegue un pago. Una tarea programada (ver [triggers] en wrangler.toml) los prepara a las
 // 10 de la mañana de Madrid para quien tiene los avisos activados:
 //   · Pagos parados: hace más tiempo del normal en esa persona que no llega nada de Apple Pay, o el atajo está fallando.
+//   · Día de cobro: lo que toca apartar para ahorro, si tiene nómina y día.
 //   · Resumen de la semana: los lunes, de lunes a domingo. Se puede quitar en Ajustes.
 import { eurosInt, leftShown, monthLabel } from "../public/js/format.js";
 import { applyBudgets, budgetsStmt } from "./budget.js";
 import { applyFixed, dueStmt } from "./fixed.js";
 import { categoriesStmt } from "./categories.js";
 import { purgeDeletedStmt } from "./charges.js";
+import { savedStmt, savingsTurn } from "./savings.js";
 import { connection } from "./payments.js";
 import { notifyUser } from "./push.js";
 import { dateKey, monthKey } from "./util.js";
@@ -71,6 +73,20 @@ export async function weekNotice(env, userId, now) {
   return { kind: "semana", ref: w.start, ...weekText(w, leftShown(monthly, spent), month) };
 }
 
+// El día de cobro, lo que toca apartar para ahorro.
+export async function savingsNotice(env, u, now) {
+  const [rows, cats, saved, user] = await env.DB.batch([
+    env.DB.prepare("SELECT category_id AS id, cents, from_month AS month FROM budgets WHERE user_id = ? ORDER BY from_month").bind(u.id),
+    categoriesStmt(env, u.id),
+    savedStmt(env, u.id),
+    env.DB.prepare("SELECT monthly_budget_cents AS b, payday FROM users WHERE id = ?").bind(u.id),
+  ]);
+  const { b, payday } = user.results[0];
+  const turn = savingsTurn(payday, saved.results, (k) => applyBudgets(rows.results.filter((r) => r.month <= k), cats.results, b, k), now);
+  if (!turn || !turn.today) return null;
+  return { kind: "cobro", ref: turn.month, title: `¡Hoy cobras! Aparta ${eurosInt(turn.cents)} €`, body: `Te quedan ${eurosInt(turn.leftCents)} € para vivir ${monthLabel(turn.month).split(" ")[0]}.`, path: "/" };
+}
+
 // Uno por parón (ref = último pago) o por fallo (ref = día en que empezó a fallar tras ese pago).
 export function connectionNotice(c) {
   const path = "/conectar-apple-pay";
@@ -100,10 +116,12 @@ export async function sendNotice(env, userId, n) {
   return res.meta.changes ? notifyUser(env, userId, env.APP_URL, TTL) : null;
 }
 
-// Como mucho un aviso por persona y día; si los pagos se han parado, eso va antes que el resumen.
+// Como mucho un aviso por persona y día; por orden: pagos parados, día de cobro y resumen.
 async function noticeFor(env, u, now) {
   const c = connectionNotice(await connection(env, u, now));
   if (c && (await sendNotice(env, u.id, c)) !== null) return;
+  const s = await savingsNotice(env, u, now);
+  if (s && (await sendNotice(env, u.id, s)) !== null) return;
   if (weekday(dateKey(now)) !== 0 || u.weekly_off) return;
   const w = await weekNotice(env, u.id, now);
   if (w) await sendNotice(env, u.id, w);

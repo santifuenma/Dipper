@@ -107,7 +107,8 @@ Historial y Presupuesto.
 - **Muestra, de arriba abajo**:
   1. "te quedan en octubre" 15/600 `--muted` (o "te has pasado en octubre"; sin presupuesto, "gastado en octubre"); la cifra
      `min(92, 10,8 %)`/800 + "€", que abre Historial; debajo "gastado 1.410 de 1.500 €" 17/700 y a la derecha la comparación
-     ("306 € más que en nov ›"; si no cabe, "comparar ›"), que abre Comparar.
+     ("306 € más que en nov ›"; si no cabe, "comparar ›"), que abre Comparar. Si hay ahorro, en su sitio va "300 € apartados ›"
+     (abre Presupuesto) o, sin confirmar, "ahorro 300 € ›" (abre la *Hoja del ahorro*).
   2. Barra de 20 segmentos (gastado ÷ presupuesto del mes). Si hay que recortar, arriba a la derecha, etiqueta
      melocotón "recorta 70 €" (o "sin margen"): abre la hoja **Toca recortar** (`planSheet`), que además sale sola la
      primera vez que una categoría se pasa en el mes, y lleva a Presupuesto. El recorte solo se cuenta ahí:
@@ -257,7 +258,7 @@ Historial y Presupuesto.
   si se pasa) y el *Cuadre del reparto*: "350 € sin asignar · **Repartir**", "Todo asignado" o "Te pasas 40 € · **Ajustar**"; "Por categoría" con una fila por
   categoría (con scroll propio) y, al final, **Añadir categoría** y **Gastos fijos**.
 - **Nómina**: "Poner mi nómina" (primera de la lista) abre la hoja de importe con el día de cobro. Con ella la caja dice "tu nómina ·
-  cobras el día 28" y debajo va la fila fija **Ahorro**, con lo que no se reparte. Escribir 0 la quita.
+  cobras el día 28" y debajo van **Ahorro** (tocarlo lo cambia) y lo que queda sin repartir. Escribir 0 en la nómina la quita.
 - **Repartir / Ajustar**: cuadra las categorías de un toque, en proporción; se puede Descartar.
 - **Guardar**: al cambiar algo, la barra de secciones deja su sitio al interruptor **Usarlo también en los meses siguientes**
   (apagado: solo cambia ese mes) y a **Guardar presupuesto**, para no salir y perder los cambios sin querer. Al guardar se

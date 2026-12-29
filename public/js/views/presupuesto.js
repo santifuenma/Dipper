@@ -9,8 +9,8 @@ import { view } from "./inicio.js";
 import { askAmount, balanceRow, budgetRow, fitBudget, monthNav, paydayChip, ROUND, switchRow, tabBar } from "../components.js";
 
 export function renderPresupuesto() {
-  // income: la nómina en céntimos; 0 = sin nómina. Con ella, el total para gastar es lo repartido y el resto, ahorro.
-  let st = { monthly: 0, income: 0, payday: null, bud: new Map(), cats: [], spent: new Map(), loaded: false, dirty: false, following: false };
+  // income: la nómina en céntimos; 0 = sin nómina. Con ella, primero se aparta el ahorro (savings) y se reparte el resto.
+  let st = { monthly: 0, income: 0, savings: 0, saved: 0, payday: null, bud: new Map(), cats: [], spent: new Map(), loaded: false, dirty: false, following: false };
   const drafts = new Map(); // mes → lo que se ha tocado en esta visita
   const AHEAD = 12; // hasta un año por delante
 
@@ -91,11 +91,14 @@ export function renderPresupuesto() {
     } catch (err) {
       q(".error").textContent = err.message;
     }
-  });
+  }, () => askAmount("Tu ahorro", null, (cents) => {
+    st.savings = Math.min(cents, st.income);
+    touch();
+  }, st.savings, { label: "cada mes" }));
   q("[data-balance]").append(balance);
 
   // Sin nómina puesta, se ofrece al principio de la lista.
-  const offer = html(`<button type="button" data-press style="flex:none;min-height:56px;padding:8px 14px 8px 10px;box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:24px;background:transparent;color:var(--ink);display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer"><span class="ic-circle papel" style="width:36px;height:36px;background:#98EBC6">${categoryIcon("aho", 20)}</span><span style="flex:1;min-width:0"><span style="display:block;font-size:16px;font-weight:700">Poner mi nómina</span><span style="display:block;font-size:13px;font-weight:500;color:var(--muted)">y lo que no repartas va a ahorro</span></span>${iconSize(ICON.chevron, 18)}</button>`);
+  const offer = html(`<button type="button" data-press style="flex:none;min-height:56px;padding:8px 14px 8px 10px;box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:24px;background:transparent;color:var(--ink);display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer"><span class="ic-circle papel" style="width:36px;height:36px;background:#98EBC6">${categoryIcon("aho", 20)}</span><span style="flex:1;min-width:0"><span style="display:block;font-size:16px;font-weight:700">Poner mi nómina</span><span style="display:block;font-size:13px;font-weight:500;color:var(--muted)">y cuánto apartas para ahorro</span></span>${iconSize(ICON.chevron, 18)}</button>`);
   offer.addEventListener("click", askIncome);
   function askIncome() {
     let payday = st.payday;
@@ -103,6 +106,7 @@ export function renderPresupuesto() {
       // A 0 se quita: el total para gastar pasa a ser lo que ya estaba repartido.
       if (st.income && !cents) st.monthly = assignedNow();
       st.income = cents;
+      st.savings = Math.min(st.savings, cents);
       for (const d of drafts.values()) d.payday = payday; // el día es el mismo en todos los meses
       drawRows();
       touch();
@@ -113,11 +117,11 @@ export function renderPresupuesto() {
 
   function drawTotal() {
     const assigned = assignedNow();
-    const total = st.income || st.monthly;
+    const total = st.income ? st.income - st.savings : st.monthly;
     const over = assigned > total;
     const lit = total > 0 ? Math.min(20, Math.round((assigned / total) * 20)) : 0;
-    q("[data-what]").textContent = !st.income ? "para gastar en el mes" : "tu nómina" + (st.payday ? (st.payday === 31 ? " · cobras a fin de mes" : ` · cobras el día ${st.payday}`) : "");
-    q("[data-monthly]").textContent = eurosInt(total);
+    q("[data-what]").textContent = !st.income ? "para gastar en el mes" : "tu nómina" + (st.payday ? (st.payday === 32 ? " · cobras el último día hábil" : st.payday === 31 ? " · cobras a fin de mes" : ` · cobras el día ${st.payday}`) : "");
+    q("[data-monthly]").textContent = eurosInt(st.income || st.monthly);
     q("[data-monthly]").setAttribute("aria-label", st.income ? "Cambiar tu nómina" : "Escribir el total del mes");
     q("[data-segs]").replaceChildren(
       ...Array.from({ length: 20 }, (_, i) => {
@@ -126,7 +130,7 @@ export function renderPresupuesto() {
         return s;
       })
     );
-    balance.draw({ assigned, monthly: st.monthly, income: st.income });
+    balance.draw({ assigned, monthly: st.monthly, income: st.income, savings: st.savings, saved: st.saved });
   }
 
   const touch = () => {
@@ -144,7 +148,7 @@ export function renderPresupuesto() {
     });
 
   const step = (cents) => {
-    if (st.income) st.income = Math.max(5000, st.income + cents); // se quita escribiendo 0, no a golpe de −
+    if (st.income) st.income = Math.max(5000, st.savings, st.income + cents); // se quita escribiendo 0, no a golpe de −
     else st.monthly = Math.max(0, st.monthly + cents);
     touch();
   };
@@ -171,6 +175,7 @@ export function renderPresupuesto() {
           only: !d.following,
           monthlyBudgetCents: d.monthly,
           incomeCents: d.income,
+          savingsCents: d.savings,
           payday: d.payday,
           categories: d.cats.map((c) => ({ id: c.id, budgetCents: d.bud.get(c.id) })),
         });
@@ -206,6 +211,8 @@ export function renderPresupuesto() {
           month: data.month,
           monthly: data.monthlyBudgetCents,
           income: data.incomeCents || 0,
+          savings: data.savingsCents || 0,
+          saved: data.savedTotalCents || 0,
           payday: data.payday,
           cats: data.categories,
           bud: new Map(data.categories.map((c) => [c.id, c.budgetCents])),
@@ -216,7 +223,7 @@ export function renderPresupuesto() {
         };
         // Un mes anterior tocado en esta visita y marcado para los siguientes: este parte de él.
         const base = [...drafts.values()].filter((x) => x.dirty && x.following && x.month < d.month).sort((a, b) => (a.month < b.month ? 1 : -1))[0];
-        if (base) Object.assign(d, { monthly: base.monthly, income: base.income, bud: new Map(base.bud) });
+        if (base) Object.assign(d, { monthly: base.monthly, income: base.income, savings: base.savings, bud: new Map(base.bud) });
         drafts.set(d.month, d);
       }
       st = d;

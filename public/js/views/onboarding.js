@@ -54,7 +54,7 @@ export function renderOnboarding() {
   let step = Math.min(Math.max(session.user.onboarding ? session.user.onboarding.step : 0, 0), DONE - 1);
   // Datos que se van necesitando (se piden una vez, al empezar).
   // salary: false = "No tengo nómina fija"; entonces se pregunta cuánto se quiere gastar.
-  const data = { monthly: 150000, income: 0, payday: null, salary: true, cats: [], bud: new Map(), loaded: null };
+  const data = { monthly: 150000, income: 0, savings: 0, payday: null, salary: true, cats: [], bud: new Map(), loaded: null };
 
   const el = html(`
     <div class="screen">
@@ -88,6 +88,7 @@ export function renderOnboarding() {
     (data.loaded ||= api("/month").then((m) => {
       data.monthly = m.monthlyBudgetCents;
       data.income = m.incomeCents || m.monthlyBudgetCents;
+      data.savings = m.savingsCents || 0;
       data.payday = m.payday;
       if (step > 1) data.salary = !!m.incomeCents; // se retoma después de haberlo contestado
       data.cats = m.categories;
@@ -205,7 +206,7 @@ export function renderOnboarding() {
     const day = html(`<div style="display:flex;justify-content:center;margin-top:12px"></div>`);
     const putDay = () => pay && day.replaceChildren(paydayChip(data.payday, (d) => (data.payday = d)));
     putDay();
-    body.replaceChildren(card, day, note(pay ? "Lo que no repartas cuenta como ahorro. Tu mes en Dipper va del día 1 al último, cobres cuando cobres." : "Piensa en lo que gastas en un mes normal, sin el alquiler ni los recibos fijos si no los vas a apuntar."));
+    body.replaceChildren(card, day, note(pay ? "Ahora eliges cuánto apartas para ahorro y repartes el resto. Lo que cobras a final de mes es para vivir el siguiente." : "Piensa en lo que gastas en un mes normal, sin el alquiler ni los recibos fijos si no los vas a apuntar."));
     const my = ++token;
     main.disabled = true;
     loadBudget()
@@ -222,7 +223,7 @@ export function renderOnboarding() {
 
   async function saveBudget() {
     await loadBudget();
-    await api("/budget", { monthlyBudgetCents: data.monthly, incomeCents: data.salary ? data.income : 0, payday: data.salary ? data.payday : null, categories: data.cats.map((c) => ({ id: c.id, budgetCents: data.bud.get(c.id) })) });
+    await api("/budget", { monthlyBudgetCents: data.monthly, incomeCents: data.salary ? data.income : 0, savingsCents: Math.min(data.savings, data.income), payday: data.salary ? data.payday : null, categories: data.cats.map((c) => ({ id: c.id, budgetCents: data.bud.get(c.id) })) });
   }
 
   function categorias() {
@@ -255,10 +256,13 @@ export function renderOnboarding() {
       } catch (err) {
         error.textContent = err.message;
       }
-    });
+    }, () => askAmount("Tu ahorro", null, (cents) => {
+      data.savings = Math.min(cents, income);
+      drawFree();
+    }, data.savings, { label: "cada mes" }));
     const rows = html(`<div class="noscroll" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:10px -20px 0;padding:0 20px 4px;display:flex;flex-direction:column;gap:7px"></div>`);
     const hint = html(`<div style="flex:none;margin-top:8px;font-size:13px;font-weight:500;line-height:1.35;color:var(--muted)">Añadir, quitar o cambiar categorías: Ajustes → Categorías.</div>`);
-    const drawFree = () => balance.draw({ assigned: [...data.bud.values()].reduce((a, b) => a + b, 0), monthly: data.monthly, income });
+    const drawFree = () => balance.draw({ assigned: [...data.bud.values()].reduce((a, b) => a + b, 0), monthly: data.monthly, income, savings: Math.min(data.savings, income) });
     const drawRows = () => {
       rows.replaceChildren(...data.cats.map((c) => budgetRow(c, { get: () => data.bud.get(c.id), set: (v) => data.bud.set(c.id, v), onChange: drawFree })));
       drawFree();

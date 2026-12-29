@@ -355,6 +355,42 @@ export function planSheet(data) {
   sheet.append(box);
 }
 
+// Hoja del ahorro: "¡Hoy cobras!" el día de cobro y "Tu ahorro de enero" después. turn: { month, cents, leftCents, today }.
+export function savingsSheet(turn) {
+  const name = monthLabel(turn.month).split(" ")[0];
+  const eur = (c) => eurosInt(c) + "\u00a0€";
+  const { sheet, close } = openSheet(
+    turn.today ? "¡Hoy cobras!" : `Tu ahorro de ${name}`,
+    `${turn.today ? `Es para vivir ${name}. ` : ""}Aparta ${eur(turn.cents)} y te quedan ${eur(turn.leftCents)} para gastar.`
+  );
+  const box = html(`
+    <div>
+      <div class="error" role="alert" style="margin-top:10px"></div>
+      <button type="button" data-ok class="btn btn-lima" style="margin-top:16px">Ya los he apartado</button>
+      <button type="button" data-other class="btn btn-white" style="margin-top:8px">Esta vez, otra cantidad</button>
+      <button type="button" data-later class="link-u" style="display:block;margin:16px auto 0;font-size:15px">Luego</button>
+    </div>
+  `);
+  const q = (s) => box.querySelector(s);
+  const run = async (cents) => {
+    busy(q("[data-ok]"), true);
+    q(".error").textContent = "";
+    try {
+      await api("/savings", { month: turn.month, cents });
+      close();
+      changed();
+      undoBar(cents ? `${eur(cents)} apartados para ahorro` : `Sin ahorro en ${name}`, () => api("/savings/undo", { month: turn.month }).then(changed));
+    } catch (err) {
+      q(".error").textContent = err.message;
+      busy(q("[data-ok]"), false);
+    }
+  };
+  q("[data-ok]").addEventListener("click", () => run(turn.cents));
+  q("[data-other]").addEventListener("click", () => askAmount("Ahorro de " + name, null, run, turn.cents, { label: "solo esta vez" }));
+  q("[data-later]").addEventListener("click", close);
+  sheet.append(box);
+}
+
 // Hoja "¿Quitar Navidad?": terminarla (lo de antes se queda como está) o borrarla del todo. c: como la da /categories. onDone, al acabar.
 export function endCategorySheet(c, onDone) {
   const now = monthKey(Date.now());
@@ -1031,8 +1067,8 @@ export function askAmount(title, cat, done, now = null, { label = "al mes", extr
 export function paydayChip(day, onChange) {
   const el = html(`<label class="chip hit" style="display:flex;align-items:center;gap:6px;border-style:dashed;border-color:var(--line-dash)">${ICON.calendar}<span data-t></span><select aria-label="Día en que cobras" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;appearance:none;-webkit-appearance:none"></select></label>`);
   const select = el.querySelector("select");
-  select.append(...[["", "Sin día fijo"], ...Array.from({ length: 30 }, (_, i) => [i + 1, "Día " + (i + 1)]), [31, "Último día del mes"]].map(([v, t]) => new Option(t, v)));
-  const draw = () => (el.querySelector("[data-t]").textContent = !day ? "¿Qué día cobras?" : day === 31 ? "Cobro a fin de mes" : "Cobro el día " + day);
+  select.append(...[["", "Sin día fijo"], ...Array.from({ length: 30 }, (_, i) => [i + 1, "Día " + (i + 1)]), [31, "Último día del mes"], [32, "Último día hábil"]].map(([v, t]) => new Option(t, v)));
+  const draw = () => (el.querySelector("[data-t]").textContent = !day ? "¿Qué día cobras?" : day === 32 ? "Cobro el último día hábil" : day === 31 ? "Cobro a fin de mes" : "Cobro el día " + day);
   select.value = day || "";
   select.addEventListener("change", () => {
     day = Number(select.value) || null;
@@ -1045,14 +1081,36 @@ export function paydayChip(day, onChange) {
 
 // Cómo cuadra el reparto, siempre con 44 px de alto (la caja no salta al tocar − y +). Con nómina, lo que no se reparte es Ahorro;
 // sin ella, "300 € sin asignar · Repartir". Si te pasas, "Te pasas 300 € · Ajustar". onFit(objetivo): cuadrarlo de un toque.
-export function balanceRow(onFit) {
-  const el = html(`<div style="display:flex;justify-content:center;height:44px"></div>`);
-  el.draw = ({ assigned, monthly, income }) => {
-    const target = income || monthly;
+export function balanceRow(onFit, onSavings) {
+  const el = html(`<div style="display:flex;justify-content:center;min-height:44px"></div>`);
+  el.draw = ({ assigned, monthly, income, savings = 0, saved = 0 }) => {
+    const target = income ? income - savings : monthly;
     const free = target - assigned;
-    if (income && free >= 0) {
-      const r = html(`<div style="flex:1;display:flex;align-items:center;gap:10px"><span class="ic-circle" style="width:36px;height:36px;background:#98EBC6">${categoryIcon("aho", 20)}</span><span style="flex:1;min-width:0"><span style="display:block;font-size:16px;font-weight:700;line-height:1.2">Ahorro</span><span style="display:block;font-size:13px;font-weight:500;color:var(--muted)">lo que no repartes</span></span><span data-a style="font-size:20px;font-weight:800;letter-spacing:-.3px"></span></div>`);
-      r.querySelector("[data-a]").textContent = eurosInt(free) + " €";
+    const fit = (b) => {
+      busy(b, true);
+      Promise.resolve(onFit(target)).finally(() => busy(b, false));
+    };
+    if (income) {
+      const r = html(`
+        <div style="flex:1;min-width:0">
+          <button type="button" data-s data-press style="width:100%;height:44px;padding:0;border:0;background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:10px;text-align:left">
+            <span class="ic-circle" style="width:36px;height:36px;background:#98EBC6">${categoryIcon("aho", 20)}</span>
+            <span style="flex:1;min-width:0"><span style="display:block;font-size:16px;font-weight:700;line-height:1.2">Ahorro</span><span data-sub style="display:block;font-size:13px;font-weight:500;color:var(--muted)"></span></span>
+            <span data-a style="font-size:20px;font-weight:800;letter-spacing:-.3px"></span>
+          </button>
+          <button type="button" data-f class="hit" style="width:100%;height:32px;padding:0;border:0;background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600"><span><span data-t></span><span data-u style="text-decoration:underline;color:var(--ink)"></span></span><span data-n style="font-weight:800;color:var(--ink)"></span></button>
+        </div>
+      `);
+      const q = (x) => r.querySelector(x);
+      q("[data-sub]").textContent = !savings ? "toca para elegir cuánto" : saved ? `llevas ${eurosInt(saved)} € apartados` : "se aparta al cobrar";
+      q("[data-a]").textContent = eurosInt(savings) + " €";
+      q("[data-s]").addEventListener("click", onSavings);
+      q("[data-t]").textContent = !free ? "Todo repartido" : free < 0 ? "Te pasas · " : "Sin repartir · ";
+      q("[data-u]").textContent = !free ? "" : free < 0 ? "Ajustar" : "Repartir";
+      q("[data-n]").textContent = free ? eurosInt(Math.abs(free)) + " €" : "";
+      if (free < 0) q("[data-t]").style.color = q("[data-n]").style.color = "var(--danger)";
+      q("[data-f]").disabled = !free;
+      q("[data-f]").addEventListener("click", (e) => fit(e.currentTarget));
       return el.replaceChildren(r);
     }
     if (!free) {
@@ -1064,10 +1122,7 @@ export function balanceRow(onFit) {
     if (free < 0) b.style.background = "#FFC2A1";
     b.firstElementChild.textContent = free < 0 ? `Te pasas ${eurosInt(-free)} € ·` : `${eurosInt(free)} € sin asignar ·`;
     b.lastElementChild.textContent = free < 0 ? "Ajustar" : "Repartir";
-    b.addEventListener("click", () => {
-      busy(b, true);
-      Promise.resolve(onFit(target)).finally(() => busy(b, false));
-    });
+    b.addEventListener("click", () => fit(b));
     el.replaceChildren(b);
   };
   return el;

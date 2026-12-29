@@ -1,0 +1,92 @@
+// El ahorro se aparta al cobrar: cantidad fija por mes, confirmada aparte, y se reparte lo que queda.
+import { env } from "cloudflare:test";
+import { expect, it } from "vitest";
+import { isPayday, lastPay, lastWorkday } from "../src/payday.js";
+import { savingsNotice } from "../src/notices.js";
+import { savingsTurn } from "../src/savings.js";
+import { cuenta } from "./ayuda.js";
+
+const mover = (m, n) => { const [y, mo] = m.split("-").map(Number); return new Date(Date.UTC(y, mo - 1 + n, 1)).toISOString().slice(0, 7); };
+const at = (d) => Date.parse(d + "T11:00:00Z");
+const mesDe = async (a, m) => (await a.call("/month" + (m ? "?month=" + m : ""))).data;
+
+async function conNomina(extra = {}) {
+  const a = await cuenta();
+  const { month: hoy, categories } = await mesDe(a);
+  const cats = categories.map((c) => ({ id: c.id, budgetCents: 20000 })); // 6 × 200 = 1.200 €
+  const guardar = (body) => a.call("/budget", { month: hoy, incomeCents: 200000, monthlyBudgetCents: 0, categories: cats, ...body });
+  expect((await guardar(extra)).status).toBe(200);
+  return { a, hoy, cats, guardar };
+}
+
+it("último día hábil: ni fines de semana ni Viernes Santo", () => {
+  expect(["2026-12", "2027-01", "2027-02", "2027-05", "2024-03", "2029-03", "2027-03"].map(lastWorkday)).toEqual(["2026-12-31", "2027-01-29", "2027-02-26", "2027-05-31", "2024-03-28", "2029-03-29", "2027-03-31"]);
+  expect([isPayday(32, at("2027-01-29")), isPayday(32, at("2027-01-31"))]).toEqual([true, false]);
+});
+
+it("lo que se cobra a final de mes es para vivir el siguiente", () => {
+  expect(lastPay(32, at("2026-12-31"))).toEqual({ month: "2027-01", today: true, recent: true });
+  expect(lastPay(32, at("2027-01-06"))).toEqual({ month: "2027-01", today: false, recent: true });
+  expect(lastPay(32, at("2027-01-07")).recent).toBe(false);
+  expect(lastPay(32, at("2026-12-30")).month).toBe("2026-12");
+  expect(lastPay(5, at("2027-01-05"))).toMatchObject({ month: "2027-01", today: true });
+  expect(lastPay(null)).toBe(null);
+});
+
+it("se gasta la nómina menos el ahorro, y lo no repartido sale aparte", async () => {
+  const { a, hoy, guardar } = await conNomina({ savingsCents: 30000 });
+  expect(await mesDe(a)).toMatchObject({ savingsCents: 30000, unassignedCents: 50000, monthlyBudgetCents: 170000, savingsDone: false, savedTotalCents: 0 });
+  expect((await mesDe(a, mover(hoy, 1))).monthlyBudgetCents).toBe(170000);
+  // La app de iPhone no lo manda: no se toca. Más que la nómina no vale.
+  await guardar({});
+  expect((await mesDe(a)).savingsCents).toBe(30000);
+  expect((await guardar({ savingsCents: 200100 })).status).toBe(400);
+  expect((await guardar({ savingsCents: -1 })).status).toBe(400);
+  // Sin nómina no hay ahorro.
+  await guardar({ incomeCents: 0, monthlyBudgetCents: 90000, savingsCents: 0 });
+  expect(await mesDe(a)).toMatchObject({ savingsCents: null, unassignedCents: null, monthlyBudgetCents: 90000 });
+});
+
+it("quien no lo ha elegido sigue ahorrando el resto, y cambiar un mes no toca los demás", async () => {
+  const { a, hoy, guardar } = await conNomina();
+  expect(await mesDe(a)).toMatchObject({ savingsCents: 80000, unassignedCents: 0, monthlyBudgetCents: 120000 });
+  await guardar({ only: true, savingsCents: 10000 });
+  expect(await mesDe(a)).toMatchObject({ savingsCents: 10000, unassignedCents: 70000, monthlyBudgetCents: 190000 });
+  expect(await mesDe(a, mover(hoy, 1))).toMatchObject({ savingsCents: 80000, monthlyBudgetCents: 120000 });
+});
+
+it("apartarlo se suma al total; otra cantidad vale solo ese mes, y se puede deshacer", async () => {
+  const { a, hoy, guardar } = await conNomina({ savingsCents: 30000 });
+  const sig = mover(hoy, 1);
+  expect((await a.call("/savings", { month: hoy, cents: 30000 })).status).toBe(200);
+  expect((await a.call("/savings", { month: sig, cents: 20000 })).status).toBe(200);
+  expect(await mesDe(a)).toMatchObject({ savingsDone: true, savedTotalCents: 50000, monthlyBudgetCents: 170000 });
+  expect(await mesDe(a, sig)).toMatchObject({ savingsDone: true, savingsCents: 20000, monthlyBudgetCents: 180000 });
+  expect((await mesDe(a, mover(hoy, 2))).savingsCents).toBe(30000);
+  await a.call("/savings/undo", { month: sig });
+  expect(await mesDe(a, sig)).toMatchObject({ savingsDone: false, savingsCents: 30000, savedTotalCents: 30000 });
+  expect((await a.call("/savings/undo", { month: sig })).status).toBe(404);
+  // Sacar 100 € del ahorro de este mes: cambia lo apartado.
+  await guardar({ only: true, savingsCents: 20000 });
+  expect((await mesDe(a)).savedTotalCents).toBe(20000);
+  for (const mal of [{ month: mover(hoy, 2), cents: 1 }, { month: "x", cents: 1 }, { month: hoy, cents: 200001 }, { month: hoy, cents: 1.5 }, {}]) expect((await a.call("/savings", mal)).status).toBe(400);
+  const b = await cuenta("otra@dipper.test");
+  expect((await b.call("/savings", { month: hoy, cents: 0 })).status).toBe(400); // sin nómina
+  await a.call("/auth/delete-account", { password: "contraseña1" });
+  expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM savings").first()).n).toBe(0);
+});
+
+it("se recuerda desde el día de cobro, una semana, hasta decir que está", async () => {
+  const b = () => ({ incomeCents: 200000, savingsCents: 30000, monthly: 170000 });
+  expect(savingsTurn(32, [], b, at("2026-12-31"))).toEqual({ month: "2027-01", cents: 30000, leftCents: 170000, today: true });
+  expect(savingsTurn(32, [{ month: "2027-01", cents: 0 }], b, at("2026-12-31"))).toBe(null);
+  expect(savingsTurn(32, [], b, at("2027-01-12"))).toBe(null);
+  expect(savingsTurn(32, [], () => ({ incomeCents: null }), at("2026-12-31"))).toBe(null);
+  const { a, hoy } = await conNomina({ savingsCents: 30000, payday: 32 });
+  const { id } = await env.DB.prepare("SELECT id FROM users").first();
+  const cobro = at(lastWorkday(hoy));
+  const n = await savingsNotice(env, { id }, cobro);
+  expect(n).toMatchObject({ kind: "cobro", ref: mover(hoy, 1), title: "¡Hoy cobras! Aparta 300 €" });
+  await a.call("/savings", { month: mover(hoy, 1), cents: 30000 });
+  expect(await savingsNotice(env, { id }, cobro)).toBe(null);
+});
