@@ -43,12 +43,6 @@ export function dayLabel(ts) {
   return shortDay.format(ts).replace(/\./g, "").replace(",", "");
 }
 
-// "Pago de hoy", "Pago de ayer" o "Pago del 12 nov 2026"
-export const paidOn = (ts) => {
-  const l = dayLabel(ts);
-  return l === "hoy" || l === "ayer" ? "Pago de " + l : "Pago del " + dayFull(ts);
-};
-
 // "hoy", "ayer" o "12 nov 2026" (siempre con día y año si no es hoy/ayer)
 const fullDay = new Intl.DateTimeFormat("es-ES", { timeZone: TZ, day: "numeric", month: "short", year: "numeric" });
 export function dayFull(ts) {

@@ -43,6 +43,7 @@ export function monthSummary({ month, current, charges, cards, categories, month
     // Lo que no sale en ninguna tarjeta ni en ninguna categoría: con ello, todo suma el total.
     noCardCents,
     pendingCents,
+    noCategoryCount: charges.filter((c) => !c.categoryId).length, // los de este mes; pendingCount son todos
     previous,
     // Recorte del mes: cuánto se ha pasado y de qué categorías se descuenta (ver cutPlan).
     plan,

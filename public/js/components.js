@@ -2,17 +2,17 @@
 import { api, changed, prefetch } from "./api.js";
 import { busy, html, ICON, iconSize } from "./dom.js";
 import { calcCents, isSum, pressKey, sumShown } from "./cuentas.js";
-import { dayKey, dayTitle, euros, eurosInt, leftShown, monthKey, monthLabel, paidOn, shiftMonth, timeOf, typedAmount } from "./format.js";
+import { dayKey, dayTitle, euros, eurosInt, leftShown, monthKey, monthLabel, shiftMonth, timeOf, typedAmount } from "./format.js";
 import { CATEGORY_COLORS, CATEGORY_ICONS, categoryIcon, paintCard } from "./icons.js";
 
 // Agrupa pagos (ya ordenados del más reciente al más antiguo) por día.
-export function groupByDay(charges, field = "occurredAt") {
+export function groupByDay(charges) {
   const groups = [];
   for (const c of charges) {
-    const k = dayKey(c[field]);
+    const k = dayKey(c.occurredAt);
     let g = groups[groups.length - 1];
     if (!g || g.key !== k) {
-      g = { key: k, label: dayTitle(c[field]), rows: [] };
+      g = { key: k, label: dayTitle(c.occurredAt), rows: [] };
       groups.push(g);
     }
     g.rows.push(c);
@@ -22,8 +22,7 @@ export function groupByDay(charges, field = "occurredAt") {
 
 // Lista de movimientos agrupada por día (estilo Tarjeta.dc.html / Categoria.dc.html).
 // mode "category": icono de categoría + "Categoría · hora". mode "card": punto de tarjeta + "hora · ···· 1234".
-// mode "history": como "category" pero agrupado por el día en que se registró el pago, con "Categoría · tarjeta · hora de
-// registro" y, si el pago es de otro día, una segunda línea con su fecha.
+// totals: junto al día, lo gastado en él (si hubo más de un pago).
 // Barra de abajo: las cuatro secciones (la activa, con su nombre dentro de la burbuja) y el + fuera, a la derecha. Va dentro de cada sección, así que las pantallas de
 // detalle y las hojas la tapan. onAgain: qué hacer al tocar la sección en la que ya se está (además de subir arriba).
 export function tabBar(active, onAgain) {
@@ -71,17 +70,17 @@ export function monthNav(onStep) {
   return el;
 }
 
-export function movementGroups(charges, { cats, cards, mode = "category" }) {
+export function movementGroups(charges, { cats, cards, mode = "category", totals = false }) {
   const wrap = document.createElement("div");
-  const history = mode === "history";
-  for (const g of groupByDay(charges, history ? "createdAt" : "occurredAt")) {
+  for (const g of groupByDay(charges)) {
     const group = html(`
       <div style="margin-top:10px">
-        <div data-label class="label" style="margin:0 0 6px"></div>
+        <div class="label" style="display:flex;justify-content:space-between;gap:12px;margin:0 0 6px"><span data-label></span><span data-day style="color:var(--ink)"></span></div>
         <div data-rows style="border:1.5px solid var(--line);border-radius:20px;background:var(--surface);overflow:hidden"></div>
       </div>
     `);
     group.querySelector("[data-label]").textContent = g.label;
+    if (totals && g.rows.length > 1) group.querySelector("[data-day]").textContent = euros(g.rows.reduce((a, c) => a + c.amountCents, 0));
     const rowsEl = group.querySelector("[data-rows]");
     g.rows.forEach((c, i) => {
       const cat = cats.find((x) => x.id === c.categoryId);
@@ -104,7 +103,7 @@ export function movementGroups(charges, { cats, cards, mode = "category" }) {
       if (i < g.rows.length - 1) row.style.borderBottom = "1.5px solid var(--line-soft)";
       const lead = row.querySelector("[data-lead]");
       const sub = row.querySelector("[data-sub]");
-      if (mode === "category" || history) {
+      if (mode === "category") {
         lead.className = "ic-circle";
         lead.style.boxSizing = "border-box";
         if (cat) {
@@ -114,19 +113,7 @@ export function movementGroups(charges, { cats, cards, mode = "category" }) {
           lead.style.border = "1.5px dashed var(--line-dash)";
           lead.innerHTML = ICON.alert;
         }
-        if (history) {
-          const where = card ? card.name : c.walletCard || "Efectivo";
-          sub.style.cssText = "display:block;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
-          sub.textContent = `${cat ? cat.name : "Por revisar"} · ${where} · ${timeOf(c.createdAt)}`;
-          if (dayKey(c.occurredAt) !== dayKey(c.createdAt)) {
-            const when = document.createElement("span");
-            when.style.cssText = "display:block;font-size:12px;font-weight:700;color:var(--ink)";
-            when.textContent = paidOn(c.occurredAt);
-            sub.after(when);
-          }
-        } else {
-          sub.textContent = (cat ? cat.name : "Por revisar") + " · " + (c.fixed ? "fijo" : timeOf(c.occurredAt));
-        }
+        sub.textContent = (cat ? cat.name : "Elegir categoría") + " · " + (c.fixed ? "fijo" : timeOf(c.occurredAt));
       } else {
         lead.remove();
         const dot = document.createElement("span");
@@ -157,7 +144,7 @@ export function movementGroups(charges, { cats, cards, mode = "category" }) {
 // firstId: la tarjeta con la que se pagó va la primera (en Pago). cash: false quita "Efectivo".
 export function cardChips(cards, selectedId, onPick, firstId, { cash = true } = {}) {
   const opts = [
-    ...cards.map((k) => ({ id: k.id, name: k.name, sub: "···· " + k.last4, bg: k.color })),
+    ...cards.map((k) => ({ id: k.id, name: k.name, sub: k.sub || "···· " + k.last4, bg: k.color })),
     ...(cash ? [{ id: null, name: "Efectivo", sub: "Otros", bg: "var(--surface)" }] : []),
   ];
   if (firstId !== undefined) {
@@ -580,8 +567,8 @@ export function categorySheet(title, categories, selectedId, onPick) {
 }
 
 // Importe en grande con el € pequeño, más pequeño cuanto más largo. box: <… class="euros"><span></span><em>€</em></…>
-export function drawEuros(box, cents) {
-  const text = cents ? euros(cents).replace(/\s?€/, "") : "—";
+export function drawEuros(box, cents, zero = "—") {
+  const text = cents ? euros(cents).replace(/\s?€/, "") : zero;
   box.firstElementChild.textContent = text;
   box.style.setProperty("--k", text.length <= 6 ? 1 : text.length <= 7 ? 0.88 : text.length <= 9 ? 0.7 : 0.56);
 }

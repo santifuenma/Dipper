@@ -1,62 +1,63 @@
-// Pantalla "Historial": todos los pagos en un sitio. Como sección (barra de abajo) tiene buscador, filtros y dos vistas: el mes
-// elegido o todos según llegan. Abierta desde una tarjeta o categoría (?tarjeta= / ?categoria=, 0 = "sin") enseña solo los suyos.
+// Pantalla "Historial": los pagos del mes en un solo sitio, con buscador (en todos los meses) y filtros. Abierta desde una
+// tarjeta o categoría (?tarjeta= / ?categoria=, 0 = "sin") enseña solo los suyos.
 import { onReturn, swr, api } from "../api.js";
 import { queued } from "../cola.js";
 import { categoryIcon } from "../icons.js";
-import { emptyNote, monthNav, movementGroups, tabBar } from "../components.js";
-import { busy, html, ICON } from "../dom.js";
+import { cardSheet, drawEuros, emptyNote, monthNav, movementGroups, tabBar } from "../components.js";
+import { html, ICON, iconSize } from "../dom.js";
 import { compareText, euros, monthLabel, shiftMonth } from "../format.js";
 import { view } from "./inicio.js";
 
-// Al volver de un pago se sigue donde se estaba: misma vista, mismo filtro y mismas páginas cargadas.
-const kept = { mode: "mes", filter: "", month: null, all: null };
+// Al volver de un pago se sigue donde se estaba, con el mismo filtro.
+const kept = { filter: "", month: null };
 
 export function renderHistorial(params) {
   const only = params.has("tarjeta") ? "tarjeta=" + Number(params.get("tarjeta")) : params.has("categoria") ? "categoria=" + Number(params.get("categoria")) : "";
   const oneCategory = only.startsWith("categoria") && only !== "categoria=0";
   if (!only && kept.month !== view.month) kept.filter = "";
-  let mode = only ? "mes" : kept.mode;
   let filter = only || kept.filter;
 
   const el = html(`
-    <div class="screen">
+    <div class="screen historial">
       <div class="topbar fija">
-        ${only ? `<a href="#/historial" data-back class="icon-btn" aria-label="Volver">${ICON.back}</a><span data-title class="title"></span><span style="width:44px"></span>` : `<div data-left><span data-all-title class="title" hidden></span></div>
-        <div class="par" role="group" aria-label="Qué pagos ver"><button type="button" data-mode="mes">Mes</button><button type="button" data-mode="todos">Todos</button></div>`}
+        ${only ? `<a href="#/historial" data-back class="icon-btn" aria-label="Volver">${ICON.back}</a><span data-title class="title"></span><span style="width:44px"></span>` : `<label class="field has-btn" hidden>
+          ${ICON.search}
+          <input data-search type="search" maxlength="60" autocomplete="off" enterkeyhint="search" aria-label="Buscar en todos los meses" placeholder="Buscar en cualquier mes">
+          <button type="button" data-clear class="toggle">Quitar</button>
+        </label>
+        <button type="button" data-find class="round-btn" aria-label="Buscar en todos los meses">${ICON.search}</button>`}
       </div>
-      ${only ? "" : `<label class="field has-btn" style="flex:none;height:48px;margin-top:8px">
-        ${ICON.search}
-        <input data-search type="search" maxlength="60" autocomplete="off" enterkeyhint="search" aria-label="Buscar en todos los meses" placeholder="Buscar en cualquier mes">
-        <button type="button" data-clear class="toggle" hidden>Quitar</button>
-      </label>
-      <div data-chips class="noscroll" style="flex:none;display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:12px 20px 0" hidden></div>`}
-      <div style="flex:none;padding:14px 0 12px">
-        <div data-sum style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0">
-          <span data-count style="min-width:0;font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
-          <span data-total style="font-size:17px;font-weight:800;white-space:nowrap"></span>
-        </div>
-        <div data-note hidden style="margin:2px 0 0;font-size:14px;font-weight:600;color:var(--muted)"></div>
-        <div data-list></div>
-        <button type="button" data-more class="btn btn-white" style="margin-top:14px" hidden>Ver más antiguos</button>
-        <div class="error" role="alert"></div>
+      <div data-sum hidden>
+        <div data-total class="euros"><span></span><em>€</em></div>
+        <div data-count></div>
+        <div data-note></div>
       </div>
+      <div data-filters hidden>
+        <button type="button" data-cards class="chip" data-press><span data-ic></span><span data-t></span></button>
+        <button type="button" data-pending class="chip" data-press></button>
+      </div>
+      <div data-list></div>
+      <div class="error" role="alert"></div>
     </div>
   `);
   const q = (s) => el.querySelector(s);
   const input = q("[data-search]");
-  const more = q("[data-more]");
   const count = (n) => `${n} ${n === 1 ? "pago" : "pagos"}`;
   let turn = 0; // solo se pinta la última respuesta pedida
   let latest = null;
   let month = null;
 
-  function note(text) {
-    q("[data-note]").textContent = text;
-    q("[data-note]").hidden = !text;
+  // El total en grande y, debajo, de cuántos pagos es y cómo va respecto al mes anterior.
+  function sum(cents, text, note = "") {
+    drawEuros(q("[data-total]"), cents, "0,00");
+    q("[data-count]").textContent = text;
+    q("[data-note]").textContent = note;
+    q("[data-sum]").hidden = false;
   }
-  function list(charges, data, how, empty) {
+  function list(charges, data, how, empty, totals = true) {
+    if (!charges.length) q("[data-sum]").hidden = true; // ya lo dice la frase
     const wait = only || (input && input.value.trim()) ? null : waiting(data);
-    q("[data-list]").replaceChildren(...(wait ? [wait] : []), charges.length ? movementGroups(charges, { cats: data.categories, cards: data.cards, mode: how }) : emptyNote(empty));
+    q("[data-list]").replaceChildren(...(wait ? [wait] : []), charges.length ? movementGroups(charges, { cats: data.categories, cards: data.cards, mode: how, totals }) : emptyNote(empty));
   }
 
   // Apuntados sin conexión: arriba, hasta que salgan. Al tocar uno se puede corregir o borrar.
@@ -83,32 +84,31 @@ export function renderHistorial(params) {
     return box;
   }
 
-  function chips(data) {
-    const opts = [{ id: "", label: "Todo" }];
-    if (data.pendingCents) opts.push({ id: "categoria=0", label: "Por revisar", cents: data.pendingCents, dash: true });
-    for (const k of data.cards) if (k.spentCents) opts.push({ id: "tarjeta=" + k.id, label: k.name, cents: k.spentCents, color: k.color });
-    if (data.noCardCents) opts.push({ id: "tarjeta=0", label: "Sin tarjeta", cents: data.noCardCents, color: "var(--surface)" });
-    // Con un solo grupo no hay nada que elegir (salvo que ya se esté filtrando).
-    q("[data-chips]").hidden = opts.length < 3 && !filter;
-    q("[data-chips]").replaceChildren(
-      ...opts.map((o) => {
-        const on = o.id === filter;
-        const b = html(`<button type="button" class="chip" style="display:flex;align-items:center;gap:7px"><span data-dot aria-hidden="true" style="flex:none;width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:1px solid var(--line)"></span><span data-t></span></button>`);
-        const dot = b.querySelector("[data-dot]");
-        if (!o.color) dot.remove();
-        else dot.style.background = o.color;
-        if (o.dash) b.classList.add("sug");
-        b.classList.toggle("on", on);
-        if (on) b.style.background = "#CDF56B";
-        b.setAttribute("aria-pressed", on ? "true" : "false");
-        b.querySelector("[data-t]").textContent = o.label + (o.cents === undefined ? "" : " · " + euros(o.cents));
-        b.addEventListener("click", () => {
-          filter = kept.filter = o.id;
-          load();
-        });
-        return b;
-      })
-    );
+  // Dos filtros: una tarjeta (se elige en una hoja) y los que están sin categoría. Se usa uno u otro.
+  function filters(data) {
+    const pick = (id) => {
+      filter = kept.filter = id;
+      el.scrollTop = 0;
+      load();
+    };
+    const cards = data.cards.filter((k) => k.spentCents || "tarjeta=" + k.id === filter).map((k) => ({ ...k, id: "tarjeta=" + k.id, sub: euros(k.spentCents) }));
+    if (data.noCardCents || filter === "tarjeta=0") cards.push({ id: "tarjeta=0", name: "Sin tarjeta", sub: euros(data.noCardCents), color: "var(--surface)" });
+    const mine = cards.find((k) => k.id === filter);
+    const b = q("[data-cards]");
+    b.hidden = cards.length < 2 && !mine; // con una sola no hay nada que elegir
+    b.className = mine ? "chip on papel" : "chip";
+    b.querySelector("[data-ic]").replaceChildren(mine ? html(`<i style="background:${mine.color}"></i>`) : html(iconSize(ICON.card, 18)));
+    b.querySelector("[data-t]").textContent = mine ? mine.name : "Todas las tarjetas";
+    b.onclick = () => cardSheet([{ id: "", name: "Todas", sub: euros(data.totalCents), color: "var(--surface)" }, ...cards], mine ? filter : "", pick, undefined, { title: "¿Qué tarjeta?", cash: false });
+
+    const p = q("[data-pending]");
+    const on = filter === "categoria=0";
+    p.hidden = !data.noCategoryCount;
+    p.className = on ? "chip on papel" : "chip";
+    p.setAttribute("aria-pressed", on ? "true" : "false");
+    p.textContent = "Por revisar · " + data.noCategoryCount;
+    p.onclick = () => pick(on ? "" : "categoria=0");
+    q("[data-filters]").hidden = b.hidden && p.hidden;
   }
 
   function loadMonth(id) {
@@ -120,85 +120,39 @@ export function renderHistorial(params) {
       view.current = data.current;
       view.month = kept.month = data.month;
       latest = data.latest;
+      // El último sin categoría ya la tiene: se vuelve a ver todo.
+      if (!only && filter === "categoria=0" && data.noCategoryCount === 0) {
+        filter = kept.filter = "";
+        load();
+        return;
+      }
       if (only) {
         const n = Number(only.split("=")[1]);
         const mine = (only.startsWith("tarjeta") ? data.cards : data.categories).find((x) => x.id === n);
         q("[data-title]").textContent = mine ? mine.name : only.startsWith("tarjeta") ? "Sin tarjeta" : "Por revisar";
       } else {
         month.draw(data.month, latest);
-        chips(data);
+        filters(data);
       }
-      q("[data-count]").textContent = (only ? monthLabel(data.month) + " · " : "") + count(data.charges.length);
-      q("[data-total]").textContent = euros(data.chargesTotalCents);
-      note(filter ? "" : compareText(data));
-      list(data.charges, data, oneCategory ? "card" : "category", "No hay pagos este mes.");
+      sum(data.chargesTotalCents, (only ? monthLabel(data.month) + " · " : "") + count(data.charges.length), filter ? "" : compareText(data));
+      list(data.charges, data, oneCategory ? "card" : "category", `No hay pagos en ${monthLabel(data.month)}.`);
     });
   }
-
-  function drawAll(id) {
-    if (id !== turn) return;
-    const { shown, data } = kept.all;
-    more.hidden = !data.next;
-    list(shown, data, "history", "Aún no hay pagos registrados.");
-  }
-  function loadAll(id) {
-    note("Primero los últimos que llegaron");
-    const pages = kept.all && kept.all.shown.length > 100 ? kept.all : null;
-    if (pages) drawAll(id);
-    return swr("/history", (data) => {
-      if (id !== turn) return;
-      // Con más páginas ya abiertas se renueva solo la primera.
-      const last = data.charges.at(-1);
-      const at = pages && last ? pages.shown.findIndex((c) => c.id === last.id) : -1;
-      kept.all = at >= 0 ? { shown: [...data.charges, ...pages.shown.slice(at + 1)], data: { ...data, next: pages.data.next } } : { shown: data.charges, data };
-      drawAll(id);
-    });
-  }
-  more.addEventListener("click", async () => {
-    const id = turn;
-    busy(more, true);
-    try {
-      const data = await api("/history?antes=" + kept.all.data.next);
-      const top = el.scrollTop;
-      kept.all = { shown: [...kept.all.shown, ...data.charges], data };
-      drawAll(id);
-      el.scrollTop = top;
-    } catch (err) {
-      q(".error").textContent = err.message;
-    } finally {
-      busy(more, false);
-    }
-  });
 
   async function runSearch(id, text) {
     const data = await api("/search?q=" + encodeURIComponent(text));
     if (id !== turn) return;
-    q("[data-count]").textContent = count(data.count);
-    q("[data-total]").textContent = euros(data.totalCents);
-    q("[data-sum]").hidden = false;
-    note("En todos los meses");
-    list(data.charges, data, "category", `No hay pagos con «${text}».`);
+    sum(data.totalCents, count(data.count) + " en todos los meses");
+    list(data.charges, data, "category", `No hay pagos con «${text}».`, false); // la lista se corta en 200: el total de un día podría faltar
   }
 
-  // Pinta lo que toque: lo buscado, el mes o todos.
+  // Pinta lo que toque: lo buscado o el mes.
   function load() {
     const id = ++turn;
     const text = input ? input.value.trim() : "";
     q(".error").textContent = "";
-    more.hidden = true;
-    if (!only) {
-      // Con un mes a la vista, su selector; si no, qué se está viendo.
-      const whole = !!text || mode === "todos";
-      month.hidden = whole;
-      q("[data-all-title]").hidden = !whole;
-      q("[data-all-title]").textContent = text ? "Resultados" : "Todos los pagos";
-      q(".par").style.visibility = text ? "hidden" : "";
-      for (const b of el.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", b.dataset.mode === mode ? "true" : "false");
-      q("[data-clear]").hidden = !input.value;
-      if (text || mode === "todos") q("[data-chips]").hidden = true;
-    }
-    q("[data-sum]").hidden = !text && mode === "todos";
-    const work = text ? runSearch(id, text) : mode === "todos" ? loadAll(id) : loadMonth(id);
+    if (text) q("[data-filters]").hidden = true;
+    const work = text ? runSearch(id, text) : loadMonth(id);
     return work.catch((err) => {
       if (id !== turn) return;
       q(".error").textContent = err.message;
@@ -217,15 +171,17 @@ export function renderHistorial(params) {
       filter = kept.filter = "";
       load();
     });
-    q("[data-left]").prepend(month);
+    q(".topbar").prepend(month);
     el.append(tabBar("/historial"));
-    const setMode = (m) => {
-      mode = kept.mode = m;
-      input.value = "";
-      el.scrollTop = 0;
-      load();
+    // La lupa cambia el mes por el campo de buscar; Quitar lo deja como estaba.
+    const searching = (on) => {
+      q(".field").hidden = !on;
+      month.hidden = q("[data-find]").hidden = on;
     };
-    for (const b of el.querySelectorAll("[data-mode]")) b.addEventListener("click", () => setMode(b.dataset.mode));
+    q("[data-find]").addEventListener("click", () => {
+      searching(true);
+      input.focus();
+    });
     // Buscador: se espera a que se deje de escribir.
     let timer = null;
     input.addEventListener("input", () => {
@@ -234,7 +190,9 @@ export function renderHistorial(params) {
     });
     input.addEventListener("keydown", (e) => e.key === "Enter" && input.blur());
     q("[data-clear]").addEventListener("click", () => {
+      clearTimeout(timer);
       input.value = "";
+      searching(false);
       load();
     });
   }
@@ -246,5 +204,5 @@ export function renderHistorial(params) {
 
 // Al salir de la cuenta no debe quedar nada de ella.
 export function forgetHistorial() {
-  Object.assign(kept, { mode: "mes", filter: "", month: null, all: null });
+  Object.assign(kept, { filter: "", month: null });
 }

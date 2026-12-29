@@ -1,7 +1,7 @@
 // Fallos corregidos en diciembre de 2026: cada prueba reproduce lo que le pasaba al usuario.
 import { describe, expect, it } from "vitest";
 import { foreignCurrency, parseAmount } from "../public/js/importe.js";
-import { leftShown, paidOn } from "../public/js/format.js";
+import { leftShown } from "../public/js/format.js";
 import { cuenta } from "./ayuda.js";
 
 const DIA = 86400000;
@@ -33,11 +33,6 @@ describe("importes", () => {
   it("lo gastado más lo que queda suma el presupuesto", () => {
     expect(leftShown(150000, 55850)).toBe(94100);
     expect(leftShown(25000, 41000)).toBe(-16000);
-  });
-
-  it("la fecha del historial se lee bien", () => {
-    expect(paidOn(Date.now())).toBe("Pago de hoy");
-    expect(paidOn(Date.UTC(2025, 10, 12, 12))).toBe("Pago del 12 nov 2025");
   });
 });
 

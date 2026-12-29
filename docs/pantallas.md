@@ -196,20 +196,24 @@ Historial y Presupuesto.
 
 ## Historial
 
-- **Para qué**: todos los pagos en un solo sitio (antes eran dos pantallas, Movimientos e Historial). Es una sección.
-- **Barra**: a la izquierda ‹ mes › (el mismo mes que las demás secciones); a la derecha, el selector **Mes / Todos** (`.par`).
-- **Mes**: buscador "Buscar en cualquier mes"; fichas deslizables **Todo**, **Por revisar**, una por tarjeta con su gasto y
-  **Sin tarjeta**; número de pagos, total y comparación con el mes anterior; lista por días en modo categoría.
+- **Para qué**: todos los pagos en un solo sitio. Es una sección.
+- **Barra**: a la izquierda ‹ mes › (el mismo mes que las demás secciones); a la derecha, la lupa.
+- **Total**: lo gastado en el mes 58/800; debajo, "14 pagos" y la comparación con el mes anterior. Con un filtro, solo lo suyo.
+- **Filtros**, que siempre caben enteros:
+  - **Todas las tarjetas** abre la hoja "¿Qué tarjeta?" con lo gastado en cada una y **Sin tarjeta**. Al elegir, la ficha lleva su color
+    y su nombre. No sale si solo hay una.
+  - **Por revisar · 2**: los de ese mes sin categoría (sale si hay alguno). Se usa uno u otro, no los dos.
+- **Lista** por días, según la fecha del pago. Junto al día, lo gastado en él si hubo más de un pago.
 - **Marcas**: "¿repetido?" punteado bajo el importe si parece apuntado dos veces. Los gastos sin enviar van arriba, en "Pendiente de
   enviar".
-- **Todos**: los pagos de 100 en 100 (**Ver más antiguos**) según fueron llegando, no por su fecha, agrupados por día de
-  registro y en modo *historial*. Si el pago es de otro día lleva "Pago del 3 nov 2026".
-- **Buscar**: la barra dice "Resultados" y la lista pasa a ser la de todos los meses, con su total. **Quitar** vuelve a lo de antes.
+- **Buscar**: la lupa cambia el mes por el campo "Buscar en cualquier mes"; la lista pasa a ser la de todos los meses, con su total.
+  **Quitar** vuelve a lo de antes.
 - **Con filtro** (`?tarjeta=` o `?categoria=`, `0` = sin): se abre desde una tarjeta, una categoría o Comparar como pantalla
   de detalle, con volver y sin barra de secciones, y enseña solo los pagos de ese mes.
-- **Al volver de un pago** se sigue en la misma vista, con el mismo filtro y en el mismo punto de la lista.
-- **Vacía**: "No hay pagos este mes." / "Aún no hay pagos registrados."
-- **API**: `GET /api/month?tarjeta=` o `?categoria=`, `GET /api/history?antes=`, `GET /api/search?q=`.
+- **Al volver de un pago** se sigue con el mismo filtro y en el mismo punto de la lista.
+- **Vacía**: "No hay pagos en noviembre.", sin total.
+- **API**: `GET /api/month?tarjeta=` o `?categoria=` (`noCategoryCount`: los del mes sin categoría), `GET /api/search?q=`.
+  `GET /api/history?antes=` sigue para la app de iPhone.
 
 ## Por revisar
 

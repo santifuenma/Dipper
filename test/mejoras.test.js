@@ -138,6 +138,18 @@ describe("movimientos", () => {
 });
 
 describe("comercios recordados", () => {
+  it("el mes dice cuántos de sus pagos están sin categoría", async () => {
+    const a = await cuenta();
+    await a.ingest(pago("BAR", "5,00 €"));
+    await a.ingest(pago("CINE", "7,00 €"));
+    expect((await a.call("/month")).data.noCategoryCount).toBe(2);
+    const { items } = (await a.call("/pending")).data;
+    await a.call(`/pending/${items[0].id}/confirm`, { categoryId: a.cat("Ocio"), remember: false });
+    expect((await a.call("/month")).data.noCategoryCount).toBe(1);
+    // Con un filtro puesto se sigue contando el mes entero.
+    expect((await a.call("/month?categoria=" + a.cat("Ocio"))).data.noCategoryCount).toBe(1);
+  });
+
   it("se ven, se cambian y se olvidan", async () => {
     const a = await cuenta();
     await a.ingest(pago("BAR PEPE", "3", 9));
