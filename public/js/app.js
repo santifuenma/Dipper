@@ -20,6 +20,7 @@ import { renderVerCategoria } from "./views/ver-categoria.js";
 import { forgetHistorial, renderHistorial } from "./views/historial.js";
 import { renderComparar } from "./views/comparar.js";
 import { renderPago } from "./views/pago.js";
+import { maybeNews } from "./views/novedades.js";
 import { renderOnboarding } from "./views/onboarding.js";
 import { renderPresupuesto } from "./views/presupuesto.js";
 import { renderNuevoGasto } from "./views/nuevo-gasto.js";
@@ -105,6 +106,7 @@ async function boot() {
         session.user = me.user;
         session.authMethod = me.authMethod;
         if (inOnboarding() && (location.hash.slice(1) || "/") === "/") go("/bienvenida");
+        maybeNews();
       })
       .catch((err) => {
         // Sin conexión se queda como está; solo si el servidor dice que la sesión ya no vale se vuelve a Entrar.

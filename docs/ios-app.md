@@ -90,7 +90,7 @@ simulador y comprobar contra el servidor de pruebas. Documentos de referencia en
 
 ### Fase 2: Inicio y lectura del mes
 - Inicio: total del mes, aire del presupuesto en 20 segmentos, abanico de tarjetas, recuadros de categoría, navegación entre meses (`GET /api/month`).
-- **Pendiente de llevar a Swift (28-12-2026):** la cifra grande es lo que queda; recuadros con "X € restantes" / "X € de más" según `budgetCents` (no `limitCents`); nómina y ahorro (`incomeCents`, `savingsCents`, `unassignedCents`, `savingsDone`, `savedTotalCents`, `savingsTurn`, `/api/savings`, `payday`, `/api/budget/fit`); "Pago borrado · Deshacer" (`/restore`); "¿repetido?" (`repeatedOf`, `notRepeated`); terminar y recuperar categorías (`/end`, `/restore`, `ended`, `lastMonth`); gastos a mano sin conexión con `clientKey`. Todo se calcula en el servidor; ver [flujos.md](flujos.md).
+- **Pendiente de llevar a Swift (28-12-2026):** la cifra grande es lo que queda; recuadros con "X € restantes" / "X € de más" según `budgetCents` (no `limitCents`); nómina y ahorro (`incomeCents`, `savingsCents`, `unassignedCents`, `savingsDone`, `savedTotalCents`, `savingsTurn`, `/api/savings`, `payday`, `/api/budget/fit`); "Pago borrado · Deshacer" (`/restore`); "¿repetido?" (`repeatedOf`, `notRepeated`); terminar y recuperar categorías (`/end`, `/restore`, `ended`, `lastMonth`); gastos a mano sin conexión con `clientKey`; novedades tras actualizar (`user.news`, `/api/news`). Todo se calcula en el servidor; ver [flujos.md](flujos.md).
 - Ver tarjeta, Ver categoría, Movimientos, Historial, Pago (solo lectura).
 - Caché local y "mostrar al abrir, actualizar por detrás".
 - **Hecho cuando:** los números coinciden con los de la PWA para el mismo mes y usuario.

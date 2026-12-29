@@ -1,4 +1,5 @@
 // Pantalla "Inicio" (Inicio.dc.html).
+import { maybeNews } from "./novedades.js";
 import { closeSheet, countTo, dots, guidedTour, makeReorderable, monthNav, planSheet, savingsSheet, tabBar } from "../components.js";
 import { api, keepWarm, net, onReturn, prefetch, swr } from "../api.js";
 import { queued } from "../cola.js";
@@ -641,6 +642,7 @@ export function renderInicio() {
   draw();
   load().then(() => {
     guide();
+    maybeNews();
     prefetch("/charges/new"); // Nuevo gasto se abre con todo puesto, también sin conexión
   });
   onReturn(el, () => {

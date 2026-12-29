@@ -226,6 +226,13 @@ Historial y Presupuesto.
 - **API**: `GET /api/pending`, `POST /api/pending/:id/confirm`, `POST /api/pending/:id/undo`, `POST /api/charges/:id/delete`,
   `POST /api/categories`.
 
+## Novedades
+
+- **Muestra**: "Novedades de Dipper" con las bolitas, de 3 a 5 novedades (icono en círculo de color, título y una frase) y
+  **Continuar**. Sube desde abajo y tapa todo, también las hojas; las novedades entran una detrás de otra.
+- **Cuándo**: una vez por persona, la primera vez que está en Inicio tras publicarse. Reglas en [Novedades](flujos.md#novedades).
+- **API**: `GET /api/news`, `POST /api/news` (`seen`).
+
 ## Nuevo gasto
 
 - **Sube desde abajo**; se cierra con ✕. Va en **dos pasos**, y cada uno pregunta una sola cosa.

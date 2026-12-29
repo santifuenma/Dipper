@@ -12,6 +12,7 @@ pantalla, se indica con 📱 (ver [`auditoria.md`](auditoria.md)).
 - [Reconocer la tarjeta](#reconocer-la-tarjeta)
 - [Por revisar](#por-revisar)
 - [Bienvenida de cuentas nuevas](#bienvenida-de-cuentas-nuevas)
+- [Novedades](#novedades)
 - [Rendimiento y caché](#rendimiento-y-caché)
 - [Avisos push](#avisos-push)
 - [Editar un pago](#editar-un-pago)
@@ -123,6 +124,17 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 | Recordatorio | Con la bienvenida terminada y `reminder_off = 0`, el Inicio enseña lo primero que falte según `checklist` del servidor: tarjeta (hay alguna), Apple Pay (ha llegado algún pago de Apple Pay), avisos (hay una suscripción), Face ID (hay una passkey). Con ✕ se quita (`reminder_off = 1`); si todo está hecho se quita solo. |
 | Repetir | `restart`: vuelve al paso 0 y reactiva guía y recordatorio. |
 | A Swift | Toda la lógica está en el servidor; la app nativa solo pinta los pasos. |
+
+## Novedades
+
+| Regla | Detalle |
+|---|---|
+| Textos | En el servidor (`NEWS` en `src/news.js`): la app solo los pinta, también la de Swift. |
+| Anunciar una actualización | Subir `NEWS.id` y cambiar los textos. Sin subirlo no le sale a nadie (arreglos pequeños). |
+| Quién las ve | Todas las cuentas con `users.news_seen` menor que `NEWS.id` (viaja como `user.news` en /auth/me y al entrar). Una sola vez por persona, no por dispositivo. Quien se salta varias ve solo las últimas. |
+| Quién no | Las cuentas nuevas: se crean ya al día. Con la bienvenida o la guía de globos a medias, esperan a que terminen. |
+| Vistas | Al tocar **Continuar**. Si se cierra la app antes o no hay conexión, vuelven a salir. |
+| Al publicar | La migración 0019 va **antes** que el código: sin la columna no se puede entrar. |
 
 ## Rendimiento y caché
 

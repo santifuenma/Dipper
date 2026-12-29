@@ -6,6 +6,7 @@ import { handleCategories } from "./categories.js";
 import { handleSavings } from "./savings.js";
 import { handleCharges } from "./charges.js";
 import { handleBudget } from "./budget.js";
+import { handleNews } from "./news.js";
 import { handleOnboarding } from "./onboarding.js";
 import { runNotices } from "./notices.js";
 import { handlePush } from "./push.js";
@@ -45,6 +46,7 @@ export default {
         (await handlePayments(request, env, url, user, ctx)) ||
         (await handlePush(request, env, url, user)) ||
         (await handleOnboarding(request, env, url, user)) ||
+        (await handleNews(request, env, url, user)) ||
         (await handleRemembered(request, env, url, user)) ||
         (await handleFixed(request, env, url, user)) ||
         (await handleCards(request, env, url, user)) ||
