@@ -60,11 +60,11 @@ Etiquetas de sección (13/700 `--muted`): clase `.label`.
 | Pieza | Especificación | Código |
 |---|---|---|
 | **Ficha** | Pastilla de 44 de alto, radio 99, padding 0 14, letra 14/700, blanca con borde `--line`. **Elegida**: borde `--ink` y se rellena del color que toque (categoría o lima). **Sugerida**: borde punteado `--line-dash`. | `.chip`, `.on`, `.sug` |
-| **Ficha "+ Nueva"** | Última ficha de las categorías en Por revisar y Nuevo gasto: punteada, `ICON.plus` de 16 y "Nueva". Abre la *hoja de categoría nueva*. | `newCategoryChip()` |
+| **Ficha "+ Nueva"** | Última ficha de las categorías en Por revisar: punteada, `ICON.plus` de 16 y "Nueva". Abre la *hoja de categoría nueva*. | `newCategoryChip()` |
 | **Rejilla de fichas** | Dos columnas iguales con hueco 8. Fichas de 44 con icono de 18 y nombre, alineados a la izquierda; la última es "+ Nueva" en Por revisar. Para elegir categoría en Por revisar, Pago y Comercios recordados. | `.chips-fill`, `categoryChip()` |
 | **Ficha de comercio** | Ficha con un punto de 8 del color de la categoría del comercio a la izquierda. Elegida: fondo del color de la categoría y punto en `--ink`. | `merchantEditor` |
-| **Ficha de categoría con icono** | 44 de alto, padding 0 14 0 12, icono de categoría 20 + nombre 15/700. En dos filas, con hueco 8, que se deslizan juntas (`.dos-filas`). Elegida: fondo del color de la categoría, borde `--ink`. | Nuevo gasto |
-| **Ficha de tarjeta** | De 128 a 190 de ancho según el nombre, 56 de alto (48 en Nuevo gasto), radio 16, borde `--line` (o `#6A6A74` si es negra), fondo del color de la tarjeta. Nombre 15/800 y "···· 1234" 12/600 con interletra 1,2. No elegida: igual, sin atenuar. Elegida: anillo de 2 en `--bg` + 2 en `--ink`. Opcionalmente termina con **Efectivo / Otros** (blanca). Fila con deslizamiento horizontal. En Pago, la tarjeta usada va la primera. | `cardChips()` |
+| **Recuadro para elegir categoría** | Como los de Inicio, a dos columnas con hueco 10 (92 de alto como poco; si no caben, se deslizan): radio 20, líquido de su color, icono en círculo y nombre 15/700 arriba; abajo, "te quedarán" 13/600 y la cifra 24/800. Si se pasa, "te pasarás" va en pastilla `--ink`. Marcada: anillo de 2 en `--bg` + 2,5 en `--ink`. | `.elegir`: Nuevo gasto |
+| **Ficha de tarjeta** | De 128 a 190 de ancho según el nombre, 56 de alto, radio 16, borde `--line` (o `#6A6A74` si es negra), fondo del color de la tarjeta. Nombre 15/800 y "···· 1234" 12/600 con interletra 1,2. No elegida: igual, sin atenuar. Elegida: anillo de 2 en `--bg` + 2 en `--ink`. Opcionalmente termina con **Efectivo / Otros** (blanca). Fila con deslizamiento horizontal. En Pago, la tarjeta usada va la primera. | `cardChips()` |
 
 ## Pastillas
 
@@ -78,7 +78,7 @@ Etiquetas redondeadas (radio 99) que informan o cambian de estado. No son fichas
 | Activar / Activado (Face ID en Ajustes) | 13/800, padding 5 11, borde `--line`; blanca o lima |
 | Sin repartir / Todo repartido / Te pasas (Presupuesto) | 15/800, padding 5 14; blanca, lima o `#FFC2A1` |
 | Apple Pay activo (detalle de tarjeta) | 13/700, blanca, con `ICON.check` 14 |
-| Fecha: Hoy / Ayer / Otra fecha (Nuevo gasto) | Alto 44, 14/700. Elegida: fondo `--ink` y texto blanco. "Otra fecha" abre el selector de fecha del sistema y muestra la elegida |
+| Fecha, tarjeta, Cada mes y Devolución (Nuevo gasto) | Ficha de 44 con icono de 18 y nombre 15/700, en dos filas centradas (`.datos`). Encendidas: Cada mes `#CDB6FF`, Devolución `#98EBC6` y borde `--ink` |
 
 ## Tarjeta de pago
 
@@ -176,10 +176,10 @@ El líquido sube al aparecer (900 ms).
 
 | Pieza | Especificación | Código |
 |---|---|---|
-| **Importe grande** | "importe" 14/600 `--muted`, número `min(72, 8,6 %)`/800 con interletra −3 (gris al 28 % si está vacío), cursor parpadeante de 4 de ancho y "€" 34/700. A la derecha de la etiqueta caben fichas (en Nuevo gasto, "Devolución" y "Cada mes"). | `bigAmount(etiqueta, extra)`: Nuevo gasto y hoja de Presupuesto |
+| **Importe grande** | "importe" 14/600 `--muted`, número `min(72, 8,6 %)`/800 con interletra −3 (gris al 28 % si está vacío), cursor parpadeante de 4 de ancho y "€" 34/700. | `bigAmount(etiqueta, extra)`: hoja de Presupuesto. En Nuevo gasto, centrado y hasta 108 (`.cifra`) |
 | **Buscador** | Campo con icono con `ICON.search` y "Buscar en cualquier mes". Espera 250 ms tras escribir. | `historial.js` |
 | **Comercios que coinciden** | Debajo del campo del comercio, sin mover lo demás: caja de radio 16 con hasta 3 comercios tuyos (punto del color de su categoría y nombre). Tocar uno lo escribe y elige su categoría. | `nuevo-gasto.js` |
-| **Teclado numérico** | Rejilla 3×4 con hueco 8 (6 en Nuevo gasto) que ocupa el alto libre (teclas de 44 como poco): 1–9, coma, 0 y borrar. Teclas blancas, radio 16, borde `--line`, 22/700. Máximo 6 cifras y 2 decimales; el importe se escribe con punto de miles; un solo separador. **Sin decimales** (Presupuesto): sin coma, el hueco queda vacío, y máximo 6 cifras. | `keypad({ decimals, maxLength })`: Nuevo gasto y hoja de Presupuesto |
+| **Teclado numérico** | Rejilla 3×4 con hueco 8 que ocupa el alto libre (teclas de 44 como poco): 1–9, coma, 0 y borrar. Teclas blancas, radio 16, borde `--line`, 22/700. Máximo 6 cifras y 2 decimales; el importe se escribe con punto de miles; un solo separador. **Sin decimales** (Presupuesto): sin coma, el hueco queda vacío, y máximo 6 cifras. **Con cuentas** (Nuevo gasto): 4 columnas de teclas redondas de hasta 76, con ÷ × − + a la derecha en lila suave; primero se hacen × y ÷. | `keypad({ decimals, maxLength, ops })` y `cuentas.js`: Nuevo gasto y hoja de Presupuesto |
 | **Selectores de icono y color** | Círculos de 44, siete por fila y repartidos de borde a borde (`.siete`). Elegido: anillo de 2 en el fondo + 2 en `--ink` (`.pick`). El séptimo hueco es un redondo punteado con flecha que abre y cierra el resto. Los colores de tarjeta son los 6 de `CARD_COLORS`; los de categoría, 6 de partida siempre visibles y, tras «Más colores», otros **35 pasteles distintos entre sí** (`PASTEL_COLORS`, cada uno con su nombre), siete por fila: rosas y rojos, naranjas y amarillos, verdes, azules, y lilas y neutros. La tinta se lee en todos (contraste mínimo 6:1). No hay selector libre: solo se elige de la gama. Un color que ya tenga la categoría y no esté en la gama (de una versión anterior) se sigue viendo y marcado. Los iconos de categoría son 26 (`CATEGORY_ICONS`). De serie se ven los 6 iconos y los 6 colores de siempre; el resto (y el selector libre) está tras los botones «Más iconos» y «Más colores» (de línea punteada, «Menos» para cerrar); un icono o color extra ya elegido se ve igualmente, y al editar una categoría que usa uno, su bloque se abre solo. | Formularios |
 
 ## Decoración

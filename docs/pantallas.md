@@ -228,24 +228,26 @@ Historial y Presupuesto.
 
 ## Nuevo gasto
 
-- **Sube desde abajo**; se cierra con ✕.
-- **Muestra**: "importe" con las fichas **Devolución** y **Cada mes** a la derecha, e importe grande; campo
-  "¿Dónde? Mercadona…" con icono de tienda y, al escribir, los *comercios que coinciden*; **+ Concepto** abre
-  a su lado el campo del concepto; "Categoría" (fichas de 44 con icono en **dos filas** que se deslizan juntas, las más usadas de
-  los últimos 90 días primero, y **+ Nueva** al final; "Categoría ·
-  sugerida" si la propone Dipper); "Tarjeta" (la del último gasto a mano, elegida y primera, más Efectivo);
-  "Fecha" (Hoy, Ayer, Otra fecha); teclado numérico; botón **Guardar gasto** / **Guardar devolución** /
-  **Guardar y repetir** (activo con importe y categoría).
-- **iPhone SE y mini** (alto ≤ 720 o ancho ≤ 380): sin rótulos, y Devolución y Cada mes pasan detrás de las fechas. Las teclas
-  nunca bajan de 44.
+- **Sube desde abajo**; se cierra con ✕. Va en **dos pasos**, y cada uno pregunta una sola cosa.
+- **1. El importe**: la cifra muy grande y centrada; debajo, dos filas de fichas: **fecha** (Hoy) y **con qué se paga** (la del último
+  gasto a mano), ya rellenas, y **Cada mes** y **Devolución**, siempre a la vista y que se encienden con un toque. La fecha abre la
+  hoja "¿Cuándo?" (Hoy, Ayer, Otra fecha) y la tarjeta, "¿Con qué has pagado?". Teclado redondo con **÷ × − +** a la derecha: el
+  total sale en grande mientras se escribe y la cuenta, en pequeño encima ("27 × 25 ÷ 30" → 22,50). Se guarda solo el resultado.
+  El botón dice lo que falta: "Escribe el importe" o **Elegir categoría**.
+- **2. La categoría**: arriba el importe y ‹ para volver a él; campo "¿Dónde? Mercadona…" con los *comercios que coinciden* y
+  **+ Concepto**; "¿En qué lo has gastado?" y las categorías en recuadros con su líquido, las más usadas de los últimos 90 días
+  primero, cada una **como quedaría con este gasto**: "te quedarán 147 €", "te pasarás 48 €" o, sin presupuesto, "habrás gastado
+  63 €" (del mes de la fecha elegida). **Tocar una guarda el gasto.** Al escribir un comercio conocido se marca la suya con un
+  anillo. Al final, **+ Nueva**. Con más de 7 categorías los recuadros se deslizan.
 - **Sin conexión** (o sin respuesta en 10 s): el gasto se guarda en el móvil y la pantalla de éxito dice "Pendiente de enviar". Sale
   solo al volver la red. Mientras, está arriba en Historial; al tocarlo (`?cola=CLAVE`) se corrige o se borra.
-- **Tras guardar**: pantalla de éxito sobre el fondo con un recuadro que se llena del color de la
-  categoría y un check, "Guardado en Súper", "12,50 € · Visa · hoy" (o "cada mes"), pastilla "quedan 20 €" / "te has pasado
-  20 €" si la categoría tiene presupuesto, **Añadir otro** y **Volver al inicio**.
-- **Editar un gasto fijo** (`?fijo=ID`): título "Gasto fijo", papelera con confirmación, todo relleno, "Día del mes" en
-  lugar de la fecha y **Guardar cambios**. Con `?repetir=1` se abre con "Cada mes" puesto.
-- **API**: `GET /api/charges/new`, `GET /api/suggest?comercio=`, `POST /api/charges`, `GET` y `POST /api/fixed/:id`.
+- **Tras guardar**: las olas de la categoría llenan la pantalla y se queda de su color: check, "Guardado en Súper", "12,50 € · Visa ·
+  hoy" (o "cada mes"), pastilla "quedan 20 €" / "te has pasado 20 €" si tiene presupuesto, **Añadir otro**, **Deshacer** y **Listo**.
+  Deshacer borra lo apuntado (con "Cada mes", también el gasto fijo) y vuelve al paso 2 con todo como estaba.
+- **Editar un gasto fijo** (`?fijo=ID`) o uno **pendiente de enviar** (`?cola=CLAVE`): los mismos dos pasos, rellenos, con papelera.
+  Tocar una categoría solo la elige; se guarda abajo con **Guardar cambios** / **Guardar gasto**. En el fijo, la ficha de la fecha es
+  el día del mes. Con `?repetir=1` se abre con "Cada mes" puesto.
+- **API**: `GET /api/charges/new`, `GET /api/suggest?comercio=`, `POST /api/charges`, `POST /api/charges/:id/delete` (`undo`), `GET /api/month`, `GET` y `POST /api/fixed/:id`.
 
 ## Presupuesto
 
@@ -263,8 +265,8 @@ Historial y Presupuesto.
   (apagado: solo cambia ese mes) y a **Guardar presupuesto**, para no salir y perder los cambios sin querer. Al guardar se
   queda en la pantalla y vuelve la barra.
 - **Escribir un importe**: tocar el total o el importe de una categoría abre una hoja con el título
-  (y el icono de la categoría), el importe grande "al mes" vacío, el teclado de Nuevo gasto sin
-  decimales (máximo 6 cifras) y **Listo**. Lo escrito sustituye al importe; tocar fuera o Listo sin
+  (y el icono de la categoría), el importe grande "al mes" vacío, el teclado numérico sin
+  decimales ni cuentas (máximo 6 cifras) y **Listo**. Lo escrito sustituye al importe; tocar fuera o Listo sin
   escribir no cambia nada. Se guarda, como siempre, con **Guardar presupuesto**.
 - **Reglas**: vale desde el mes que se está viendo; nada baja de 0.
 - **API**: `GET /api/month`, `POST /api/budget`, `POST /api/budget/fit`.

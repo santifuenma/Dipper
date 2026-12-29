@@ -1,6 +1,7 @@
 // Piezas compartidas entre Inicio, Tarjeta, Categoría y Movimientos.
 import { api, changed, prefetch } from "./api.js";
 import { busy, html, ICON, iconSize } from "./dom.js";
+import { pressKey } from "./cuentas.js";
 import { dayKey, dayTitle, euros, eurosInt, leftShown, monthKey, monthLabel, paidOn, shiftMonth, timeOf, typedAmount } from "./format.js";
 import { CATEGORY_COLORS, CATEGORY_ICONS, categoryIcon, paintCard } from "./icons.js";
 
@@ -844,39 +845,33 @@ export function bigAmount(label = "importe", extra = null) {
 
 // Teclado numérico de 3×4 (1–9, coma, 0, borrar). Sin decimales, el hueco de la coma queda vacío.
 // Guarda el texto escrito ("12,5"); onChange lo recibe en cada tecla. maxLength: cifras antes de la coma.
-export function keypad({ decimals = true, maxLength = 6, style = "", onChange }) {
-  const grid = html(
-    `<div data-keys style="${style}display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:8px"></div>`
-  );
+// ops: columna de signos a la derecha para hacer cuentas (ver cuentas.js); entonces las teclas son redondas (.cuentas en style.css).
+export function keypad({ decimals = true, maxLength = 6, style = "", ops = false, onChange }) {
+  const grid = ops
+    ? html(`<div data-keys class="cuentas"></div>`)
+    : html(`<div data-keys style="${style}display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:8px"></div>`);
   let value = "";
   const set = (v) => {
     value = v;
     onChange(value);
   };
-  function press(k) {
-    let a = value;
-    if (k === "del") a = a.slice(0, -1);
-    else if (k === ",") {
-      if (!a.includes(",")) a = (a === "" ? "0" : a) + ",";
-    } else {
-      const i = a.indexOf(",");
-      if (i >= 0 && a.length - i > 2) return;
-      if (a === "0") a = k;
-      else if (i >= 0 || a.length < maxLength) a += k;
-    }
-    set(a);
-  }
+  const SIGNS = { "÷": ["Entre", ICON.divide], "×": ["Por", ICON.times], "−": ["Menos", ICON.minus], "+": ["Más", ICON.plus] };
+  const comma = decimals ? "," : null;
+  const all = ops ? ["1", "2", "3", "÷", "4", "5", "6", "×", "7", "8", "9", "−", comma, "0", "del", "+"] : ["1", "2", "3", "4", "5", "6", "7", "8", "9", comma, "0", "del"];
   grid.replaceChildren(
-    ...["1", "2", "3", "4", "5", "6", "7", "8", "9", decimals ? "," : null, "0", "del"].map((k) => {
+    ...all.map((k) => {
       if (k === null) return document.createElement("span");
       const b = document.createElement("button");
       b.type = "button";
-      b.setAttribute("aria-label", k === "del" ? "Borrar" : k === "," ? "Coma decimal" : k);
-      b.style.cssText = "min-height:0;border:1.5px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer";
+      b.setAttribute("aria-label", k === "del" ? "Borrar" : k === "," ? "Coma decimal" : SIGNS[k] ? SIGNS[k][0] : k);
+      if (!ops) b.style.cssText = "min-height:0;border:1.5px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer";
       b.setAttribute("data-press", "");
-      if (k === "del") b.innerHTML = ICON.keyDelete;
+      if (SIGNS[k]) {
+        b.className = "signo";
+        b.innerHTML = SIGNS[k][1];
+      } else if (k === "del") b.innerHTML = ICON.keyDelete;
       else b.textContent = k;
-      b.addEventListener("click", () => press(k));
+      b.addEventListener("click", () => set(pressKey(value, k, maxLength)));
       return b;
     })
   );

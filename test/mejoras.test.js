@@ -223,6 +223,16 @@ describe("nuevo gasto y avisos de presupuesto", () => {
     expect(await sugiere("Nadie")).toBeNull();
   });
 
+  it("Deshacer borra lo recién apuntado y, si era de cada mes, también el gasto fijo; borrar un pago no", async () => {
+    const a = await cuenta();
+    const apunta = async (merchant) => (await a.call("/charges", { amountCents: 1000, merchant, categoryId: a.cat("Ocio"), repeat: true })).data.id;
+    const fijos = async () => (await a.call("/fixed")).data.items.map((f) => f.name);
+    await a.call(`/charges/${await apunta("Gimnasio")}/delete`, { undo: true });
+    expect([await fijos(), (await a.call("/month")).data.totalCents]).toEqual([[], 0]);
+    await a.call(`/charges/${await apunta("Piscina")}/delete`, {});
+    expect([await fijos(), (await a.call("/month")).data.totalCents]).toEqual([["Piscina"], 0]);
+  });
+
   it("avisa cuando una categoría se acerca al tope o lo pasa", async () => {
     const a = await cuenta(); // Ocio: 150 €
     await a.ingest(pago("CINESA", "100 €", 3));

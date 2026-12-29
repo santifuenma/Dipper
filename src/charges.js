@@ -542,10 +542,14 @@ async function createManual(request, env, user) {
   return json({ id: res.meta.last_row_id }, 201);
 }
 
-async function remove(env, user, id) {
+// undo: "Deshacer" recién apuntado. Si era de cada mes, se va también el gasto fijo que se creó con él.
+async function remove(request, env, user, id) {
+  const { undo } = await readJson(request);
   const row = await env.DB.prepare("SELECT * FROM charges WHERE id = ? AND user_id = ?").bind(id, user.id).first();
   if (!row) return json({ error: "Ese pago ya no existe." }, 404);
+  const fixed = undo === true && /^fijo:(\d+):/.exec(row.ingest_key || "");
   await env.DB.batch([
+    ...(fixed ? [env.DB.prepare("DELETE FROM fixed_expenses WHERE id = ? AND user_id = ?").bind(Number(fixed[1]), user.id)] : []),
     env.DB.prepare("INSERT OR REPLACE INTO deleted_charges (id, user_id, data, deleted_at) VALUES (?, ?, ?, ?)").bind(id, user.id, JSON.stringify(row), Date.now()),
     env.DB.prepare("DELETE FROM charges WHERE id = ? AND user_id = ?").bind(id, user.id),
     purgeDeletedStmt(env),
@@ -590,6 +594,6 @@ export async function handleCharges(request, env, url, user) {
   if (!match) return null;
   const id = Number(match[1]);
   if (m === "GET" && !match[2]) return getOne(env, user, id);
-  if (m === "POST") return match[2] === "delete" ? remove(env, user, id) : match[2] ? restore(env, user, id) : update(request, env, user, id);
+  if (m === "POST") return match[2] === "delete" ? remove(request, env, user, id) : match[2] ? restore(env, user, id) : update(request, env, user, id);
   return null;
 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cleanMerchantName, parseAmount, parseObjects } from "../src/payments.js";
 import { merchantInfo, normalize } from "../src/merchants.js";
 import { daysLeftInMonth, monthSummary } from "../src/charges.js";
+import { calcCents, pressKey, sumShown } from "../public/js/cuentas.js";
 
 describe("parseAmount", () => {
   it.each([
@@ -144,5 +145,24 @@ describe("ingesta: formatos que antes perdían el pago", () => {
   });
   it("el menos tipográfico es una devolución", () => {
     expect(parseAmount("−3,20 €")).toBe(-3.2);
+  });
+});
+
+describe("cuentas al escribir el importe", () => {
+  const escribe = (t) => [...t].reduce((v, k) => pressKey(v, k), "");
+  it("calcula en céntimos, primero × y ÷", () => {
+    for (const [t, c] of [["27×25÷30", 2250], ["12,50+8", 2050], ["10÷3", 333], ["2+3×4", 1400], ["0,1+0,2", 30], ["1,15×3", 345], ["1,01÷2", 51], ["60÷", 6000], ["5÷0", 0], ["5−8", -300], ["", 0], ["12,", 1200], ["8−3−2", 300]])
+      expect([t, calcCents(t)]).toEqual([t, c]);
+  });
+  it("el teclado no deja escribir cuentas rotas", () => {
+    expect(escribe("+5")).toBe("5"); // no empieza por un signo
+    expect(escribe("5+×2")).toBe("5×2"); // el último signo manda
+    expect(escribe("5,+2")).toBe("5+2");
+    expect(escribe("1,234+1,2,3")).toBe("1,23+1,23");
+    expect(escribe("007")).toBe("7");
+    expect(escribe("12345678+,5")).toBe("123456+0,5");
+    expect(pressKey("12+", "del")).toBe("12");
+    expect(escribe("1+".repeat(40)).length).toBeLessThan(30);
+    expect(sumShown("1234,5×2−")).toBe("1.234,5 × 2 −");
   });
 });

@@ -106,6 +106,9 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
 | Gasto fijo, cada mes / descargar | flechas en bucle (`ICON.repeat`) / flecha a una bandeja (`ICON.download`) |
 | Aspecto | círculo medio relleno (`ICON.contrast`) |
 | Borrar una cifra (teclado) | `ICON.keyDelete` |
+| Multiplicar, dividir (teclado) | `ICON.times`, `ICON.divide` |
+| Efectivo | `ICON.cash` |
+| Devolución | `ICON.refund` |
 
 ## Espacios y posiciones
 

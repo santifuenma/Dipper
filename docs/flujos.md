@@ -171,7 +171,9 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 | Fecha | Entre 400 días atrás y un año por delante; si no, error (nunca se guarda con otra fecha). "Otra fecha" se guarda a las 12:00. |
 | Estado | Entra ya resuelto. |
 | De partida | La tarjeta del último gasto a mano (`GET /api/charges/new`). |
-| Categoría sugerida | Al escribir el comercio (3 letras o más) se elige la recordada o la de su cadena conocida (`GET /api/suggest`), solo mientras no se haya elegido una a mano. |
+| Cuentas | Se escribe "27×25÷30" y se guarda el resultado redondeado al céntimo. Primero × y ÷, luego + y −. Tiene que dar más de 0. |
+| Deshacer | Nada más guardar: borra el pago y, si era de cada mes, el gasto fijo (`undo: true` en `POST /api/charges/:id/delete`). Sin conexión, lo saca de la cola. |
+| Categoría sugerida | Al escribir el comercio (3 letras o más) se marca la recordada o la de su cadena conocida (`GET /api/suggest`), solo mientras no se haya elegido una a mano. |
 
 ## Gastos fijos
 

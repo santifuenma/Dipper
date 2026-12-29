@@ -301,24 +301,47 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
-/* Nuevo gasto: todo a la vista y teclas de 44 px como poco. En iPhone SE y mini, menos rótulos y las opciones tras las fechas */
-.nuevo { gap: 10px; }
-.nuevo [data-keys] { gap: 6px !important; }
-.nuevo [data-cards] > button { height: 48px !important; }
-.campos { flex: none; display: flex; border-radius: 20px; }
+/* Nuevo gasto en dos pasos: el importe, con teclado redondo, y la categoría, en recuadros como los de Inicio */
+.nuevo { gap: 0; overflow-x: hidden; }
+.paso { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: min(12px, 1.5dvh); }
+.paso[hidden] { display: none; }
+.cifra { flex: 1 1 0; min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.cifra [data-cuenta] { height: 24px; font-size: 18px; font-weight: 700; line-height: 24px; color: var(--muted); white-space: nowrap; }
+.cifra [data-valor] { display: flex; align-items: baseline; gap: 6px; font-size: calc(var(--k, 1) * min(108px, 13dvh, 26vw)); font-weight: 800; line-height: 1; letter-spacing: -.03em; white-space: nowrap; }
+.cifra .caret { height: .74em; margin-left: 0; }
+.datos { flex: none; display: flex; justify-content: center; gap: 8px; }
+.datos > * { position: relative; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; overflow: hidden; }
+.datos svg { flex: none; width: 18px; height: 18px; }
+.datos > * > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cuentas { --t: min(76px, 9.6dvh, 20vw); flex: none; display: grid; grid-template-columns: repeat(4, var(--t)); grid-auto-rows: var(--t); justify-content: space-between; row-gap: min(12px, 1.2dvh); padding: 4px 0; }
+.cuentas > button { padding: 0; border: 1.5px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.cuentas > button:active { background: var(--ink); color: var(--on-ink); }
+.cuentas > .signo:not(:active) { background: color-mix(in srgb, #CDB6FF 55%, #FFFFFF); }
+:root[data-oscuro] .cuentas > .signo:not(:active) { background: color-mix(in srgb, #CDB6FF 20%, var(--surface)); }
+.campos { flex: none; display: flex; border-radius: 24px; }
 .campos > * { flex: 1; min-width: 0; }
 .campos > div:first-child > label, .campos > label { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; box-sizing: border-box; }
 .campos > label { border-left: 1.5px solid var(--line-soft); }
 .campos > [hidden] { display: none; }
 .mas-concepto { flex: none; height: 46px; padding: 0 16px 0 8px; border: 0; background: transparent; color: var(--muted); font-size: 14px; font-weight: 700; cursor: pointer; }
-/* Dos filas de categorías de 44 px que se deslizan juntas */
-.dos-filas { overflow-x: auto; overscroll-behavior-x: contain; margin: 0 -20px; padding: 2px 20px; }
-.dos-filas > div { display: flex; gap: 8px; width: max-content; }
-.dos-filas > div + div { margin-top: 8px; }
-@media (max-height: 720px), (max-width: 380px) {
-  .nuevo { gap: 6px; }
-  .nuevo [data-head], .solo-alto { display: none !important; }
-}
+.elegir { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 -6px; padding: 4px 6px; overflow-y: auto; overscroll-behavior: contain; }
+.elegir > button { position: relative; isolation: isolate; overflow: hidden; min-width: 0; min-height: 0; box-sizing: border-box; padding: min(12px, 1.4dvh) 12px min(10px, 1.2dvh); border: 1.5px solid var(--line-soft); border-radius: 20px; background: var(--tile); color: var(--ink); display: flex; flex-direction: column; justify-content: space-between; text-align: left; cursor: pointer; }
+.elegir > button > .fill { z-index: -1; }
+.elegir > button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4.5px var(--ink); }
+.elegir > .nueva { align-items: center; justify-content: center; gap: 2px; border: 1.5px dashed var(--line-dash); background: transparent; font-size: 15px; font-weight: 700; }
+.elegir .quien { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; font-weight: 700; letter-spacing: -.3px; line-height: 1.1; }
+.elegir .quien > span:last-child { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.elegir .ic-circle { width: min(32px, 4dvh); height: min(32px, 4dvh); }
+.elegir [data-que] { font-size: 13px; font-weight: 600; line-height: 1.2; }
+.elegir [data-que].mal { display: inline-block; padding: 2px 8px; margin-left: -2px; border-radius: 99px; background: var(--ink); color: var(--on-ink); font-weight: 700; }
+.elegir [data-queda] { font-size: 24px; font-weight: 800; letter-spacing: -.6px; line-height: 1.1; white-space: nowrap; }
+.guardando .elegir { pointer-events: none; }
+.guardado { position: absolute; inset: 0; z-index: 10; box-sizing: border-box; padding: calc(20px + env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); background: var(--tinte); color: var(--ink); display: flex; flex-direction: column; gap: 10px; text-align: center; }
+.guardado > div:first-child { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.guardado .btn { border-color: var(--ink); background: transparent; }
+.guardado .btn-dark { background: var(--ink); }
+.guardado > div:last-child { flex: none; display: flex; gap: 10px; }
+.guardado > div:last-child > .btn { flex: 1 1 0; width: 0; }
 @media (max-height: 720px) {
   /* Pago: los bloques se juntan para que Guardar quepa sin deslizar */
   .pago { padding: 4px 0 0 !important; }

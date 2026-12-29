@@ -1,124 +1,230 @@
-// Pantalla "Nuevo gasto" (NuevoGasto.dc.html). Sube desde abajo; se cierra con la ✕.
-import { api } from "../api.js";
+// Pantalla "Nuevo gasto", en dos pasos: el importe (con cuentas) y la categoría, que guarda al tocarla. Sube desde abajo; se cierra con la ✕.
+import { api, swr } from "../api.js";
 import { dequeue, enqueue, queuedOne } from "../cola.js";
+import { calcCents, isSum, sumShown } from "../cuentas.js";
 import { back } from "../nav.js";
 import { waves } from "../olas.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
-import { dayKey, dayLabel, euros, eurosInt, leftShown, monthKey } from "../format.js";
+import { dayKey, dayLabel, dayTitle, euros, eurosInt, leftShown, monthKey, typedAmount } from "../format.js";
 import { categoryIcon } from "../icons.js";
-import { bigAmount, cardChips, keypad, newCategoryChip } from "../components.js";
+import { cardChips, keypad, newCategorySheet, openSheet } from "../components.js";
+
+const MAX = 100000000; // 1.000.000 €, como en el servidor
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Con ?cola=CLAVE corrige un gasto apuntado sin conexión que aún no se ha enviado (ver cola.js).
-// Con ?fijo=ID edita un gasto fijo: el mismo formulario, con el día del mes en lugar de la fecha.
+// Con ?fijo=ID edita un gasto fijo: lo mismo, con el día del mes en lugar de la fecha.
+// En los dos casos tocar una categoría solo la elige, y se guarda con el botón de abajo.
 export function renderNuevoGasto(params) {
   const fixedId = Number(params.get("fijo")) || null;
-  const low = matchMedia("(max-height: 720px), (max-width: 380px)").matches; // iPhone SE y mini: ver .nuevo en style.css
   const wait = queuedOne(params.get("cola")); // apuntado sin conexión
+  const editing = !!(fixedId || wait);
   const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
   let clientKey = wait ? wait.key : newKey(); // la misma mientras se reintenta: no se apunta dos veces
-  const st = { refund: false, repeat: params.get("repetir") === "1", picked: false, merchants: [], amount: "", cat: null, card: null, date: "hoy", other: null, cats: [], cards: [], saving: false };
+  const clean = () => ({ refund: false, repeat: false, picked: false, amount: "", cat: null, date: "hoy", other: null });
+  const st = { ...clean(), repeat: params.get("repetir") === "1", merchants: [], card: null, cats: [], cards: [], month: null, saving: false };
 
   const el = html(`
     <div class="screen nuevo">
-      <div class="topbar">
-        <a href="#/" data-back class="icon-btn" aria-label="Cerrar">${ICON.close}</a>
-        <span class="title">${fixedId ? "Gasto fijo" : wait ? "Pendiente de enviar" : "Nuevo gasto"}</span>
-        ${fixedId || wait ? `<button type="button" data-delete class="round-btn dash" aria-label="${fixedId ? "Borrar gasto fijo" : "Borrar gasto"}">${ICON.trash}</button>` : `<span style="width:44px"></span>`}
+      <div data-paso="1" class="paso">
+        <div class="topbar">
+          <a href="#/" data-back class="icon-btn" aria-label="Cerrar">${ICON.close}</a>
+          <span class="title">${fixedId ? "Gasto fijo" : wait ? "Pendiente de enviar" : "Nuevo gasto"}</span>
+          ${editing ? `<button type="button" data-delete class="round-btn dash" aria-label="${fixedId ? "Borrar gasto fijo" : "Borrar gasto"}">${ICON.trash}</button>` : `<span style="width:44px"></span>`}
+        </div>
+        <div data-del-hint class="hint-danger"></div>
+        <div class="cifra">
+          <div data-cuenta></div>
+          <div data-valor aria-live="polite"><span data-n></span><span class="caret" aria-hidden="true"></span><span style="font-size:.44em;letter-spacing:0;font-weight:700">€</span></div>
+        </div>
+        <div data-datos class="datos"></div>
+        <div data-tipo class="datos"></div>
+        <div data-keys-box></div>
+        <div class="error" role="alert"></div>
+        <button type="button" data-next class="btn btn-lima" disabled></button>
       </div>
-      <div data-del-hint class="hint-danger"></div>
-
-      <div data-amount-box></div>
-
-      <div class="campos card-box">
-      <div style="min-width:0;position:relative;z-index:3;display:flex">
-        <label style="flex:1;min-width:0">
-          <span style="display:flex;color:var(--muted)">${ICON.store}</span>
-          <input name="merchant" class="en-fila" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Comercio o nota" placeholder="¿Dónde? Mercadona…">
-        </label>
-        <button type="button" data-more class="toggle mas-concepto">+ Concepto</button>
-        <div data-matches class="card-box" style="position:absolute;top:50px;left:0;right:0;border-radius:16px;overflow:hidden;box-shadow:0 14px 30px rgba(27,27,31,.18)" hidden></div>
+      <div data-paso="2" class="paso" hidden>
+        <div class="topbar">
+          <button type="button" data-prev class="icon-btn" aria-label="Volver al importe">${ICON.back}</button>
+          <span data-total class="title" style="font-size:26px;letter-spacing:-.8px"></span>
+          <span style="width:44px"></span>
+        </div>
+        <div class="campos card-box">
+          <div style="min-width:0;position:relative;z-index:3;display:flex">
+            <label style="flex:1;min-width:0">
+              <span style="display:flex;color:var(--muted)">${ICON.store}</span>
+              <input name="merchant" class="en-fila" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Comercio o nota" placeholder="¿Dónde? Mercadona…">
+            </label>
+            <button type="button" data-more class="toggle mas-concepto">+ Concepto</button>
+            <div data-matches class="card-box" style="position:absolute;top:50px;left:0;right:0;border-radius:16px;overflow:hidden;box-shadow:0 14px 30px rgba(27,27,31,.18)" hidden></div>
+          </div>
+          <label data-concept hidden style="min-width:0">
+            <span style="display:flex;color:var(--muted)">${ICON.edit}</span>
+            <input name="concept" class="en-fila" type="text" maxlength="80" autocomplete="off" aria-label="Concepto" placeholder="Concepto">
+          </label>
+        </div>
+        <div data-ask style="flex:none;font-size:22px;font-weight:800;letter-spacing:-.6px;line-height:1.1"></div>
+        <div class="elegir noscroll"></div>
+        <div class="error" role="alert"></div>
+        ${editing ? `<button type="button" data-save class="btn btn-lima" disabled>${fixedId ? "Guardar cambios" : "Guardar gasto"}</button>` : ""}
       </div>
-
-      <label data-concept hidden style="min-width:0">
-        <span style="display:flex;color:var(--muted)">${ICON.edit}</span>
-        <input name="concept" class="en-fila" type="text" maxlength="80" autocomplete="off" aria-label="Concepto" placeholder="Concepto">
-      </label>
-      </div>
-
-      <div style="flex:none">
-        <div data-cat-label class="label solo-alto" style="margin-bottom:6px">Categoría</div>
-        <div data-cats class="noscroll dos-filas"><div></div><div></div></div>
-      </div>
-
-      <div style="flex:none">
-        <div data-cards class="noscroll" style="display:flex;gap:8px;overflow-x:auto;margin:-4px -20px;padding:4px 20px"></div>
-      </div>
-
-      <div data-dates role="group" aria-label="${fixedId ? "Día del mes" : "Fecha"}" class="noscroll" style="flex:none;display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:0 20px"></div>
-
-      <div data-keys-box></div>
-
-      <div class="error" role="alert"></div>
-      <button type="button" data-save class="btn btn-lima" style="flex:none" disabled>${fixedId ? "Guardar cambios" : "Guardar gasto"}</button>
     </div>
   `);
 
   const q = (s) => el.querySelector(s);
-  const value = () => parseFloat(st.amount.replace(",", ".")) || 0;
-  const cents = () => Math.round(value() * 100) * (st.refund ? -1 : 1);
-  const canSave = () => value() > 0 && st.cat !== null && !st.saving;
+  const cents = () => calcCents(st.amount) * (st.refund ? -1 : 1);
+  const valid = () => calcCents(st.amount) > 0 && calcCents(st.amount) <= MAX;
+  const fail = (text) => el.querySelectorAll(".error").forEach((e) => (e.textContent = text));
 
-  // Importe y teclado: los mismos componentes que la hoja de Presupuesto.
-  const toggles = html(`<div style="display:flex;gap:8px"></div>`);
-  const toggle = (key, label, color) => {
-    const b = html(`<button type="button" class="chip hit"></button>`);
-    b.textContent = label;
+  // ---------- Paso 1: el importe ----------
+  const keys = keypad({
+    ops: true,
+    onChange: (v) => {
+      st.amount = v;
+      drawAmount();
+    },
+  });
+  q("[data-keys-box]").replaceWith(keys);
+
+  function drawAmount() {
+    const sum = isSum(st.amount);
+    const value = calcCents(st.amount);
+    // Con una cuenta a medias, el total va en grande y la cuenta encima. Sin cuenta, lo que se escribe.
+    const text = sum ? (value < 0 ? "−" : "") + typedAmount((Math.abs(value) / 100).toFixed(value % 100 ? 2 : 0).replace(".", ",")) : typedAmount(st.amount);
+    q("[data-cuenta]").textContent = sum ? sumShown(st.amount) : "";
+    const n = q("[data-n]");
+    n.textContent = (st.refund && value > 0 ? "−" : "") + (text || "0");
+    n.style.color = st.amount === "" ? "var(--line-dash)" : "";
+    const long = n.textContent.length;
+    q("[data-valor]").style.setProperty("--k", long <= 5 ? 1 : long <= 6 ? 0.86 : long <= 8 ? 0.66 : long <= 10 ? 0.53 : 0.4);
+    const next = q("[data-next]");
+    next.disabled = !valid();
+    next.textContent = value > MAX ? "Es demasiado dinero" : valid() ? "Elegir categoría" : sum && !/[+−×÷]$/.test(st.amount) ? "La cuenta tiene que dar más de 0 €" : "Escribe el importe";
+  }
+
+  // Fecha y con qué se paga: fichas ya rellenas que abren una hoja.
+  const pill = (icon, text, onClick) => {
+    const b = html(`<button type="button" class="chip">${icon}<span></span></button>`);
+    b.lastElementChild.textContent = text;
+    b.addEventListener("click", onClick);
+    return b;
+  };
+  function drawData() {
+    const card = st.cards.find((k) => k.id === st.card);
+    q("[data-datos]").replaceChildren(
+      fixedId ? dayPill : pill(ICON.calendar, dayTitle(when()), dateSheet),
+      pill(card ? ICON.card : ICON.cash, card ? card.name : "Efectivo", cardSheet)
+    );
+    toggles.forEach((b) => b.paint());
+    if (fixedId) dayPill.querySelector("span").textContent = st.other ? `Día ${dayOf()}` : "Día";
+  }
+
+  // El selector de fecha del sistema, invisible, encima de una ficha o una fila. Lo de debajo no se redibuja mientras está
+  // abierto: en el iPhone se cerraría solo.
+  function dateInput(onPick) {
+    const input = document.createElement("input");
+    input.type = "date";
+    input.setAttribute("aria-label", fixedId ? "Día del mes" : "Otra fecha");
+    input.style.cssText = "position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;-webkit-appearance:none;appearance:none;font-size:16px";
+    input.addEventListener("change", () => {
+      if (!input.value) return;
+      const [y, m, d] = input.value.split("-").map(Number);
+      st.other = new Date(y, m - 1, d, 12).getTime();
+      st.date = "otra";
+      onPick();
+    });
+    return input;
+  }
+  const dayPill = html(`<label class="chip">${ICON.calendar}<span></span></label>`);
+  dayPill.append(dateInput(() => (dayPill.querySelector("span").textContent = `Día ${dayOf()}`)));
+
+  const ROW = "position:relative;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden";
+  function dateSheet() {
+    const { sheet, close } = openSheet("¿Cuándo?");
+    const box = html(`<div style="margin-top:16px;display:flex;flex-direction:column;gap:10px"></div>`);
     const paint = () => {
+      for (const r of box.children) {
+        if (!r.dataset.d) continue;
+        const on = r.dataset.d === st.date;
+        r.classList.toggle("btn-dark", on);
+        r.classList.toggle("btn-white", !on);
+        r.setAttribute("aria-pressed", on ? "true" : "false");
+      }
+      box.querySelector("[data-otra]").textContent = st.date === "otra" && st.other ? dayTitle(st.other) : "Otra fecha";
+      ok.hidden = st.date !== "otra";
+      drawData();
+    };
+    for (const [id, label] of [["hoy", "Hoy"], ["ayer", "Ayer"]]) {
+      const b = html(`<button type="button" class="btn" data-d="${id}">${label}</button>`);
+      b.addEventListener("click", () => {
+        st.date = id;
+        paint();
+        close();
+      });
+      box.append(b);
+    }
+    const other = html(`<label class="btn" data-d="otra" style="${ROW}">${ICON.calendar}<span data-otra></span></label>`);
+    const ok = html(`<button type="button" class="btn btn-lima">Listo</button>`);
+    other.append(dateInput(paint));
+    ok.addEventListener("click", close);
+    box.append(other, ok);
+    paint();
+    sheet.append(box);
+  }
+
+  function cardSheet() {
+    const { sheet, close } = openSheet("¿Con qué has pagado?");
+    const box = html(`<div class="noscroll" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-height:46dvh;overflow-y:auto;margin:12px -6px 0;padding:6px"></div>`);
+    box.append(
+      ...cardChips(st.cards, st.card, (id) => {
+        st.card = id;
+        drawData();
+        close();
+      }, st.firstCard)
+    );
+    for (const b of box.children) b.style.maxWidth = b.style.minWidth = "100%";
+    sheet.append(box);
+  }
+
+  // Cada mes y Devolución: siempre a la vista, se encienden con un toque.
+  const toggle = (key, icon, label, color) => {
+    const b = html(`<button type="button" class="chip">${icon}<span>${label}</span></button>`);
+    b.paint = () => {
       b.classList.toggle("on", st[key]);
       b.style.background = st[key] ? color : "";
       b.setAttribute("aria-pressed", st[key] ? "true" : "false");
     };
     b.addEventListener("click", () => {
       st[key] = !st[key];
-      paint();
-      draw();
+      b.paint();
+      drawAmount();
     });
-    paint();
-    b.paint = paint;
-    toggles.append(b);
     return b;
   };
-  const refundChip = toggle("refund", "Devolución", "#98EBC6");
-  const repeatChip = fixedId ? null : toggle("repeat", "Cada mes", "#CDB6FF");
-  const amountEl = bigAmount("importe", toggles);
-  q("[data-amount-box]").replaceWith(amountEl);
-  const keys = keypad({
-    style: "flex:1;min-height:194px;", // 4 teclas de 44 px y sus huecos
-    onChange: (v) => {
-      st.amount = v;
-      draw();
-    },
-  });
-  q("[data-keys-box]").replaceWith(keys);
+  const toggles = [fixedId ? null : toggle("repeat", ICON.repeat, "Cada mes", "#CDB6FF"), toggle("refund", ICON.refund, "Devolución", "#98EBC6")].filter(Boolean);
+  q("[data-tipo]").append(...toggles);
 
-  function drawAmount() {
-    amountEl.show(st.amount === "" || !st.refund ? st.amount : "-" + st.amount);
-    // Con importe y sin categoría, el botón apagado dice lo que falta.
-    if (value() > 0 && st.cat === null) q("[data-save]").textContent = "Elige una categoría";
-    else q("[data-save]").textContent = fixedId ? "Guardar cambios" : st.repeat ? "Guardar y repetir" : st.refund ? "Guardar devolución" : "Guardar gasto";
-    q("[data-save]").disabled = !canSave();
+  // ---------- De un paso a otro ----------
+  function step(n) {
+    const from = q("[data-paso]:not([hidden])");
+    const to = q(`[data-paso="${n}"]`);
+    if (from === to) return;
+    fail("");
+    document.activeElement?.blur();
+    from.hidden = true;
+    to.hidden = false;
+    if (n === 2) {
+      q("[data-total]").textContent = euros(cents());
+      q("[data-ask]").textContent = st.refund ? "¿De qué categoría es?" : fixedId ? "¿En qué categoría va?" : "¿En qué lo has gastado?";
+      loadMonth();
+      drawCats();
+    }
+    if (!reduced()) to.animate([{ translate: n === 2 ? "100% 0" : "-40% 0", opacity: n === 2 ? 1 : 0.3 }, { translate: "0 0", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.2,.9,.3,1)" });
   }
+  q("[data-next]").addEventListener("click", () => valid() && step(2));
+  q("[data-prev]").addEventListener("click", () => !st.saving && step(1));
 
-  const newCat = newCategoryChip((c) => {
-    st.cats.push(c);
-    st.cat = c.id;
-    st.picked = true;
-    drawCats();
-    drawAmount();
-    newCat.scrollIntoView({ inline: "end", block: "nearest" });
-  });
-  newCat.style.fontSize = "15px";
-
+  // ---------- Paso 2: la categoría ----------
   // El concepto se usa poco: ocupa sitio solo cuando se pide (o si ya lo tiene).
   function showConcept(focus) {
     q("[data-concept]").hidden = false;
@@ -128,7 +234,7 @@ export function renderNuevoGasto(params) {
   }
   q("[data-more]").addEventListener("click", () => showConcept(true));
 
-  // Al escribir el comercio: los tuyos que coinciden y, si aún no has elegido categoría, la que le toca.
+  // Al escribir el comercio: los tuyos que coinciden y, si aún no has elegido categoría, se marca la que le toca.
   const merchant = q("[name=merchant]");
   const matches = q("[data-matches]");
   const fold = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -136,10 +242,8 @@ export function renderNuevoGasto(params) {
   function setSuggested(id) {
     if (st.picked || !st.cats.some((c) => c.id === id)) return;
     st.cat = id;
-    q("[data-cat-label]").textContent = "Categoría · sugerida";
-    drawCats();
-    drawAmount();
-    q("[data-cats]").querySelector("[aria-pressed=true]")?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+    markCat();
+    q(".elegir").querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
   function drawMatches() {
     const t = fold(merchant.value);
@@ -180,98 +284,83 @@ export function renderNuevoGasto(params) {
   merchant.addEventListener("keydown", (e) => e.key === "Enter" && merchant.blur());
   merchant.addEventListener("blur", () => setTimeout(() => (matches.hidden = true), 150));
 
+
+  // Lo gastado y el presupuesto del mes del gasto, para decir cómo quedaría cada categoría.
+  function loadMonth() {
+    if (fixedId) return;
+    const m = monthKey(when());
+    if (st.month && st.month.key !== m) st.month = null;
+    swr(m === monthKey(Date.now()) ? "/month" : "/month?month=" + m, (data) => {
+      if (data.month !== m || monthKey(when()) !== m) return;
+      st.month = { key: m, cats: new Map(data.categories.map((c) => [c.id, c])) };
+      if (!q('[data-paso="2"]').hidden) drawFigures();
+    }).catch(() => {}); // sin cifras se puede guardar igual
+  }
+
   function drawCats() {
-    // Dos filas que se deslizan juntas: cada categoría va a la fila más corta, así las primeras quedan a la vista.
-    const rows = [...q("[data-cats]").children];
-    const long = [0, 0];
-    const chips = [
+    const box = q(".elegir");
+    const add = html(`<button type="button" class="nueva" data-press>${ICON.plus}<span>Nueva</span></button>`);
+    add.addEventListener("click", () =>
+      newCategorySheet((c) => {
+        st.cats.push(c);
+        drawCats();
+        pick(c.id);
+      })
+    );
+    box.replaceChildren(
       ...st.cats.map((c) => {
-        const on = st.cat === c.id;
-        const b = html(`<button type="button" style="flex:none;height:44px;box-sizing:border-box;padding:0 14px 0 12px;border-radius:99px;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap;transition:background .2s,transform .3s cubic-bezier(.3,1.6,.5,1)"></button>`);
-        b.setAttribute("aria-pressed", on ? "true" : "false");
-        b.classList.toggle("papel", on);
-        b.style.background = on ? c.color : "var(--surface)";
-        b.style.border = on ? "1.5px solid var(--ink)" : "1.5px solid var(--line)";
-        b.style.transform = on ? "translateY(-2px)" : "none";
-        b.innerHTML = categoryIcon(c.icon, 20);
-        b.append(c.name);
-        b.addEventListener("click", () => {
-          st.cat = c.id;
-          st.picked = true;
-          q("[data-cat-label]").textContent = "Categoría";
-          drawCats();
-          drawAmount();
-        });
+        const b = html(`
+          <button type="button" data-press>
+            <div class="fill" style="height:0"></div>
+            <span class="quien"><span class="ic-circle tile-ic"></span><span data-name></span></span>
+            <span><span data-que></span><span data-queda style="display:block"></span></span>
+          </button>
+        `);
+        b.dataset.id = c.id;
+        b.querySelector(".fill").style.setProperty("--color", c.color);
+        const ic = b.querySelector(".ic-circle");
+        ic.style.background = c.color;
+        ic.innerHTML = categoryIcon(c.icon, 18);
+        const name = b.querySelector("[data-name]");
+        name.textContent = c.name;
+        if (c.name.split(" ").some((w) => w.length > 11)) name.style.fontSize = "13.5px"; // "Suscripciones" no se parte
+        b.addEventListener("click", () => pick(c.id));
         return b;
       }),
-      newCat,
-    ];
-    const put = [[], []];
-    for (const chip of chips) {
-      const i = long[0] <= long[1] ? 0 : 1;
-      put[i].push(chip);
-      long[i] += chip.textContent.length + 8; // 8: lo que ocupan icono y márgenes, en letras
-    }
-    rows.forEach((r, i) => r.replaceChildren(...put[i]));
-  }
-
-  function drawCards() {
-    q("[data-cards]").replaceChildren(
-      ...cardChips(st.cards, st.card, (id) => {
-        st.card = id;
-        drawCards();
-      }, st.firstCard)
+      add
     );
+    box.style.gridTemplateRows = `repeat(${Math.max(3, Math.ceil(box.children.length / 2))},minmax(92px,1fr))`;
+    drawFigures();
+    markCat();
   }
 
-  // Las pastillas de fecha se crean una vez y luego solo se actualizan: si se redibujaran
-  // mientras el calendario del iPhone está abierto, este se cerraría solo.
-  const PILL = "flex:none;position:relative;height:44px;box-sizing:border-box;padding:0 14px;border-radius:99px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden";
-  const datePills = {};
-
-  function buildDates() {
-    const box = q("[data-dates]");
-    for (const [id, label] of fixedId ? [] : [["hoy", "Hoy"], ["ayer", "Ayer"]]) {
-      const b = html(`<button type="button" style="${PILL}"></button>`);
-      b.textContent = label;
-      b.addEventListener("click", () => {
-        st.date = id;
-        updateDates();
-      });
-      datePills[id] = b;
-      box.append(b);
+  // Cada recuadro, como quedaría con este gasto dentro.
+  function drawFigures() {
+    for (const b of q(".elegir").children) {
+      const c = st.month && st.month.cats.get(Number(b.dataset.id));
+      if (!c) continue;
+      const spent = c.spentCents + cents();
+      const has = c.budgetCents > 0;
+      const left = leftShown(c.budgetCents, spent);
+      const what = b.querySelector("[data-que]");
+      what.textContent = !has ? "habrás gastado" : left < 0 ? "te pasarás" : left === 100 ? "te quedará" : "te quedarán";
+      what.classList.toggle("mal", has && left < 0);
+      b.querySelector("[data-queda]").textContent = eurosInt(has ? Math.abs(left) : spent) + " €";
+      b.querySelector(".fill").style.height = (has ? Math.max(0, Math.min(100, (spent / c.budgetCents) * 100)) : 0) + "%";
     }
-    // "Otra fecha": no es un botón, sino una etiqueta con el selector de fecha nativo encima (invisible).
-    const otra = html(`<label style="${PILL}">${ICON.calendar}<span data-otra-txt>Otra fecha</span></label>`);
-    const input = document.createElement("input");
-    input.type = "date";
-    input.setAttribute("aria-label", "Otra fecha");
-    input.style.cssText = "position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;-webkit-appearance:none;appearance:none;font-size:16px";
-    input.addEventListener("change", () => {
-      if (!input.value) return;
-      const [y, m, d] = input.value.split("-").map(Number);
-      st.other = new Date(y, m - 1, d, 12).getTime();
-      st.date = "otra";
-      updateDates();
-    });
-    otra.append(input);
-    datePills.otra = otra;
-    box.append(otra);
   }
 
-  function updateDates() {
-    for (const [id, b] of Object.entries(datePills)) {
-      const on = st.date === id;
-      b.style.background = on ? "var(--ink)" : "var(--surface)";
-      b.style.color = on ? "var(--on-ink)" : "var(--ink)";
-      b.style.border = on ? "1.5px solid var(--ink)" : "1.5px solid var(--line)";
-      if (b.tagName === "BUTTON") b.setAttribute("aria-pressed", on ? "true" : "false");
-    }
-    datePills.otra.querySelector("[data-otra-txt]").textContent = st.date === "otra" && st.other ? (fixedId ? `Día ${dayOf()}` : dayLabel(st.other)) : "Otra fecha";
+  function markCat() {
+    for (const b of q(".elegir").children) if (b.dataset.id) b.setAttribute("aria-pressed", Number(b.dataset.id) === st.cat ? "true" : "false");
+    if (editing) q("[data-save]").disabled = st.cat === null;
   }
 
-  function draw() {
-    drawAmount();
+  function pick(id) {
+    if (st.saving) return;
+    st.cat = id;
+    st.picked = true;
+    markCat();
+    if (!editing) save();
   }
 
   const dayOf = () => Number(dayKey(st.other).slice(8));
@@ -282,78 +371,101 @@ export function renderNuevoGasto(params) {
     return Date.now();
   }
 
-  function showDone(offline) {
+  // ---------- Guardado ----------
+  // La pantalla se queda del color de la categoría. saved: { id, body, offline }.
+  function showDone({ id, body, offline }) {
     const cat = st.cats.find((c) => c.id === st.cat);
     const card = st.cards.find((k) => k.id === st.card);
     const done = html(`
-      <div style="position:absolute;inset:0;z-index:10;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:32px;text-align:center">
-        <div style="position:relative;width:200px;height:200px;margin-bottom:12px">
-          <div class="plop" style="position:absolute;inset:0;box-sizing:border-box;border-radius:56px;border:1.5px solid var(--line);background:var(--surface);overflow:hidden">
-            <div data-fill class="tinte" style="background:var(--tinte);position:absolute;left:0;right:0;bottom:0;height:62%"></div>
-          </div>
-          <span class="plop" style="position:absolute;left:68px;top:68px;display:flex">${iconSize(ICON.check, 64)}</span>
+      <div class="guardado tinte">
+        <div>
+          <span class="plop papel ic-circle" style="width:112px;height:112px;margin-bottom:14px;border:1.5px solid var(--line);box-sizing:border-box">${iconSize(ICON.check, 56)}</span>
+          <div data-title style="font-size:30px;font-weight:800;letter-spacing:-.8px;line-height:1.1;overflow-wrap:anywhere"></div>
+          <div data-sub style="font-size:16px;font-weight:600"></div>
+          <span data-left class="pill pop" style="visibility:hidden;margin-top:8px;font-size:15px;background:var(--ink);border-color:var(--ink);color:var(--on-ink)">·</span>
         </div>
-        <div data-title style="font-size:30px;font-weight:800;letter-spacing:-.8px"></div>
-        <div data-sub style="font-size:16px;font-weight:600;color:var(--muted)"></div>
-        <span data-left class="pill pop papel" style="visibility:hidden">·</span>
-        <button type="button" data-again class="btn btn-lima" style="margin-top:18px">Añadir otro</button>
-        <button type="button" data-home class="btn btn-white">Volver al inicio</button>
+        <div class="error" role="alert" style="color:inherit"></div>
+        <button type="button" data-again class="btn">Añadir otro</button>
+        <div><button type="button" data-undo class="btn">Deshacer</button><button type="button" data-home class="btn btn-dark">Listo</button></div>
       </div>
     `);
-    done.querySelector("[data-fill]").style.setProperty("--color", cat ? cat.color : "#CDF56B");
-    done.querySelector("[data-title]").textContent = "Guardado en " + (cat ? cat.name : "");
+    done.style.setProperty("--color", cat.color);
+    done.querySelector(".ic-circle").style.background = cat.color;
+    done.querySelector("[data-title]").textContent = "Guardado en " + cat.name;
+    done.querySelector("[data-sub]").textContent = `${euros(body.amountCents)} · ${card ? card.name : "Efectivo"} · ${body.repeat ? "cada mes" : dayLabel(body.date)}`;
+    const left = done.querySelector("[data-left]");
     if (offline) {
-      const pill = done.querySelector("[data-left]");
-      pill.textContent = "Pendiente de enviar";
-      pill.style.background = "#FFC93C";
-      pill.style.visibility = "visible";
-      pill.insertAdjacentHTML("afterend", `<span style="font-size:14px;font-weight:500;line-height:1.35;color:var(--muted)">Guardado en este móvil. Se enviará solo al volver la conexión.</span>`);
+      left.textContent = "Pendiente de enviar";
+      left.style.visibility = "visible";
+      left.insertAdjacentHTML("afterend", `<span style="font-size:14px;font-weight:600;line-height:1.35">Guardado en este móvil. Se enviará solo al volver la conexión.</span>`);
     }
     // Cómo queda la categoría tras apuntarlo (solo si tiene presupuesto).
-    else api("/month?month=" + monthKey(when()))
+    else api("/month?month=" + monthKey(body.date))
       .then((data) => {
-        const c = data.categories.find((x) => x.id === st.cat);
+        const c = data.categories.find((x) => x.id === cat.id);
         if (!c || !(c.budgetCents > 0)) return;
-        const left = leftShown(c.budgetCents, c.spentCents);
-        const pill = done.querySelector("[data-left]");
-        pill.textContent = left >= 0 ? `quedan ${eurosInt(left)} €` : `te has pasado ${eurosInt(-left)} €` + (data.plan && data.plan.cutCents ? ` · recorta ${eurosInt(data.plan.cutCents)} €` : "");
-        pill.style.background = c.state === "over" ? "#FFC2A1" : c.state === "near" ? "#FFC93C" : "#CDF56B";
-        pill.style.visibility = "visible";
+        const rest = leftShown(c.budgetCents, c.spentCents);
+        left.textContent = rest >= 0 ? `${rest === 100 ? "queda" : "quedan"} ${eurosInt(rest)} €` : `te has pasado ${eurosInt(-rest)} €` + (data.plan && data.plan.cutCents ? ` · recorta ${eurosInt(data.plan.cutCents)} €` : "");
+        left.style.visibility = "visible";
       })
       .catch(() => {});
-    done.querySelector("[data-sub]").textContent = `${euros(cents())} · ${card ? card.name : "Efectivo"} · ${st.repeat ? "cada mes" : dayLabel(when())}`;
     done.querySelector("[data-again]").addEventListener("click", () => {
-      keys.setValue("");
-      st.cat = null;
-      st.picked = st.refund = st.repeat = false;
-      refundChip.paint();
-      repeatChip.paint();
-      q("[data-cat-label]").textContent = "Categoría";
-      q("[name=merchant]").value = "";
-      q("[name=concept]").value = "";
+      Object.assign(st, clean());
+      merchant.value = q("[name=concept]").value = "";
       q("[data-concept]").hidden = true;
       q("[data-more]").hidden = false;
       merchant.placeholder = "¿Dónde? Mercadona…";
       clientKey = newKey();
-      done.remove();
-      drawCats();
-      draw();
+      keys.setValue("");
+      drawData();
+      step(1);
+      leave(done);
+    });
+    // Se borra lo apuntado y se vuelve a la elección de categoría, con todo como estaba.
+    const undo = done.querySelector("[data-undo]");
+    undo.addEventListener("click", async () => {
+      busy(undo, true);
+      done.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      try {
+        // Sin conexión basta con sacarlo de la cola. Si ya había salido, la misma clave devuelve cuál es.
+        if (offline && queuedOne(body.clientKey)) dequeue(body.clientKey);
+        else await api(`/charges/${offline ? (await api("/charges", body)).id : id}/delete`, { undo: true });
+        clientKey = newKey();
+        st.cat = null;
+        st.month = null;
+        loadMonth();
+        drawCats();
+        leave(done);
+      } catch (err) {
+        done.querySelector(".error").textContent = err.message;
+        busy(undo, false);
+        done.querySelectorAll("button").forEach((b) => (b.disabled = false));
+      }
     });
     done.querySelector("[data-home]").addEventListener("click", () => back("/"));
     // Las olas de la categoría lo tapan todo y al retirarse está el "Guardado en…".
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) el.append(done);
-    else waves(el, { color: cat ? cat.color : "#CDF56B", icon: cat && cat.icon }, () => el.append(done));
+    if (reduced()) el.append(done);
+    else waves(el, { color: cat.color, icon: cat.icon }, () => el.append(done));
   }
 
-  const save = q("[data-save]");
-  save.addEventListener("click", async () => {
-    if (!canSave()) return;
+  function leave(done) {
+    if (reduced()) return done.remove();
+    done.style.pointerEvents = "none";
+    done.animate([{ transform: "none" }, { transform: "translateY(-102%)" }], { duration: 420, easing: "cubic-bezier(.5,0,.3,1)", fill: "forwards" }).finished.then(() => done.remove(), () => done.remove());
+  }
+
+  async function save() {
+    if (!valid() || st.cat === null || st.saving) return;
     st.saving = true;
-    busy(save, true);
+    fail("");
+    el.classList.add("guardando");
+    const button = editing ? q("[data-save]") : q(`.elegir [data-id="${st.cat}"]`);
+    button.setAttribute("aria-busy", "true");
+    if (editing) busy(button, true);
     try {
       const body = {
         amountCents: cents(),
-        merchant: q("[name=merchant]").value.trim(),
+        merchant: merchant.value.trim(),
         concept: q("[name=concept]").value.trim(),
         categoryId: st.cat,
         cardId: st.card,
@@ -372,58 +484,56 @@ export function renderNuevoGasto(params) {
           dequeue(wait.key);
           return back("/historial");
         }
-        showDone();
+        showDone({ id: res.id, body });
       } catch (err) {
         if (!err.offline) throw err;
         enqueue(body);
         if (wait) return back("/historial");
-        showDone(true);
+        showDone({ body, offline: true });
       }
     } catch (err) {
-      q(".error").textContent = err.message;
+      fail(err.message);
     } finally {
       st.saving = false;
-      busy(save, false);
-      drawAmount();
+      el.classList.remove("guardando");
+      button.setAttribute("aria-busy", "false");
+      if (editing) busy(button, false);
     }
-  });
-
-  buildDates();
-  if (low) q("[data-dates]").append(...toggles.children); // sin sitio arriba: van tras las fechas, deslizando
-  updateDates();
-  draw();
-  if (wait) {
-    const del = q("[data-delete]");
-    let sure = false;
-    del.addEventListener("click", () => {
-      if (sure) {
-        dequeue(wait.key);
-        return back("/historial");
-      }
-      sure = true;
-      del.classList.add("danger");
-      q("[data-del-hint]").textContent = "Toca otra vez la papelera para borrarlo.";
-    });
-    if (wait.error) q(".error").textContent = wait.error;
   }
-  if (fixedId) {
-    // Editar un gasto fijo: se rellena con lo que tiene. Los cambios valen para los próximos meses.
+  if (editing) q("[data-save]").addEventListener("click", save);
+
+  // Lo guardado, otra vez en el teclado: 1250 -> "12,5"
+  const typed = (c) => (Math.abs(c) / 100).toFixed(2).replace(/\.?0+$/, "").replace(".", ",");
+
+  if (editing) {
     const del = q("[data-delete]");
     let sure = false;
     del.addEventListener("click", async () => {
       if (!sure) {
         sure = true;
         del.classList.add("danger");
-        q("[data-del-hint]").textContent = "Toca otra vez la papelera. Los pagos ya apuntados no se borran.";
+        q("[data-del-hint]").textContent = fixedId ? "Toca otra vez la papelera. Los pagos ya apuntados no se borran." : "Toca otra vez la papelera para borrarlo.";
         return;
+      }
+      if (wait) {
+        dequeue(wait.key);
+        return back("/historial");
       }
       try {
         await api(`/fixed/${fixedId}/delete`, {});
         back("/fijos");
       } catch (err) {
-        q(".error").textContent = err.message;
+        fail(err.message);
       }
     });
+    if (wait && wait.error) fail(wait.error);
+  }
+
+  drawAmount();
+  drawData();
+
+  if (fixedId) {
+    // Editar un gasto fijo: se rellena con lo que tiene. Los cambios valen para los próximos meses.
     api("/fixed")
       .then((data) => {
         const f = data.items.find((x) => x.id === fixedId);
@@ -435,15 +545,11 @@ export function renderNuevoGasto(params) {
         merchant.value = cat && cat.name === f.name ? "" : f.name;
         q("[name=concept]").value = f.concept || "";
         if (f.concept) showConcept();
-        refundChip.paint();
-        keys.setValue((Math.abs(f.amountCents) / 100).toFixed(2).replace(/\.?0+$/, "").replace(".", ","));
         st.firstCard = f.cardId;
-        drawCats();
-        drawCards();
-        updateDates();
-        q("[data-cats]").querySelector("[aria-pressed=true]")?.scrollIntoView({ inline: "center", block: "nearest" });
+        keys.setValue(typed(f.amountCents));
+        drawData();
       })
-      .catch((err) => (q(".error").textContent = err.message));
+      .catch((err) => fail(err.message));
     return el;
   }
 
@@ -459,15 +565,13 @@ export function renderNuevoGasto(params) {
         merchant.value = w.merchant || "";
         q("[name=concept]").value = w.concept || "";
         if (w.concept) showConcept();
-        refundChip.paint();
-        repeatChip.paint();
-        keys.setValue((Math.abs(w.amountCents) / 100).toFixed(2).replace(/\.?0+$/, "").replace(".", ","));
-        updateDates();
+        keys.setValue(typed(w.amountCents));
       }
-      drawCats();
-      drawCards();
+      drawData();
+      if (!q('[data-paso="2"]').hidden) drawCats();
     })
-    .catch((err) => (q(".error").textContent = err.message));
+    .catch((err) => fail(err.message));
+  loadMonth(); // para que el segundo paso salga ya con las cifras
 
   return el;
 }
