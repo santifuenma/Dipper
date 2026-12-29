@@ -105,12 +105,13 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 | Regla | Detalle |
 |---|---|
 | Qué entra | Pagos de Apple Pay de comercios sin categoría recordada, y todos los que piden tarjeta. |
-| Confirmar | Exige categoría (y tarjeta si la pide). Con **Recordar**: se guarda la categoría para el comercio y los demás pendientes del mismo comercio se colocan solos (salvo los que piden tarjeta). |
+| Guardar | Tocar una categoría guarda el pago. Exige importe (y tarjeta si la pide): si falta, se pide antes. Con **Recordar**: se guarda la categoría para el comercio y los demás pendientes del mismo comercio se colocan solos (salvo los que piden tarjeta o importe). |
 | Deshacer | Devuelve a pendientes el pago y los que se colocaron con él; si se había recordado, se olvida la regla. El nombre propio no se deshace. |
 | Tarjeta nueva | Si llega un nombre de Wallet que no tiene ninguna tarjeta, se ofrece guardarla con ese nombre y, si aparecen al final, los 4 dígitos. |
 | Descartar | La papelera (dos toques) borra el pago: uno que no es tuyo o que no quieres contar. |
-| Categoría nueva | "+ Nueva" la crea sin salir y la deja elegida. |
-| Contador | El número de pendientes se ve en la barra y en el Inicio. |
+| Categoría nueva | "Nueva" la crea sin salir y guarda el pago en ella. |
+| Saltar | Deja el pago para el final. Solo cambia el orden en pantalla; sigue pendiente. |
+| Contador | El número de pendientes se ve en el Inicio; en la pantalla, un tramo por pago. |
 
 ## Bienvenida de cuentas nuevas
 

@@ -1,7 +1,7 @@
 // Piezas compartidas entre Inicio, Tarjeta, Categoría y Movimientos.
 import { api, changed, prefetch } from "./api.js";
 import { busy, html, ICON, iconSize } from "./dom.js";
-import { pressKey } from "./cuentas.js";
+import { calcCents, isSum, pressKey, sumShown } from "./cuentas.js";
 import { dayKey, dayTitle, euros, eurosInt, leftShown, monthKey, monthLabel, paidOn, shiftMonth, timeOf, typedAmount } from "./format.js";
 import { CATEGORY_COLORS, CATEGORY_ICONS, categoryIcon, paintCard } from "./icons.js";
 
@@ -221,15 +221,6 @@ export function emptyNote(text) {
   return d;
 }
 
-// Botón redondo con lápiz para cambiar el nombre del comercio.
-export function penButton(onClick) {
-  const b = html(
-    `<button type="button" class="round-btn sm" aria-label="Cambiar el nombre del comercio">${ICON.edit}</button>`
-  );
-  b.addEventListener("click", onClick);
-  return b;
-}
-
 // Línea gris con el nombre tal cual lo mandó Apple Pay.
 export function rawLine(raw, amountRaw) {
   const d = document.createElement("div");
@@ -253,7 +244,7 @@ export function undoBar(text, onUndo) {
   bar.querySelector("[data-t]").textContent = text;
   const place = () => {
     const tabs = [...document.querySelectorAll("#app .tabs")].pop();
-    const low = document.querySelector("#app .screen.ficha"); // Pago no tiene botón abajo
+    const low = document.querySelector("#app .screen:is(.ficha, .revisar)"); // Pago y Por revisar le dejan sitio abajo
     bar.style.bottom = tabs ? tabs.offsetHeight + 2 + "px" : low ? "max(16px, env(safe-area-inset-bottom))" : "calc(max(16px, env(safe-area-inset-bottom)) + 68px)";
   };
   const close = () => {
@@ -538,21 +529,45 @@ export function switchRow(label, on, onChange) {
 }
 
 // Hoja para elegir con qué se ha pagado: tus tarjetas de dos en dos y Efectivo. onPick recibe el id o null.
-export function cardSheet(cards, selectedId, onPick, firstId) {
-  const { sheet, close } = openSheet("¿Con qué has pagado?");
+export function cardSheet(cards, selectedId, onPick, firstId, { title = "¿Con qué has pagado?", cash = true } = {}) {
+  const { sheet, close } = openSheet(title);
   const box = html(`<div class="noscroll" style="display:flex;flex-wrap:wrap;gap:12px;max-height:46dvh;overflow-y:auto;margin:12px -6px 0;padding:6px"></div>`);
   box.append(
     ...cardChips(cards, selectedId, (id) => {
       close();
       onPick(id);
-    }, firstId)
+    }, firstId, { cash })
   );
   // De dos en dos. Con una rejilla y anchos en %, Safari le daba a cada una la fila entera y se montaban.
   for (const b of box.children) b.style.cssText += ";flex:0 0 calc(50% - 6px);min-width:0;max-width:none";
   sheet.append(box);
 }
 
-// Hoja para elegir categoría: recuadros con su icono en su color, la elegida pintada, y "Nueva" al final.
+// Recuadros para elegir categoría (.tejas): icono en su color y nombre, la elegida pintada, y "Nueva" al final, que la crea y la elige.
+export function categoryTiles(categories, selectedId, onPick, beforeNew = () => {}) {
+  const add = html(`<button type="button" class="nueva" data-press>${iconSize(ICON.plus, 20)}<span>Nueva</span></button>`);
+  add.addEventListener("click", () => {
+    beforeNew();
+    newCategorySheet((c) => {
+      categories.push(c);
+      onPick(c.id);
+    });
+  });
+  return [
+    ...categories.map((c) => {
+      const b = html(`<button type="button" class="tinte" data-press><span class="ic-circle" style="width:34px;height:34px;background:${c.color}">${categoryIcon(c.icon, 19)}</span><span data-n></span></button>`);
+      b.style.setProperty("--color", c.color);
+      b.setAttribute("aria-pressed", c.id === selectedId ? "true" : "false");
+      b.querySelector("[data-n]").textContent = c.name;
+      if (c.name.split(" ").some((w) => w.length > 11)) b.querySelector("[data-n]").classList.add("larga"); // "Suscripciones" no se parte
+      b.addEventListener("click", () => onPick(c.id));
+      return b;
+    }),
+    add,
+  ];
+}
+
+// Los mismos recuadros en una hoja.
 export function categorySheet(title, categories, selectedId, onPick) {
   const { sheet, close } = openSheet(title);
   const box = html(`<div class="tejas noscroll"></div>`);
@@ -560,44 +575,57 @@ export function categorySheet(title, categories, selectedId, onPick) {
     close();
     onPick(id);
   };
-  const add = html(`<button type="button" class="nueva" data-press>${iconSize(ICON.plus, 20)}<span>Nueva</span></button>`);
-  add.addEventListener("click", () => {
-    close();
-    newCategorySheet((c) => {
-      categories.push(c);
-      onPick(c.id);
-    });
-  });
-  box.append(
-    ...categories.map((c) => {
-      const b = html(`<button type="button" class="tinte" data-press><span class="ic-circle" style="width:34px;height:34px;background:${c.color}">${categoryIcon(c.icon, 19)}</span><span data-n></span></button>`);
-      b.style.setProperty("--color", c.color);
-      b.setAttribute("aria-pressed", c.id === selectedId ? "true" : "false");
-      b.querySelector("[data-n]").textContent = c.name;
-      b.addEventListener("click", () => pick(c.id));
-      return b;
-    }),
-    add
-  );
+  box.append(...categoryTiles(categories, selectedId, pick, close));
   sheet.append(box);
 }
 
+// Importe en grande con el € pequeño, más pequeño cuanto más largo. box: <… class="euros"><span></span><em>€</em></…>
+export function drawEuros(box, cents) {
+  const text = cents ? euros(cents).replace(/\s?€/, "") : "—";
+  box.firstElementChild.textContent = text;
+  box.style.setProperty("--k", text.length <= 6 ? 1 : text.length <= 7 ? 0.88 : text.length <= 9 ? 0.7 : 0.56);
+}
+
+// Hoja "¿Cuánto ha sido?" con el teclado de Nuevo gasto, también para hacer cuentas. Lo que hay sale en gris y la primera cifra lo
+// sustituye. raw: cómo llegó, si no se pudo leer o venía en otra moneda. onDone recibe los céntimos, sin signo.
+export function amountSheet({ cents: old, raw }, onDone) {
+  const MAX = 100000000; // el tope del servidor
+  const { sheet, close } = openSheet("¿Cuánto ha sido?", raw ? `Llegó como ${raw}.` : "");
+  const amount = bigAmount("");
+  const ok = html(`<button type="button" class="btn btn-lima" style="margin-top:14px" disabled>Listo</button>`);
+  const label = amount.querySelector("[data-label]");
+  label.style.height = "20px";
+  const shown = (c) => (c / 100).toFixed(c % 100 ? 2 : 0).replace(".", ",");
+  const ghost = () => amount.show(old ? shown(Math.abs(old)) : "", true);
+  let cents = 0;
+  const keys = keypad({
+    ops: true,
+    onChange: (v) => {
+      cents = calcCents(v);
+      label.textContent = isSum(v) ? sumShown(v) : "";
+      if (v === "") ghost();
+      else amount.show(isSum(v) ? shown(Math.max(0, cents)) : v);
+      ok.disabled = !(cents > 0 && cents <= MAX);
+    },
+  });
+  ghost();
+  amount.style.marginTop = "8px";
+  keys.style.marginTop = "10px";
+  ok.addEventListener("click", () => {
+    close();
+    onDone(cents);
+  });
+  sheet.append(amount, keys, ok);
+}
+
 // Ficha de categoría para las rejillas (.chips-fill): icono y nombre, siempre igual en toda la app.
-export function categoryChip(c, { on = false, suggested = false, onPick }) {
+export function categoryChip(c, { on = false, onPick }) {
   const b = html(`<button type="button" class="chip"><span aria-hidden="true" style="flex:none;display:flex">${categoryIcon(c.icon, 18)}</span><span data-n></span></button>`);
-  b.classList.toggle("sug", suggested);
   b.classList.toggle("on", on);
   if (on) b.style.background = c.color;
   b.setAttribute("aria-pressed", on ? "true" : "false");
   b.querySelector("[data-n]").textContent = c.name;
   b.addEventListener("click", () => onPick(c.id));
-  return b;
-}
-
-// Ficha punteada "+ Nueva" al final de las categorías.
-export function newCategoryChip(onCreated) {
-  const b = html(`<button type="button" class="chip" style="display:flex;align-items:center;gap:8px;border:1.5px dashed var(--line-dash);background:transparent">${iconSize(ICON.plus, 18)}<span>Nueva</span></button>`);
-  b.addEventListener("click", () => newCategorySheet(onCreated));
   return b;
 }
 

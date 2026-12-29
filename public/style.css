@@ -221,7 +221,6 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 
 /* Chips y tarjetas comunes */
 .chip { flex: none; height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 99px; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; background: var(--surface); border: 1.5px solid var(--line); transition: background .2s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
-.chip.sug { border: 1.5px dashed var(--line-dash); }
 .chip.on { border: 1.5px solid var(--ink); }
 /* Fichas de categoría: rejilla de dos columnas iguales, sin huecos sueltos */
 .chips-fill { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -363,8 +362,8 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .ficha [data-name] > span { min-width: 0; font-size: 27px; font-weight: 800; letter-spacing: -.7px; line-height: 1.1; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .ficha [data-concept-txt] { margin-top: 5px; font-size: 16px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .ficha [data-amount] { margin-top: auto; }
-.ficha [data-amount] > span { font-size: calc(var(--k, 1) * min(74px, 10dvh, 18.4vw)); font-weight: 800; letter-spacing: -.045em; line-height: 1; white-space: nowrap; }
-.ficha [data-amount] em { margin-left: .1em; font-size: .5em; font-style: normal; font-weight: 700; letter-spacing: 0; }
+.euros { font-size: calc(var(--k, 1) * min(74px, 10dvh, 18.4vw)); font-weight: 800; letter-spacing: -.045em; line-height: 1; white-space: nowrap; }
+.euros em { margin-left: .1em; font-size: .5em; font-style: normal; font-weight: 700; letter-spacing: 0; }
 .dato { position: relative; width: 100%; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
 .dato > span:nth-child(2) { flex: 1; min-width: 0; }
 .dato small { display: block; font-size: 13px; font-weight: 600; line-height: 1.25; color: var(--muted); }
@@ -374,10 +373,37 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .dato[role="switch"] { font-size: 17px !important; padding: 8px 14px !important; gap: 12px !important; }
 .dato[role="switch"] [data-sw] { order: 3; }
 .dato[role="switch"] [data-t] { flex: 1; }
-/* Categorías en una hoja, de dos en dos */
+/* Por revisar: un pago cada vez. Abajo queda sitio para "Guardado en… · Deshacer" */
+.revisar { padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 58px); }
+.revisar > [data-box] { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
+.tramos { flex: none; display: flex; gap: 6px; }
+.tramos > i { flex: 1; height: 7px; border-radius: 9px; background: var(--track); overflow: hidden; }
+.tramos > .on, .tramos b { background: var(--ink); }
+.tramos b { display: block; height: 100%; transform-origin: 0 50%; }
+.revisar [data-hero] { flex: none; padding: min(18px, 2.2dvh) 0 min(6px, 1dvh); display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center; }
+.revisar [data-name] { position: relative; max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.revisar [data-name]::after { content: ""; position: absolute; inset: -8px; }
+.revisar [data-name] > span { min-width: 0; font-size: 23px; font-weight: 800; letter-spacing: -.5px; line-height: 1.12; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.revisar [data-name] > svg { flex: none; opacity: .6; }
+.revisar [data-sub] { font-size: 14px; font-weight: 600; color: var(--muted); }
+.revisar [data-extra] { max-width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.revisar [data-extra]:empty { display: none; }
+.revisar [data-extra] > .chip { max-width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 8px; border: 1.5px dashed var(--line-dash); background: transparent; }
+.revisar [data-extra] > .chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.revisar [data-cats] { position: relative; flex: 1 1 0; min-height: 0; max-height: none; grid-auto-rows: minmax(54px, 88px); margin-top: 0; padding-top: 14px; }
+.revisar [data-cats] > button { position: relative; background: var(--surface); }
+.revisar [data-cats] > button[aria-pressed="true"] { background: var(--tinte); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4.5px var(--ink); }
+.revisar [data-cats] > .nueva { background: transparent; }
+.sugerida { position: absolute; top: -11px; right: 10px; padding: 3px 9px; border-radius: 99px; background: var(--ink); color: var(--on-ink); font-size: 12px; font-weight: 800; line-height: 1.2; }
+.revisar [data-foot] { flex: none; display: flex; align-items: center; gap: 12px; }
+.revisar [data-foot] > [role="switch"] { flex: 1; width: auto !important; min-width: 0; font-size: 15px !important; }
+.revisar [data-skip] { flex: none; height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--ink); font-size: 15px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.revisar > [data-end] { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+/* Categorías de dos en dos, en una hoja o en Por revisar */
 .tejas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 58px; gap: 9px; max-height: 58dvh; overflow-y: auto; overscroll-behavior: contain; margin: 12px -6px 0; padding: 6px; }
-.tejas > button { min-width: 0; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 20px; background: var(--bg); color: var(--ink); display: flex; align-items: center; gap: 9px; font-size: 15.5px; font-weight: 700; letter-spacing: -.2px; line-height: 1.1; text-align: left; cursor: pointer; }
+.tejas > button { min-width: 0; padding: 0 10px; border: 1.5px solid var(--line); border-radius: 20px; background: var(--bg); color: var(--ink); display: flex; align-items: center; gap: 9px; font-size: 15.5px; font-weight: 700; letter-spacing: -.2px; line-height: 1.1; text-align: left; cursor: pointer; }
 .tejas > button > [data-n] { min-width: 0; overflow-wrap: anywhere; }
+.tejas > button > .larga { font-size: 13px; letter-spacing: -.3px; }
 .tejas > button[aria-pressed="true"] { background: var(--tinte); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4.5px var(--ink); }
 .tejas > .nueva { justify-content: center; border-style: dashed; border-color: var(--line-dash); background: transparent; }
 

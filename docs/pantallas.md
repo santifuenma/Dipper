@@ -4,8 +4,8 @@ Las 21 pantallas de Dipper. Cada una sigue la misma plantilla: para qué sirve, 
 puede hacer, de dónde saca los datos y qué reglas tiene. Las piezas citadas están en
 [`componentes.md`](componentes.md) y las reglas largas en [`flujos.md`](flujos.md).
 
-Regla común: **ninguna pantalla tiene scroll** salvo las listas largas (Por revisar,
-Historial, Comparar, Presupuesto, Ajustes, Gastos fijos y Comercios recordados). Se comprueba a 402×778
+Regla común: **ninguna pantalla tiene scroll** salvo las listas largas (Historial,
+ Comparar, Presupuesto, Ajustes, Gastos fijos y Comercios recordados). Se comprueba a 402×778
 (iPhone sin barras) y a 375×667, en modo claro y oscuro, midiendo que nada se solape ni se corte.
 
 ## Mapa
@@ -57,7 +57,7 @@ flowchart LR
 | [Pago](#pago) | `#/pago?id=` | Sí | Normal |
 | [Historial](#historial) | `#/historial?tarjeta=&categoria=` | Sí | Sección con scroll; con filtro, normal |
 | [Bienvenida](#bienvenida) | `#/bienvenida` | Sí | Raíz (cuentas nuevas) |
-| [Por revisar](#por-revisar) | `#/por-revisar` | Sí | Normal, con scroll |
+| [Por revisar](#por-revisar) | `#/por-revisar` | Sí | Normal, un pago cada vez |
 | [Nuevo gasto](#nuevo-gasto) | `#/nuevo-gasto?fijo=&repetir=` | Sí | Sube desde abajo |
 | [Presupuesto](#presupuesto) | `#/presupuesto` | Sí | Sección |
 | [Comparar](#comparar) | `#/comparar` | Sí | Sección, con scroll |
@@ -211,26 +211,24 @@ Historial y Presupuesto.
 
 ## Por revisar
 
-- **Barra**: volver, "Por revisar", contador de pendientes (pastilla oscura; no sale si no queda ninguno).
-- **Muestra**: "Pagos de Apple Pay que llegaron solos. Confirma la categoría y Dipper la recordará
-  para ese comercio." y una tarjeta por pago (con scroll):
-  - Comercio con lápiz, línea de Apple Pay, punto de la tarjeta + "hoy · 12:30 · Tarjeta" e importe 26/800.
-  - Si la tarjeta de Wallet no está guardada: recuadro punteado **"Tarjeta nueva · Guardarla en
-    Dipper"** → Nueva tarjeta rellenada.
-  - Si el importe no se pudo leer o llegó en otra moneda: recuadro punteado con lápiz **"Importe sin leer · Escribirlo"** o
-    **"Llegó como $50.00 · Poner euros"** → Pago, con el importe ya abierto.
-  - Si hay **varias tarjetas con ese nombre**: "Tienes varias tarjetas con este nombre. ¿Con cuál
-    pagaste?" y sus fichas de tarjeta (sin Efectivo), con la adivinada marcada.
-  - Franja `--surface-2` con "Sugerida: Súper" (o "¿En qué categoría va?") y la rejilla de
-    categorías, la sugerida primero y punteada.
-  - La última ficha, **+ Nueva**, crea una categoría sin salir.
-  - Interruptor **Recordar este comercio** (encendido), a su derecha la papelera para **descartar el pago** (dos toques) y botón **Confirmar** (activo con categoría
-    y, si hace falta, tarjeta).
-  - Al editar el nombre: "Nombre del comercio" + editor; se ocultan interruptor y Confirmar hasta "Listo".
-- **Después de confirmar**: la tarjeta pasa a *tarjeta resuelta* con "Deshacer"; los demás pagos del
-  mismo comercio se resuelven solos (sin Deshacer propio). Sin pendientes: **Todo al día**.
-- **API**: `GET /api/pending`, `POST /api/pending/:id/confirm`, `POST /api/pending/:id/undo`, `POST /api/charges/:id/delete`,
-  `POST /api/categories`.
+Un pago cada vez: se toca la categoría y se pasa al siguiente. No hay botón de confirmar.
+
+- **Barra**: volver, "Por revisar" y la papelera para **descartar el pago** (dos toques; deja "Pago borrado · Deshacer").
+- **Tramos**: uno por pago, en tinta los ya vistos y el actual (con más de 12, una sola barra; con uno, nada).
+- **Pago**: importe grande centrado, comercio con lápiz (abre la hoja "¿Dónde ha sido?") y "hoy · 12:30 · Tarjeta".
+- **Solo si hace falta**, una ficha punteada debajo:
+  - Importe sin leer o en otra moneda: **"Falta el importe · Escribirlo"** o **"Llegó como $50.00 · Escribir en euros"** → hoja del importe.
+  - Varias tarjetas con ese nombre: **"Elegir la tarjeta"** / **"Cambiar la tarjeta"** → hoja con esas tarjetas (sin Efectivo).
+  - Tarjeta de Wallet sin guardar: **"Guardar esta tarjeta en Dipper"** → Nueva tarjeta rellenada.
+- **Categorías**: recuadros de dos en dos; la propuesta va pintada de su color con **"Lo habitual"**. La última, **Nueva**,
+  crea una y guarda el pago en ella. Si no caben, se desliza solo la rejilla.
+- **Al tocar una categoría** se guarda y entra el siguiente desde la derecha, con la franja **"Guardado en Súper · Deshacer"**
+  (o "3 pagos guardados en Súper" si se colocan otros del mismo comercio). Si falta el importe o la tarjeta, se pide antes y luego se guarda.
+- **Abajo**: interruptor **Recordar para la próxima vez** (encendido) y **Saltar**, que deja el pago para el final (no sale si solo queda uno).
+- **Al terminar**: **Todo al día**.
+- **Al volver a la app** los pagos nuevos se añaden al final, sin mover el que se está viendo.
+- **API**: `GET /api/pending`, `POST /api/pending/:id/confirm`, `POST /api/pending/:id/undo`, `POST /api/charges/:id` (importe),
+  `POST /api/charges/:id/delete`, `POST /api/categories`.
 
 ## Novedades
 

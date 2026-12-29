@@ -29,7 +29,7 @@ Etiquetas de sección (13/700 `--muted`): clase `.label`.
 
 | Pieza | Especificación | Código |
 |---|---|---|
-| **Pantalla** | Fondo `--bg`. Márgenes laterales 20. Arriba: zona segura. Abajo: `max(16, zona segura)`. Columna flexible. **Sin scroll** salvo Por revisar, Historial, Comparar y la lista de Presupuesto: lo que no cabe se recorta (ver *Lista de movimientos*). Ancho máximo 480. **Solo vertical**: `orientation: portrait` en el manifiesto y, en horizontal en un móvil (alto ≤ 500), un aviso a pantalla completa "Gira el móvil. Dipper se usa en vertical." (`#rotate`). En Swift: bloquear la orientación a vertical en el proyecto. | `.screen` |
+| **Pantalla** | Fondo `--bg`. Márgenes laterales 20. Arriba: zona segura. Abajo: `max(16, zona segura)`. Columna flexible. **Sin scroll** salvo Historial, Comparar y la lista de Presupuesto: lo que no cabe se recorta (ver *Lista de movimientos*). Ancho máximo 480. **Solo vertical**: `orientation: portrait` en el manifiesto y, en horizontal en un móvil (alto ≤ 500), un aviso a pantalla completa "Gira el móvil. Dipper se usa en vertical." (`#rotate`). En Swift: bloquear la orientación a vertical en el proyecto. | `.screen` |
 | **Barra superior** | Alto 44. Tres huecos: izquierda (volver/cerrar), título **centrado en la pantalla** (20/800, interletra −0,3) y derecha (botón redondo de 44, pastilla o hueco vacío de 44). En las secciones no hay volver: el título o el *selector de mes* va a la izquierda. | `.topbar`, título `.title` |
 | **Barra de secciones** | Fija abajo y a 8 de los lados: pastilla blanca de 64 (58 en móviles bajos o estrechos) con borde `--line` y, a 8, el + lima, redondo y del mismo alto. En la pastilla, Inicio, Historial, Comparar y Presupuesto con su icono de 24; la activa va dentro de una burbuja de color con borde `--line` (`.tab-luz`: Inicio lila, Historial amarilla, Comparar azul, Presupuesto menta) con icono y nombre 15/800 en tinta. Las demás no enseñan el nombre, pero lo llevan en `aria-label`. Al cambiar de sección la burbuja se desliza. Va dentro de cada sección, así que los detalles y las hojas la tapan. Tocar la activa sube arriba. En Swift: barra propia sobre un contenedor de secciones, no la del sistema. | `tabBar(active, onAgain)`, `.tabs` |
 | **Selector de mes** | ‹ octubre › siempre arriba a la izquierda. Otro año: "oct 2025". La flecha siguiente se apaga (25 %) en el último mes. | `monthNav(onStep)` |
@@ -59,10 +59,12 @@ Etiquetas de sección (13/700 `--muted`): clase `.label`.
 
 | Pieza | Especificación | Código |
 |---|---|---|
-| **Ficha** | Pastilla de 44 de alto, radio 99, padding 0 14, letra 14/700, blanca con borde `--line`. **Elegida**: borde `--ink` y se rellena del color que toque (categoría o lima). **Sugerida**: borde punteado `--line-dash`. | `.chip`, `.on`, `.sug` |
-| **Ficha "+ Nueva"** | Última ficha de las categorías en Por revisar: punteada, `ICON.plus` de 16 y "Nueva". Abre la *hoja de categoría nueva*. | `newCategoryChip()` |
-| **Rejilla de fichas** | Dos columnas iguales con hueco 8. Fichas de 44 con icono de 18 y nombre, alineados a la izquierda; la última es "+ Nueva" en Por revisar. Para elegir categoría en Por revisar y Comercios recordados. | `.chips-fill`, `categoryChip()` |
+| **Ficha** | Pastilla de 44 de alto, radio 99, padding 0 14, letra 14/700, blanca con borde `--line`. **Elegida**: borde `--ink` y se rellena del color que toque (categoría o lima). | `.chip`, `.on` |
+| **Rejilla de fichas** | Dos columnas iguales con hueco 8. Fichas de 44 con icono de 18 y nombre, alineados a la izquierda. Para elegir categoría en Comercios recordados. | `.chips-fill`, `categoryChip()` |
 | **Hoja de categorías** | Dos columnas de recuadros de 58, radio 20 y hueco 9: círculo de 34 del color de la categoría y nombre 15,5/700. La elegida, pintada de su color con anillo de tinta; la última, "Nueva" punteada. | `categorySheet()`, `.tejas` |
+| **Recuadros de Por revisar** | Los de la hoja de categorías, en la pantalla: de 54 a 88 de alto según el sitio. La propuesta lleva encima la pastilla de tinta "Lo habitual" 12/800. | `categoryTiles()`, `.tejas` |
+| **Tramos** | Barra de 7 de alto partida en tantos tramos como pagos, hueco 6: en tinta los vistos y el actual; el resto, `--track`. | `.tramos` |
+| **Hoja del importe** | "¿Cuánto ha sido?", importe grande, teclado con cuentas y "Listo". En Pago y Por revisar. | `amountSheet()` |
 | **Ficha de comercio** | Ficha con un punto de 8 del color de la categoría del comercio a la izquierda. Elegida: fondo del color de la categoría y punto en `--ink`. | `merchantEditor` |
 | **Recuadro para elegir categoría** | Como los de Inicio, a dos columnas con hueco 10 (92 de alto como poco; si no caben, se deslizan): radio 20, líquido de su color, icono en círculo y nombre 15/700 arriba; abajo, "te quedarán" 13/600 y la cifra 24/800. Si se pasa, "te pasarás" va en pastilla `--ink`. Marcada: anillo de 2 en `--bg` + 2,5 en `--ink`. | `.elegir`: Nuevo gasto |
 | **Ficha de tarjeta** | De 128 a 190 de ancho según el nombre, 56 de alto, radio 16, borde `--line` (o `#6A6A74` si es negra), fondo del color de la tarjeta. Nombre 15/800 y "···· 1234" 12/600 con interletra 1,2. No elegida: igual, sin atenuar. Elegida: anillo de 2 en `--bg` + 2 en `--ink`. Opcionalmente termina con **Efectivo / Otros** (blanca). Fila con deslizamiento horizontal. En la hoja "¿Con qué has pagado?" (Nuevo gasto y Pago) van de dos en dos, la usada primero. | `cardChips()`, `cardSheet()` |
@@ -147,7 +149,6 @@ El líquido sube al aparecer (900 ms).
 
 | Pieza | Especificación | Código |
 |---|---|---|
-| **Lápiz del comercio** | Botón redondo pequeño (30) con `ICON.edit` junto al nombre. | `penButton()` |
 | **Línea de Apple Pay** | "Apple Pay: CONSUM SDAD COOP 1234" en 12/600 `--faint`, debajo del nombre, siempre que el pago venga de Apple Pay. | `rawLine()` |
 | **Editor** | Campo con "Listo" (alto 50), la línea de Apple Pay, una nota opcional ("Se cambia en todos los pagos de este comercio.") y la etiqueta "Tus comercios" con fichas de comercio. Hasta escribir se ven las más usadas; al escribir, las que contienen el texto (sin distinguir acentos ni mayúsculas). Tocar una ficha pone su nombre y propone su categoría. En pantallas sin scroll se quitan fichas hasta que cabe. Al abrir, el texto queda seleccionado. | `merchantEditor()` |
 
@@ -170,7 +171,6 @@ El líquido sube al aparecer (900 ms).
 | **Recuadro de aviso** | Borde punteado `--line-dash`, radio 16–20, padding 12 14, icono de 20–22 a la izquierda y texto 14–16/600. | Apple Pay |
 | **Nota vacía** | Recuadro punteado, radio 20, padding 16, texto 15/600 `--muted` centrado ("Todavía no hay pagos…"). | `emptyNote()` |
 | **Error** | Texto 14/700 en `--danger`; ocupa sitio solo si hay mensaje. | `.error` |
-| **Tarjeta resuelta** | Tras confirmar un pago: franja del color de la categoría, radio 24, círculo `--ink` de 34 con check blanco, "Comercio → Categoría · recordado" 16/700 y "Deshacer". Entra con rebote. | Por revisar |
 | **Todo al día** | Caja de 120 con radio 40 y tres bolitas que se mueven, "Todo al día" 28/800, texto y botón "Volver al inicio". | Por revisar |
 
 ## Entrada de datos

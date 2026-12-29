@@ -3,12 +3,9 @@
 import { api, changed, load, onReturn } from "../api.js";
 import { back } from "../nav.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
-import { dayKey, dayTitle, euros, timeOf } from "../format.js";
-import { calcCents, isSum, sumShown } from "../cuentas.js";
+import { dayKey, dayTitle, timeOf } from "../format.js";
 import { categoryIcon } from "../icons.js";
-import { bigAmount, cardSheet, categorySheet, deleteCharge, keypad, merchantEditor, openSheet, switchRow, undoBar } from "../components.js";
-
-const MAX = 100000000; // el tope del servidor, en céntimos
+import { amountSheet, cardSheet, categorySheet, deleteCharge, drawEuros, merchantEditor, openSheet, switchRow, undoBar } from "../components.js";
 
 export function renderPago(params) {
   const id = Number(params.get("id"));
@@ -30,7 +27,7 @@ export function renderPago(params) {
           <div data-del-hint style="font-size:14px;font-weight:700;line-height:1.5"></div>
           <button type="button" data-name data-press aria-label="Cambiar el nombre del comercio"><span></span>${iconSize(ICON.edit, 18)}</button>
           <div data-concept-txt></div>
-          <button type="button" data-amount data-press aria-label="Cambiar el importe"><span><span></span><em>€</em></span>${iconSize(ICON.edit, 22)}</button>
+          <button type="button" data-amount data-press aria-label="Cambiar el importe"><span class="euros"><span></span><em>€</em></span>${iconSize(ICON.edit, 22)}</button>
         </div>
       </div>
       <div data-twin hidden style="flex:none;padding:12px 14px;border:1.5px dashed var(--line-dash);border-radius:20px">
@@ -89,36 +86,12 @@ export function renderPago(params) {
     cardSheet(cards, old, (cid) => cid !== old && change({ cardId: cid, walletCard: cid === null ? null : c.walletCard, noCard: cid === null }, { cardId: cid }, put({ cardId: old })), old);
   }
 
-  // Con el teclado de Nuevo gasto, también para hacer cuentas. Lo que hay sale en gris y la primera cifra lo sustituye.
   function pickAmount() {
     const old = c.amountCents;
-    const { sheet, close } = openSheet("¿Cuánto ha sido?", c.amountRaw ? `Llegó como ${c.amountRaw}.` : "");
-    const amount = bigAmount("");
-    const ok = html(`<button type="button" class="btn btn-lima" style="margin-top:14px" disabled>Listo</button>`);
-    const label = amount.querySelector("[data-label]");
-    label.style.height = "20px";
-    const shown = (cents) => (cents / 100).toFixed(cents % 100 ? 2 : 0).replace(".", ",");
-    const ghost = () => amount.show(old ? shown(Math.abs(old)) : "", true);
-    let cents = 0;
-    const keys = keypad({
-      ops: true,
-      onChange: (v) => {
-        cents = calcCents(v);
-        label.textContent = isSum(v) ? sumShown(v) : "";
-        if (v === "") ghost();
-        else amount.show(isSum(v) ? shown(Math.max(0, cents)) : v);
-        ok.disabled = !(cents > 0 && cents <= MAX);
-      },
-    });
-    ghost();
-    amount.style.marginTop = "8px";
-    keys.style.marginTop = "10px";
-    ok.addEventListener("click", () => {
-      close();
+    amountSheet({ cents: old, raw: c.amountRaw }, (cents) => {
       const now = old < 0 ? -cents : cents;
       if (now !== old) change({ amountCents: now, amountRaw: null }, { amountCents: now }, old ? put({ amountCents: old }) : null);
     });
-    sheet.append(amount, keys, ok);
   }
 
   function pickName() {
@@ -226,10 +199,7 @@ export function renderPago(params) {
     q(".cab").style.setProperty("--color", cat ? cat.color : "var(--surface)");
     q("[data-name] > span").textContent = c.merchant;
     q("[data-concept-txt]").textContent = c.concept || "";
-    const n = q("[data-amount] > span");
-    n.firstElementChild.textContent = c.amountCents ? euros(c.amountCents).replace(/\s?€/, "") : "—";
-    const long = n.firstElementChild.textContent.length;
-    n.style.setProperty("--k", long <= 6 ? 1 : long <= 7 ? 0.88 : long <= 9 ? 0.7 : 0.56);
+    drawEuros(q("[data-amount] > .euros"), c.amountCents);
 
     const ic = catRow.querySelector("[data-ic]");
     ic.className = cat ? "ic-circle" : "dato-ic";

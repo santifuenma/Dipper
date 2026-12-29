@@ -13,7 +13,7 @@ se elige en Ajustes › Aspecto (Claro de partida, Oscuro o Automático); `js/as
 |---|---|---|---|
 | `--bg` | `#F1EDF9` | `#17161C` | Fondo de todas las pantallas |
 | `--surface` | `#FFFFFF` | `#232229` | Cajas, fichas, botones redondos, campos y hojas |
-| `--surface-2` | `#FAF8FD` | `#1E1D24` | Franja interior de una caja (categorías de Por revisar) |
+| `--surface-2` | `#FAF8FD` | `#1E1D24` | Fila de una caja al pulsarla |
 | `--ink` | `#1B1B1F` | `#F4F1FA` | Texto, iconos y relleno del botón oscuro |
 | `--on-ink` | `#FFFFFF` | `#17161C` | Texto e iconos sobre un relleno `--ink` |
 | `--muted` | `#4F4966` | `#B9B3CB` | Texto secundario: subtítulos, etiquetas de sección, fechas |
