@@ -253,7 +253,8 @@ export function undoBar(text, onUndo) {
   bar.querySelector("[data-t]").textContent = text;
   const place = () => {
     const tabs = [...document.querySelectorAll("#app .tabs")].pop();
-    bar.style.bottom = tabs ? tabs.offsetHeight + 2 + "px" : "calc(max(16px, env(safe-area-inset-bottom)) + 68px)";
+    const low = document.querySelector("#app .screen.ficha"); // Pago no tiene botón abajo
+    bar.style.bottom = tabs ? tabs.offsetHeight + 2 + "px" : low ? "max(16px, env(safe-area-inset-bottom))" : "calc(max(16px, env(safe-area-inset-bottom)) + 68px)";
   };
   const close = () => {
     clearTimeout(timer);
@@ -534,6 +535,51 @@ export function switchRow(label, on, onChange) {
     onChange(on);
   });
   return b;
+}
+
+// Hoja para elegir con qué se ha pagado: tus tarjetas de dos en dos y Efectivo. onPick recibe el id o null.
+export function cardSheet(cards, selectedId, onPick, firstId) {
+  const { sheet, close } = openSheet("¿Con qué has pagado?");
+  const box = html(`<div class="noscroll" style="display:flex;flex-wrap:wrap;gap:12px;max-height:46dvh;overflow-y:auto;margin:12px -6px 0;padding:6px"></div>`);
+  box.append(
+    ...cardChips(cards, selectedId, (id) => {
+      close();
+      onPick(id);
+    }, firstId)
+  );
+  // De dos en dos. Con una rejilla y anchos en %, Safari le daba a cada una la fila entera y se montaban.
+  for (const b of box.children) b.style.cssText += ";flex:0 0 calc(50% - 6px);min-width:0;max-width:none";
+  sheet.append(box);
+}
+
+// Hoja para elegir categoría: recuadros con su icono en su color, la elegida pintada, y "Nueva" al final.
+export function categorySheet(title, categories, selectedId, onPick) {
+  const { sheet, close } = openSheet(title);
+  const box = html(`<div class="tejas noscroll"></div>`);
+  const pick = (id) => {
+    close();
+    onPick(id);
+  };
+  const add = html(`<button type="button" class="nueva" data-press>${iconSize(ICON.plus, 20)}<span>Nueva</span></button>`);
+  add.addEventListener("click", () => {
+    close();
+    newCategorySheet((c) => {
+      categories.push(c);
+      onPick(c.id);
+    });
+  });
+  box.append(
+    ...categories.map((c) => {
+      const b = html(`<button type="button" class="tinte" data-press><span class="ic-circle" style="width:34px;height:34px;background:${c.color}">${categoryIcon(c.icon, 19)}</span><span data-n></span></button>`);
+      b.style.setProperty("--color", c.color);
+      b.setAttribute("aria-pressed", c.id === selectedId ? "true" : "false");
+      b.querySelector("[data-n]").textContent = c.name;
+      b.addEventListener("click", () => pick(c.id));
+      return b;
+    }),
+    add
+  );
+  sheet.append(box);
 }
 
 // Ficha de categoría para las rejillas (.chips-fill): icono y nombre, siempre igual en toda la app.

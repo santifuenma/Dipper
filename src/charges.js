@@ -366,6 +366,7 @@ async function update(request, env, user, id) {
   if (!charge) return json({ error: "Ese pago ya no existe." }, 404);
 
   const stmts = [];
+  let rule = -1; // dónde va, en la tanda, el cambio del comercio recordado
   if ("merchant" in body) {
     const name = cleanMerchantName(body.merchant);
     if (!name) return json({ error: "Escribe el nombre del comercio." }, 400);
@@ -382,15 +383,16 @@ async function update(request, env, user, id) {
     if (!cat) return json({ error: "Elige una categoría." }, 400);
     stmts.push(env.DB.prepare("UPDATE charges SET category_id = ?, status = 'done' WHERE id = ?").bind(cat.id, id));
     // Si el comercio estaba recordado en la categoría que se corrige, se recuerda la nueva: los próximos entran bien.
-    if (charge.source === "applepay" && charge.category_id && charge.category_id !== cat.id) {
-      stmts.push(
+    // keepRule: al deshacer un cambio que no lo había movido, se deja como está.
+    if (charge.source === "applepay" && charge.category_id && charge.category_id !== cat.id && body.keepRule !== true) {
+      rule = stmts.push(
         env.DB.prepare("UPDATE merchant_rules SET category_id = ? WHERE user_id = ? AND merchant_key = ? AND category_id = ?").bind(
           cat.id,
           user.id,
           charge.merchant_key,
           charge.category_id
         )
-      );
+      ) - 1;
     }
   }
   if ("cardId" in body) {
@@ -421,8 +423,8 @@ async function update(request, env, user, id) {
     stmts.push(env.DB.prepare("UPDATE charges SET occurred_at = ? WHERE id = ?").bind(when, id));
   }
   if (!stmts.length) return json({ error: "No hay nada que cambiar." }, 400);
-  await env.DB.batch(stmts);
-  return json({ ok: true });
+  const done = await env.DB.batch(stmts);
+  return json({ ok: true, ruleMoved: rule >= 0 && done[rule].meta.changes > 0 });
 }
 
 // En qué punto está una categoría: "over" (pasada), "near" (queda el 15 % o menos), "ok" o null (sin presupuesto).

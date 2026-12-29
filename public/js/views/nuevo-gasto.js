@@ -7,7 +7,7 @@ import { waves } from "../olas.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
 import { dayKey, dayLabel, dayTitle, euros, eurosInt, leftShown, monthKey, typedAmount } from "../format.js";
 import { categoryIcon } from "../icons.js";
-import { cardChips, keypad, newCategorySheet, openSheet } from "../components.js";
+import { cardSheet, keypad, newCategorySheet, openSheet } from "../components.js";
 
 const MAX = 100000000; // 1.000.000 €, como en el servidor
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -112,7 +112,7 @@ export function renderNuevoGasto(params) {
     const card = st.cards.find((k) => k.id === st.card);
     q("[data-datos]").replaceChildren(
       fixedId ? dayPill : pill(ICON.calendar, dayTitle(when()).replace(/^\S+ (?=\d)/, ""), dateSheet),
-      pill(card ? ICON.card : ICON.cash, card ? card.name : "Efectivo", cardSheet)
+      pill(card ? ICON.card : ICON.cash, card ? card.name : "Efectivo", pickCard)
     );
     toggles.forEach((b) => b.paint());
     if (fixedId) dayPill.querySelector("span").textContent = st.other ? `Día ${dayOf()}` : "Día";
@@ -171,20 +171,11 @@ export function renderNuevoGasto(params) {
     sheet.append(box);
   }
 
-  function cardSheet() {
-    const { sheet, close } = openSheet("¿Con qué has pagado?");
-    const box = html(`<div class="noscroll" style="display:flex;flex-wrap:wrap;gap:12px;max-height:46dvh;overflow-y:auto;margin:12px -6px 0;padding:6px"></div>`);
-    box.append(
-      ...cardChips(st.cards, st.card, (id) => {
-        st.card = id;
-        drawData();
-        close();
-      }, st.firstCard)
-    );
-    // De dos en dos. Con una rejilla y anchos en %, Safari le daba a cada una la fila entera y se montaban.
-    for (const b of box.children) b.style.cssText += ";flex:0 0 calc(50% - 6px);min-width:0;max-width:none";
-    sheet.append(box);
-  }
+  const pickCard = () =>
+    cardSheet(st.cards, st.card, (id) => {
+      st.card = id;
+      drawData();
+    }, st.firstCard);
 
   // Cada mes y Devolución: siempre a la vista, se encienden con un toque.
   const toggle = (key, icon, label, color) => {

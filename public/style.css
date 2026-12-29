@@ -347,11 +347,39 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .guardado > div:last-child { flex: none; display: flex; gap: 10px; }
 .guardado > div:last-child > .btn { flex: 1 1 0; width: 0; }
 @media (max-height: 720px) {
-  /* Pago: los bloques se juntan para que Guardar quepa sin deslizar */
-  .pago { padding: 4px 0 0 !important; }
-  .pago > div:not(:first-child) { margin-top: 8px !important; }
-  .pago > .grupo > * { min-height: 44px; padding-top: 4px; padding-bottom: 4px; }
+  .ficha .grupo > * { min-height: 54px; padding-top: 5px; padding-bottom: 5px; }
 }
+
+/* Pago: el color de la categoría arriba, con su onda, y una fila por dato. Abajo queda sitio para "Cambiado · Deshacer" */
+.ficha { gap: 12px; padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 62px); }
+.ficha > .cab { position: relative; flex: 1 1 0; min-height: calc(230px + env(safe-area-inset-top)); max-height: calc(330px + env(safe-area-inset-top)); box-sizing: border-box; margin: calc(-1 * env(safe-area-inset-top)) -20px 10px; padding: env(safe-area-inset-top) 20px 18px; background: var(--tinte); display: flex; flex-direction: column; }
+.ficha > .cab::after { content: ""; position: absolute; left: -22px; right: -22px; top: calc(100% - 1px); height: 10px; color: var(--tinte); background: radial-gradient(circle at 11px 0, currentColor 9px, transparent 9.5px) 0 0/22px 10px repeat-x; animation: drift 4s linear infinite; }
+.ficha.lista > .cab { transition: background .3s; }
+.ficha.lista > .cab::after { transition: color .3s; }
+.ficha [data-hero] { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.ficha [data-hero] > button { position: relative; max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; }
+.ficha [data-hero] > button::after { content: ""; position: absolute; inset: -8px; }
+.ficha [data-hero] svg { flex: none; opacity: .6; }
+.ficha [data-name] > span { min-width: 0; font-size: 27px; font-weight: 800; letter-spacing: -.7px; line-height: 1.1; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.ficha [data-concept-txt] { margin-top: 5px; font-size: 16px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.ficha [data-amount] { margin-top: auto; }
+.ficha [data-amount] > span { font-size: calc(var(--k, 1) * min(74px, 10dvh, 18.4vw)); font-weight: 800; letter-spacing: -.045em; line-height: 1; white-space: nowrap; }
+.ficha [data-amount] em { margin-left: .1em; font-size: .5em; font-style: normal; font-weight: 700; letter-spacing: 0; }
+.dato { position: relative; width: 100%; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.dato > span:nth-child(2) { flex: 1; min-width: 0; }
+.dato small { display: block; font-size: 13px; font-weight: 600; line-height: 1.25; color: var(--muted); }
+.dato [data-v] { display: block; font-size: 17px; font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dato > svg { flex: none; color: var(--muted); }
+.dato-ic { flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--line-soft); display: flex; align-items: center; justify-content: center; }
+.dato[role="switch"] { font-size: 17px !important; padding: 8px 14px !important; gap: 12px !important; }
+.dato[role="switch"] [data-sw] { order: 3; }
+.dato[role="switch"] [data-t] { flex: 1; }
+/* Categorías en una hoja, de dos en dos */
+.tejas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 58px; gap: 9px; max-height: 58dvh; overflow-y: auto; overscroll-behavior: contain; margin: 12px -6px 0; padding: 6px; }
+.tejas > button { min-width: 0; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 20px; background: var(--bg); color: var(--ink); display: flex; align-items: center; gap: 9px; font-size: 15.5px; font-weight: 700; letter-spacing: -.2px; line-height: 1.1; text-align: left; cursor: pointer; }
+.tejas > button > [data-n] { min-width: 0; overflow-wrap: anywhere; }
+.tejas > button[aria-pressed="true"] { background: var(--tinte); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4.5px var(--ink); }
+.tejas > .nueva { justify-content: center; border-style: dashed; border-color: var(--line-dash); background: transparent; }
 
 /* Novedades tras una actualización: tapa también las hojas */
 .novedades { position: absolute; inset: 0; z-index: 50; box-sizing: border-box; width: 100%; max-width: 480px; margin: 0 auto; padding: calc(min(56px, 5.5dvh) + env(safe-area-inset-top)) 24px max(20px, env(safe-area-inset-bottom)); background: var(--bg); color: var(--ink); display: flex; flex-direction: column; gap: 16px; }

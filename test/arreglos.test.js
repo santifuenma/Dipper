@@ -86,6 +86,28 @@ describe("comercios", () => {
     expect((await a.call("/history")).data.charges[0].categoryId).toBe(a.cat("Ocio"));
   });
 
+  it("deshacer un cambio de categoría deja el comercio recordado como estaba", async () => {
+    const a = await cuenta();
+    await a.ingest(pago("BAR PEPE", "3", 3));
+    const [p] = (await a.call("/pending")).data.items;
+    await a.call(`/pending/${p.id}/confirm`, { categoryId: a.cat("Ropa"), remember: true });
+    // Se había movido el comercio: vuelve con el pago.
+    let r = await a.call(`/charges/${p.id}`, { categoryId: a.cat("Ocio") });
+    expect(r.data.ruleMoved).toBe(true);
+    await a.call(`/charges/${p.id}`, { categoryId: a.cat("Ropa"), keepRule: false });
+    await a.ingest(pago("BAR PEPE", "4", 1));
+    const dos = (await a.call("/history")).data.charges[0];
+    expect(dos.categoryId).toBe(a.cat("Ropa"));
+    // Un pago que estaba en otra categoría distinta de la recordada: ni el cambio ni deshacerlo la tocan.
+    await a.call(`/charges/${dos.id}`, { categoryId: a.cat("Ocio") });
+    await a.call(`/charges/${dos.id}`, { categoryId: a.cat("Transporte"), keepRule: true });
+    r = await a.call(`/charges/${dos.id}`, { categoryId: a.cat("Ocio") });
+    expect(r.data.ruleMoved).toBe(false);
+    await a.call(`/charges/${dos.id}`, { categoryId: a.cat("Transporte"), keepRule: !r.data.ruleMoved });
+    await a.ingest(pago("BAR PEPE", "5", 0));
+    expect((await a.call("/history")).data.charges[0].categoryId).toBe(a.cat("Ocio"));
+  });
+
   it("sin recordar, corregir un pago no crea ninguna regla", async () => {
     const a = await cuenta();
     await a.ingest(pago("BAR PEPE", "3", 3));

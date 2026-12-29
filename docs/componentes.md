@@ -61,10 +61,11 @@ Etiquetas de sección (13/700 `--muted`): clase `.label`.
 |---|---|---|
 | **Ficha** | Pastilla de 44 de alto, radio 99, padding 0 14, letra 14/700, blanca con borde `--line`. **Elegida**: borde `--ink` y se rellena del color que toque (categoría o lima). **Sugerida**: borde punteado `--line-dash`. | `.chip`, `.on`, `.sug` |
 | **Ficha "+ Nueva"** | Última ficha de las categorías en Por revisar: punteada, `ICON.plus` de 16 y "Nueva". Abre la *hoja de categoría nueva*. | `newCategoryChip()` |
-| **Rejilla de fichas** | Dos columnas iguales con hueco 8. Fichas de 44 con icono de 18 y nombre, alineados a la izquierda; la última es "+ Nueva" en Por revisar. Para elegir categoría en Por revisar, Pago y Comercios recordados. | `.chips-fill`, `categoryChip()` |
+| **Rejilla de fichas** | Dos columnas iguales con hueco 8. Fichas de 44 con icono de 18 y nombre, alineados a la izquierda; la última es "+ Nueva" en Por revisar. Para elegir categoría en Por revisar y Comercios recordados. | `.chips-fill`, `categoryChip()` |
+| **Hoja de categorías** | Dos columnas de recuadros de 58, radio 20 y hueco 9: círculo de 34 del color de la categoría y nombre 15,5/700. La elegida, pintada de su color con anillo de tinta; la última, "Nueva" punteada. | `categorySheet()`, `.tejas` |
 | **Ficha de comercio** | Ficha con un punto de 8 del color de la categoría del comercio a la izquierda. Elegida: fondo del color de la categoría y punto en `--ink`. | `merchantEditor` |
 | **Recuadro para elegir categoría** | Como los de Inicio, a dos columnas con hueco 10 (92 de alto como poco; si no caben, se deslizan): radio 20, líquido de su color, icono en círculo y nombre 15/700 arriba; abajo, "te quedarán" 13/600 y la cifra 24/800. Si se pasa, "te pasarás" va en pastilla `--ink`. Marcada: anillo de 2 en `--bg` + 2,5 en `--ink`. | `.elegir`: Nuevo gasto |
-| **Ficha de tarjeta** | De 128 a 190 de ancho según el nombre, 56 de alto, radio 16, borde `--line` (o `#6A6A74` si es negra), fondo del color de la tarjeta. Nombre 15/800 y "···· 1234" 12/600 con interletra 1,2. No elegida: igual, sin atenuar. Elegida: anillo de 2 en `--bg` + 2 en `--ink`. Opcionalmente termina con **Efectivo / Otros** (blanca). Fila con deslizamiento horizontal. En Pago, la tarjeta usada va la primera. | `cardChips()` |
+| **Ficha de tarjeta** | De 128 a 190 de ancho según el nombre, 56 de alto, radio 16, borde `--line` (o `#6A6A74` si es negra), fondo del color de la tarjeta. Nombre 15/800 y "···· 1234" 12/600 con interletra 1,2. No elegida: igual, sin atenuar. Elegida: anillo de 2 en `--bg` + 2 en `--ink`. Opcionalmente termina con **Efectivo / Otros** (blanca). Fila con deslizamiento horizontal. En la hoja "¿Con qué has pagado?" (Nuevo gasto y Pago) van de dos en dos, la usada primero. | `cardChips()`, `cardSheet()` |
 
 ## Pastillas
 
@@ -118,7 +119,7 @@ El líquido sube al aparecer (900 ms).
 | Pieza | Especificación | Código |
 |---|---|---|
 | **Caja** | Blanca, borde `--line`, radio 24. Base de filas, tarjetas de contenido y paneles. | `.card-box` |
-| **Filas agrupadas** | Una caja `.card-box` con filas de 56 (padding 8 14) y separador `--line-soft`. En Ajustes: círculo de 40 con icono de 20, título 16/700, subtítulo 13/500 `--muted` y al final `ICON.chevron` o una pastilla. En Pago: Fecha y Concepto. | `.grupo`, `.en-fila` |
+| **Filas agrupadas** | Una caja `.card-box` con filas de 56 (padding 8 14) y separador `--line-soft`. En Ajustes: círculo de 40 con icono de 20, título 16/700, subtítulo 13/500 `--muted` y al final `ICON.chevron` o una pastilla. En Pago: círculo de 38, etiqueta 13/600 `--muted` sobre el dato 17/700 (`.dato`). | `.grupo`, `.dato` |
 | **Caja de cuenta** | Caja con radio 28: tres bolitas de color + nombre 22/800 y correo 14/500. | `ajustes.js` |
 | **Fila de categoría (Ajustes)** | Caja: círculo de 40 con el icono de la categoría, nombre 16/700, `ICON.chevron`. | `categorias.js` |
 | **Fila de categoría (Presupuesto)** | Caja con padding 6 6 6 10, − y + de 44: círculo de 36 con icono, nombre 16/700, "gastado X €" 13/500, o "te pasas X €" en `--danger` y 700, contador − importe + (ver *Contador*). | `presupuesto.js` |

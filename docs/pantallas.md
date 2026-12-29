@@ -148,18 +148,24 @@ Historial y Presupuesto.
 
 ## Pago
 
-- **Barra**: volver, "Pago", papelera con confirmación (aviso "Toca otra vez la papelera para borrar
-  este pago."). Al borrar vuelve atrás y queda 6 s la franja **"Pago borrado · Deshacer"**.
+- **Cabecera**: del color de la categoría (blanca si no tiene), con el borde de abajo en ondas. Lleva volver, la papelera, el comercio
+  27/800 y el importe 74/800, los dos con un lápiz pequeño: tocarlos los cambia. Bajo el comercio, el concepto si lo hay.
+- **Papelera** con confirmación (aviso "Toca otra vez la papelera para borrar este pago."). Al borrar vuelve atrás y queda 6 s la
+  franja **"Pago borrado · Deshacer"**.
 - **Repetido**: si hay otro igual (mismo comercio, importe y tarjeta en 10 minutos), recuadro punteado "Hay otro igual a las
   21:01. ¿Está repetido?" con **Borrar uno** y **No, son distintos** (no se vuelve a preguntar).
-- **Muestra**: caja con importe 52/800 con su lápiz (al tocarlo, campo numérico con "Listo"), nombre del comercio 22/800 con el lápiz, línea de Apple Pay
-  y "hoy · 18:42 · Visa ···· 1234"; "Concepto" (nota propia, opcional, hasta 80 caracteres; distinta del comercio); "Fecha" (pastilla con calendario nativo, vale cualquier día, también de meses futuros; se conserva la hora); "Categoría" en rejilla de fichas; "Tarjeta" en fichas de
-  tarjeta (la usada primero, más Efectivo); interruptor **Es una devolución**, que pone o quita el menos al importe (el teclado del iPhone no lo tiene); botón **Guardar** (activo solo si algo cambió).
-- **Editar el nombre**: el editor de comercio sustituye al nombre, con la nota "Se cambia en todos
-  los pagos de este comercio."; elegir un comercio propone su categoría; Guardar vale aunque no se
-  pulse "Listo".
-- **API**: `GET /api/charges/:id`, `POST /api/charges/:id` (`categoryId`, `cardId`, `merchant`, `date`, `amountCents`, `concept`, `notRepeated`),
-  `POST /api/charges/:id/delete`, `POST /api/charges/:id/restore`.
+- **Filas**: **Categoría**, **Pagado con**, **Fecha** (con la hora, que se conserva; vale cualquier día, también de meses futuros),
+  **Concepto** (nota propia, hasta 80 caracteres) y el interruptor **Es una devolución**, que pone o quita el menos.
+- **Guardado**: no hay botón. Cada cambio se guarda al elegirlo y deja 6 s la franja **"Cambiado · Deshacer"**. Si falla, el dato
+  vuelve a lo que había y se dice por qué. Los cambios se mandan en orden, de uno en uno.
+- **Hojas**: "¿De qué categoría es?" (recuadros y **Nueva**), "¿Con qué has pagado?", "¿Cuánto ha sido?" (el teclado de Nuevo gasto,
+  también para hacer cuentas), "¿Dónde ha sido?" (editor de comercio; "Se cambia en todos los pagos de este comercio.", por eso no
+  ofrece Deshacer; elegir un comercio pasa el pago a su categoría) y "Concepto". La fecha usa el calendario del sistema.
+- **Sin importe legible** o en otra moneda: se abre ya la hoja del importe, con "Llegó como $50.00."
+- **Deshacer una categoría** deja también como estaba el comercio recordado; si el pago estaba sin categoría, vuelve a Por revisar.
+- **API**: `GET /api/charges/:id`, `POST /api/charges/:id` (`categoryId`, `cardId`, `merchant`, `date`, `amountCents`, `concept`, `notRepeated`;
+  responde `ruleMoved` y admite `keepRule` para no mover el comercio recordado), `POST /api/charges/:id/delete`,
+  `POST /api/charges/:id/restore`, `POST /api/pending/:id/undo`.
 
 ## Bienvenida
 
