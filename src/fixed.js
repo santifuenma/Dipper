@@ -63,6 +63,18 @@ export async function createFixed(env, userId, c) {
   return res.meta.last_row_id;
 }
 
+// El mes de ahora para dibujar su calendario. firstWeekday: en qué día de la semana cae el 1 (0 = lunes).
+export function calendarOf(now) {
+  const month = monthKey(now);
+  const [y, m] = month.split("-").map(Number);
+  return {
+    month,
+    days: new Date(Date.UTC(y, m, 0)).getUTCDate(),
+    firstWeekday: (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7,
+    today: Number(dateKey(now).slice(8)),
+  };
+}
+
 async function list(env, user) {
   const [rowsRes, catsRes, cardsRes] = await env.DB.batch([
     env.DB.prepare(
@@ -72,8 +84,10 @@ async function list(env, user) {
     categoriesStmt(env, user.id),
     env.DB.prepare("SELECT id, name, last4, color FROM cards WHERE user_id = ? ORDER BY id").bind(user.id),
   ]);
-  const items = rowsRes.results.map(({ lastMonth, ...f }) => ({ ...f, nextAt: dueDate(shiftMonth(lastMonth, 1), f.day) }));
-  return json({ items, totalCents: items.reduce((a, f) => a + f.amountCents, 0), categories: catsRes.results, cards: cardsRes.results });
+  const calendar = calendarOf(Date.now());
+  // monthDay: el día en que cae este mes (el 31 puede ser el 30 o el 28).
+  const items = rowsRes.results.map(({ lastMonth, ...f }) => ({ ...f, monthDay: Math.min(f.day, calendar.days), nextAt: dueDate(shiftMonth(lastMonth, 1), f.day) }));
+  return json({ items, calendar, totalCents: items.reduce((a, f) => a + f.amountCents, 0), categories: catsRes.results, cards: cardsRes.results });
 }
 
 // Cambiar uno vale para los próximos meses; lo ya apuntado no se toca.

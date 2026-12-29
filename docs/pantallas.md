@@ -338,11 +338,15 @@ Un pago cada vez: se toca la categoría y se pasa al siguiente. No hay botón de
 ## Gastos fijos
 
 - **Barra**: volver, "Gastos fijos".
-- **Muestra**: "Al mes" y el total; una fila por gasto (icono de su categoría, nombre, "Día 28 · próximo 28 ene 2027" e
-  importe); recuadro punteado **+ Añadir gasto fijo** → Nuevo gasto con "Cada mes" puesto.
-- **Acciones**: tocar → editarlo en Nuevo gasto; deslizar → Editar / Borrar (lo ya apuntado se queda).
-- **Vacía**: "Alquiler, recibos, gimnasio… Se apuntan solos cada mes en su día."
-- **API**: `GET /api/fixed`, `POST /api/fixed/:id`, `POST /api/fixed/:id/delete`.
+- **Total**: lo que suman 58/800 y "cada mes".
+- **Calendario** del mes de ahora: los días en que se cobra algo van en un círculo del color de su categoría (punteado si no
+  tiene; si coinciden varios, el del primero con categoría) y hoy lleva un borde. Tocar un día señala abajo lo que se cobra ese día.
+  El 29, 30 o 31 sale en el último día de los meses más cortos.
+- **Lista** por día: icono de su categoría, nombre, "El día 28" e importe. Es lo único que se desplaza.
+- **Botón** **Añadir gasto fijo** → Nuevo gasto con "Cada mes" puesto.
+- **Acciones**: tocar una fila → editarlo en Nuevo gasto; deslizar → Editar / Borrar (lo ya apuntado se queda).
+- **Vacía**: "Alquiler, recibos, gimnasio… Se apuntan solos cada mes en su día.", sin total ni calendario.
+- **API**: `GET /api/fixed` (`calendar`: mes, días que tiene, en qué día de la semana empieza y hoy; `monthDay` de cada uno), `POST /api/fixed/:id`, `POST /api/fixed/:id/delete`.
 
 ## Comercios recordados
 

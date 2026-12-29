@@ -184,6 +184,19 @@ describe("gastos fijos", () => {
     expect(dueMonths("2020-01", 1, hoy)).toHaveLength(12);
   });
 
+  it("da el mes listo para dibujar su calendario", async () => {
+    const { calendarOf } = await import("../src/fixed.js");
+    expect(calendarOf(Date.UTC(2027, 1, 10, 12))).toEqual({ month: "2027-02", days: 28, firstWeekday: 0, today: 10 }); // empieza en lunes
+    expect(calendarOf(Date.UTC(2027, 7, 1, 12))).toEqual({ month: "2027-08", days: 31, firstWeekday: 6, today: 1 }); // en domingo
+    expect(calendarOf(Date.UTC(2026, 11, 31, 23, 30))).toMatchObject({ month: "2027-01", today: 1 }); // en Madrid ya es enero
+
+    const a = await cuenta();
+    await a.call("/charges", { amountCents: 3000, merchant: "Seguro", categoryId: a.cat("Ocio"), repeat: true });
+    await env.DB.prepare("UPDATE fixed_expenses SET day = 31").run();
+    const { items, calendar } = (await a.call("/fixed")).data;
+    expect(items[0]).toMatchObject({ day: 31, monthDay: calendar.days });
+  });
+
   it("se apunta solo una vez, no vuelve si se borra y se puede cambiar", async () => {
     const a = await cuenta();
     const { data: nuevo } = await a.call("/charges", { amountCents: 70000, merchant: "Alquiler", categoryId: a.cat("Ocio"), repeat: true });
