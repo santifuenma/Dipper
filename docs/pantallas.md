@@ -109,7 +109,7 @@ Historial y Presupuesto.
      `min(92, 10,8 %)`/800 + "€", que abre Historial; debajo "gastado 1.410 de 1.500 €" 17/700 y a la derecha la comparación
      ("306 € más que en nov ›"; si no cabe, "comparar ›"), que abre Comparar. Si hay ahorro, en su sitio va "300 € apartados ›"
      (abre Presupuesto) o, sin confirmar, "ahorro 300 € ›" (abre la *Hoja del ahorro*).
-  2. Barra de 20 segmentos (gastado ÷ presupuesto del mes). Si hay que recortar, arriba a la derecha, etiqueta
+  2. Barra de 20 segmentos (gastado ÷ presupuesto del mes). Si hay que recortar, justo encima del ahorro (o la comparación) y con su mismo largo, etiqueta
      melocotón "recorta 70 €" (o "sin margen"): abre la hoja **Toca recortar** (`planSheet`), que además sale sola la
      primera vez que una categoría se pasa en el mes, y lleva a Presupuesto. El recorte solo se cuenta ahí:
      las demás categorías conservan su presupuesto y su nivel.

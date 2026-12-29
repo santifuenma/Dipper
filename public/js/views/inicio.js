@@ -25,17 +25,19 @@ export function renderInicio() {
       <div style="flex:none">
       <div style="margin-top:-8px;display:flex;align-items:center;justify-content:space-between;gap:8px;height:32px;font-size:15px;font-weight:600;color:var(--muted)">
         <span data-label style="white-space:nowrap"></span>
-        <button type="button" data-plan data-press hidden class="papel hit" style="flex:none;margin-top:18px;border:0;padding:0;background:transparent;color:var(--ink);cursor:pointer">
-          <span class="pill" style="display:flex;align-items:center;gap:6px;background:#FFC2A1;padding:5px 8px 5px 10px;white-space:nowrap">${iconSize(ICON.alert, 16)}<span data-plan-text></span>${iconSize(ICON.chevron, 14)}</span>
-        </button>
       </div>
       <a href="#/historial" data-press aria-label="Ver los pagos del mes" style="display:flex;align-items:baseline;gap:6px">
-        <span data-total style="font-size:min(92px,10.8dvh);font-weight:800;line-height:.9;letter-spacing:-3.5px">0</span>
+        <span data-total style="font-size:calc(min(92px,10.8dvh)*var(--k,1));font-weight:800;line-height:.9;letter-spacing:-.038em">0</span>
         <span style="font-size:38px;font-weight:700">€</span>
       </a>
       <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:4px;min-height:22px;white-space:nowrap">
         <span data-sub style="font-size:17px;font-weight:700"></span>
+        <span data-side style="flex:none;position:relative;display:flex">
+        <button type="button" data-plan data-press hidden class="papel" style="position:absolute;right:0;bottom:calc(100% + 1px);min-width:100%;height:36px;border:0;padding:0;background:transparent;color:var(--ink);display:flex;align-items:center;cursor:pointer">
+          <span class="pill" style="flex:1;display:flex;align-items:center;justify-content:center;gap:4px;background:#FFC2A1;padding:4px 8px;font-size:13px;white-space:nowrap"><span data-plan-ic style="display:flex">${iconSize(ICON.alert, 14)}</span><span data-plan-text></span></span>
+        </button>
         <a href="#/comparar" data-press class="hit" style="padding:2px 0;margin:-2px 0;display:flex;align-items:center;gap:2px;min-width:0;font-size:13px;font-weight:600;color:var(--muted)"><span data-compare></span>${iconSize(ICON.chevron, 14)}</a>
+        </span>
       </div>
       <div data-segs aria-hidden="true" style="display:flex;gap:3px;height:14px;margin-top:10px"></div>
       </div>
@@ -397,8 +399,8 @@ export function renderInicio() {
       const row = cmp.closest("div");
       if (!row.clientWidth) return void (tries < 40 && setTimeout(() => fit(tries + 1), 25));
       if (row.scrollWidth > row.clientWidth) cmp.textContent = saves ? "ahorro " + saves : "comparar";
+      fitPlan();
     };
-    fit();
     announcePayday();
     const plan = data.plan && (data.plan.cutCents || data.plan.uncoveredCents) ? data.plan : null;
     q("[data-plan]").hidden = !plan;
@@ -406,8 +408,23 @@ export function renderInicio() {
       q("[data-plan-text]").textContent = plan.uncoveredCents ? "sin margen" : `recorta ${eurosInt(plan.cutCents)} €`;
       announcePlan(plan);
     }
+    fit();
     drawCards();
     drawTiles();
+  }
+  // "recorta 25 €" mide lo mismo que el texto de debajo: si no cabe, va sin icono. Y la cifra grande se encoge si la tocara.
+  function fitPlan() {
+    const btn = q("[data-plan]");
+    const total = q("[data-total]");
+    total.style.removeProperty("--k");
+    q("[data-plan-ic]").hidden = false;
+    if (btn.hidden) return;
+    q("[data-plan-ic]").hidden = btn.offsetWidth > q("[data-side]").offsetWidth;
+    const line = total.parentElement;
+    const end = line.lastElementChild.getBoundingClientRect().right;
+    const start = line.getBoundingClientRect().left;
+    const room = btn.getBoundingClientRect().left - 8 - start;
+    if (end - start > room) total.style.setProperty("--k", Math.max(0.5, room / (end - start)));
   }
   // Sin confirmar: se dice desde aquí. Ya apartado, lleva a Presupuesto.
   q("[data-compare]").parentElement.addEventListener("click", (e) => {
