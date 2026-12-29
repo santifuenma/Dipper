@@ -112,17 +112,16 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 
 /* Barra de secciones (ver tabBar) */
 .screen.seccion { padding-bottom: 0; }
-.tabs { position: sticky; bottom: 0; z-index: 6; flex: none; margin: auto -12px 0; padding: 10px 0 max(16px, env(safe-area-inset-bottom)); background: var(--bg); }
-.tabs > div { display: flex; align-items: center; height: 64px; box-sizing: border-box; padding: 0 6px; border: 1.5px solid var(--line); border-radius: 99px; background: var(--surface); }
-.tab { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 700; letter-spacing: -.2px; white-space: nowrap; color: var(--muted); }
-.tab > span { position: relative; display: flex; align-items: center; justify-content: center; width: 52px; height: 30px; }
-.tab > span > svg { position: relative; }
-.tab-luz { position: absolute; inset: 0; box-sizing: border-box; border: 1.5px solid var(--line); border-radius: 99px; }
-.tab[aria-current] { color: var(--ink); font-weight: 800; }
-.tab-mas { position: relative; z-index: 1; flex: none; width: 52px; height: 52px; margin: 0 4px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--line); background: #CDF56B; display: flex; align-items: center; justify-content: center; }
+.tabs { position: sticky; bottom: 0; z-index: 6; flex: none; display: flex; align-items: center; gap: 8px; margin: auto -12px 0; padding: 10px 0 max(16px, env(safe-area-inset-bottom)); background: var(--bg); }
+.tabs > div { flex: 1; min-width: 0; isolation: isolate; display: flex; align-items: center; height: 64px; box-sizing: border-box; padding: 5px; border: 1.5px solid var(--line); border-radius: 99px; background: var(--surface); }
+.tab { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; gap: 7px; color: var(--muted); }
+.tab > svg { flex: none; width: 24px; height: 24px; }
+.tab[aria-current] { flex: none; position: relative; padding: 0 16px 0 14px; color: var(--ink); font-size: 15px; font-weight: 800; letter-spacing: -.3px; white-space: nowrap; }
+.tab-luz { position: absolute; z-index: -1; inset: 0; box-sizing: border-box; border: 1.5px solid var(--line); border-radius: 99px; transform-origin: 0 50%; }
+.tab-mas { flex: none; width: 64px; height: 64px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--line); background: #CDF56B; display: flex; align-items: center; justify-content: center; }
 .tab-mas > svg { transition: transform .5s cubic-bezier(.3, 1.7, .5, 1); }
 .tab-mas:active > svg { transform: rotate(135deg) scale(1.15); transition-duration: .15s; }
-@media (max-height: 720px) { .tabs { padding-top: 6px; } .tabs > div { height: 58px; } .tab-mas { width: 46px; height: 46px; } }
+@media (max-height: 720px), (max-width: 380px) { .tabs { padding-top: 6px; } .tabs > div, .tab-mas { height: 58px; } .tab-mas { width: 58px; } .tab[aria-current] { padding: 0 13px 0 11px; } }
 /* Dos opciones en una pastilla (Mes / Todos) */
 .par { flex: none; display: flex; height: 44px; box-sizing: border-box; padding: 3px; border: 1.5px solid var(--line); border-radius: 99px; background: var(--surface); }
 .par > button { position: relative; border: 0; padding: 0 13px; border-radius: 99px; background: transparent; font-size: 14px; font-weight: 700; color: var(--muted); cursor: pointer; }

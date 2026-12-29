@@ -185,28 +185,34 @@ function waveTransition(oldEl, newEl, { color, icon }, down) {
   });
 }
 
-// La burbuja sale de donde estaba y se estira por el camino; el contenido entra desde el lado de la sección.
+// La burbuja sale de donde estaba: su borde de delante corre primero, el de atrás lo alcanza y se asienta con rebote. Los iconos
+// pasan a su sitio nuevo, el nombre asoma y el contenido entra desde el lado de la sección. Si se toca otra a medio camino, sigue desde ahí.
 function slideTabs(oldEl, newEl) {
-  const spot = (el) => el.querySelector(".tab[aria-current] > span");
-  const a = spot(oldEl).getBoundingClientRect();
-  const b = spot(newEl).getBoundingClientRect();
-  const dx = a.left - b.left;
-  const bubble = newEl.querySelector(".tab-luz");
-  const stretch = 1 + Math.min(0.9, Math.abs(dx) / 260);
-  bubble.animate(
-    [
-      { transform: `translateX(${dx}px) scale(1, 1)` },
-      { transform: `translateX(${dx * 0.45}px) scale(${stretch}, .8)`, offset: 0.35 },
-      { transform: `translateX(${-Math.sign(dx) * 5}px) scale(.94, 1.08)`, offset: 0.72 },
-      { transform: "translateX(0) scale(1, 1)" },
-    ],
+  const parts = (el) => {
+    const tabs = [...el.querySelectorAll(".tab")];
+    return { at: tabs.findIndex((t) => t.matches("[aria-current]")), icons: tabs.map((t) => t.querySelector("svg")), light: el.querySelector(".tab-luz") };
+  };
+  const from = parts(oldEl);
+  const to = parts(newEl);
+  const dir = Math.sign(to.at - from.at);
+  const a = from.light.getBoundingClientRect();
+  const b = to.light.getBoundingClientRect();
+  // Un fotograma de la burbuja a partir de sus dos bordes (con el origen a la izquierda).
+  const shape = (left, right, tall = 1) => ({ transform: `translateX(${left - b.left}px) scale(${(right - left) / b.width}, ${tall})` });
+  const lag = (p, q) => p + (q - p) * 0.35;
+  const middle = dir > 0 ? shape(lag(a.left, b.left), b.right, 0.86) : shape(b.left, lag(a.right, b.right), 0.86);
+  to.light.animate(
+    [shape(a.left, a.right), { ...middle, offset: 0.38 }, { ...shape(b.left + 3 * dir, b.right + 3 * dir, 1.04), offset: 0.74 }, { transform: "none" }],
     { duration: 520, easing: "cubic-bezier(.3,.7,.3,1)" }
   );
-  const icon = spot(newEl).querySelector("svg");
-  icon.animate([{ transform: "scale(.7) rotate(-12deg)" }, { transform: "scale(1.18) rotate(6deg)", offset: 0.6 }, { transform: "none" }], { duration: 460, delay: 120, easing: "ease-out", fill: "backwards" });
-  const side = -Math.sign(dx) * 36;
+  const spots = [from, to].map((p) => p.icons.map((s) => s.getBoundingClientRect().left));
+  to.icons.forEach((icon, i) => {
+    icon.animate([{ translate: `${spots[0][i] - spots[1][i]}px 0` }, { translate: "0 0" }], { duration: 420, easing: "cubic-bezier(.3,1.2,.4,1)" });
+  });
+  to.icons[to.at].animate([{ transform: "rotate(-14deg) scale(.8)" }, { transform: "rotate(8deg) scale(1.15)", offset: 0.6 }, { transform: "none" }], { duration: 460, delay: 80, easing: "ease-out", fill: "backwards" });
+  newEl.querySelector(".tab[aria-current] > span").animate([{ opacity: 0, translate: "-10px 0" }, { opacity: 1, translate: "0 0" }], { duration: 260, delay: 240, easing: "ease-out", fill: "backwards" });
   [...newEl.children].filter((p) => !p.matches(".tabs")).forEach((part, i) =>
-    part.animate([{ opacity: 0, translate: `${side}px 0` }, { opacity: 1, translate: "0 0" }], { duration: 380, delay: Math.min(i, 5) * 35, easing: "cubic-bezier(.2,.9,.3,1)", fill: "backwards" })
+    part.animate([{ opacity: 0, translate: `${dir * 36}px 0` }, { opacity: 1, translate: "0 0" }], { duration: 380, delay: Math.min(i, 5) * 35, easing: "cubic-bezier(.2,.9,.3,1)", fill: "backwards" })
   );
 }
 

@@ -23,22 +23,21 @@ export function groupByDay(charges, field = "occurredAt") {
 // mode "category": icono de categoría + "Categoría · hora". mode "card": punto de tarjeta + "hora · ···· 1234".
 // mode "history": como "category" pero agrupado por el día en que se registró el pago, con "Categoría · tarjeta · hora de
 // registro" y, si el pago es de otro día, una segunda línea con su fecha.
-// Barra de abajo: las cuatro secciones, con su nombre, y el + en medio. Va dentro de cada sección, así que las pantallas de
+// Barra de abajo: las cuatro secciones (la activa, con su nombre dentro de la burbuja) y el + fuera, a la derecha. Va dentro de cada sección, así que las pantallas de
 // detalle y las hojas la tapan. onAgain: qué hacer al tocar la sección en la que ya se está (además de subir arriba).
 export function tabBar(active, onAgain) {
-  const TABS = [["/", "Inicio", ICON.home, "#CDB6FF"], ["/historial", "Historial", ICON.list, "#FFC93C"], null, ["/comparar", "Comparar", ICON.bars, "#A9D8FF"], ["/presupuesto", "Presupuesto", ICON.sliders, "#98EBC6"]];
-  const nav = html(`<nav class="tabs" aria-label="Secciones"><div></div></nav>`);
+  const TABS = [["/", "Inicio", ICON.home, "#CDB6FF"], ["/historial", "Historial", ICON.list, "#FFC93C"], ["/comparar", "Comparar", ICON.bars, "#A9D8FF"], ["/presupuesto", "Presupuesto", ICON.sliders, "#98EBC6"]];
+  const nav = html(`<nav class="tabs" aria-label="Secciones"><div></div><a href="#/nuevo-gasto" data-press class="tab-mas papel" aria-label="Añadir gasto">${iconSize(ICON.plus, 28)}</a></nav>`);
   nav.firstElementChild.append(
-    ...TABS.map((t) => {
-      if (!t) return html(`<a href="#/nuevo-gasto" data-press class="tab-mas papel" aria-label="Añadir gasto">${iconSize(ICON.plus, 26)}</a>`);
-      const a = html(`<a class="tab" data-press><span>${t[2]}</span>${t[1]}</a>`);
-      a.href = "#" + t[0];
-      if (t[0] === active) {
+    ...TABS.map(([path, name, icon, color]) => {
+      const a = html(`<a class="tab" data-press aria-label="${name}">${icon}</a>`);
+      a.href = "#" + path;
+      if (path === active) {
         a.setAttribute("aria-current", "page");
-        // La burbuja de color que se desliza entre secciones (ver slideTabs en nav.js).
-        const spot = a.firstElementChild;
-        spot.classList.add("papel");
-        spot.prepend(html(`<i class="tab-luz" style="background:${t[3]}"></i>`));
+        // La burbuja de color que se desliza entre secciones, con el nombre dentro (ver slideTabs en nav.js).
+        a.classList.add("papel");
+        a.prepend(html(`<i class="tab-luz" style="background:${color}"></i>`));
+        a.append(html(`<span>${name}</span>`));
         a.addEventListener("click", () => {
           nav.closest(".screen").scrollTo({ top: 0, behavior: "smooth" });
           if (onAgain) onAgain();
