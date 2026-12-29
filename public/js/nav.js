@@ -2,10 +2,13 @@
 //   forward: la pantalla nueva entra desde la derecha
 //   back:    la actual sale hacia la derecha
 //   up/down: pantallas "sheet" (con ✕) suben y bajan desde abajo
-//   tab:     entre las cuatro secciones de la barra de abajo: la barra no se mueve, solo aparece el contenido
+//   tab:     entre las cuatro secciones de la barra de abajo: la burbuja se desliza y el contenido entra desde ese lado
+//   wave:    al abrir una categoría, olas de su color llenan la pantalla y se retiran por arriba; al volver, bajan
 //   fade:    al entrar o salir de la cuenta
 // Solo se animan transform y opacity: los mueve la GPU, a los hercios de la pantalla. La pantalla de debajo se
 // oscurece con una capa negra encima (.shade), no con un filtro, que obligaría a repintarla entera en cada fotograma.
+
+import { waves } from "./olas.js";
 
 const EASE = "cubic-bezier(.32,.72,0,1)";
 const DURATION = 420;
@@ -17,6 +20,8 @@ let root, routes, isLoggedIn;
 let stack = [];
 let current = null; // { path, el }
 const scrolls = new Map(); // ruta → por dónde iba la lista, para volver al mismo sitio
+let tapped = null; // { path, color, icon }: el recuadro de color que se acaba de tocar
+const waved = new Map(); // ruta → su color e icono, para volver con la misma ola
 let adopted = null; // pantalla ya colocada por el gesto de volver
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -64,6 +69,11 @@ export function startNav(rootEl, routeTable, loggedIn) {
     if (!a) return;
     e.preventDefault();
     back((a.getAttribute("href") || "#/").slice(1));
+  });
+  // Un enlace con data-ola="#color" abre su pantalla con olas de ese color.
+  root.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-ola]");
+    tapped = a && !e.defaultPrevented ? { path: a.getAttribute("href").slice(1), color: a.dataset.ola, icon: a.dataset.olaIcon } : null;
   });
   setupSwipeBack();
   onRoute();
@@ -118,11 +128,19 @@ function onRoute() {
     stack.push(path);
   }
 
+  let wave = null;
+  if (mode === "forward") {
+    if (tapped && tapped.path === path) waved.set(path, (wave = tapped));
+    else waved.delete(path);
+  } else if (mode === "back") wave = waved.get(current.path) || null;
+  tapped = null;
+
   const el = route.view(params);
   const old = current && current.el;
   if (mode === "forward" || mode === "up") scrolls.set(current.path, old.scrollTop);
   current = { path, el };
-  transition(old, el, mode);
+  if (wave && !reduced()) waveTransition(old, el, wave, mode === "back");
+  else transition(old, el, mode);
   if (mode === "back" || mode === "down") restoreScroll(el, path);
 }
 
@@ -141,18 +159,63 @@ function settle(el) {
   el.style.transform = "";
 }
 
-function transition(oldEl, newEl, mode) {
-  // Si había otra transición a medias, se termina de golpe.
+// Si había otra transición a medias, se termina de golpe.
+function finishOthers(oldEl) {
   for (const child of [...root.children]) {
     if (child !== oldEl) child.remove();
   }
-  if (oldEl) for (const a of oldEl.getAnimations()) a.finish();
+  if (!oldEl) return;
+  oldEl.style.visibility = "";
+  for (const a of oldEl.getAnimations()) a.finish();
+}
+
+// La pantalla nueva espera escondida (ya con su tamaño, cargando) y se cambia cuando las olas lo tapan todo.
+function waveTransition(oldEl, newEl, { color, icon }, down) {
+  finishOthers(oldEl);
+  newEl.style.visibility = "hidden";
+  root.appendChild(newEl);
+  waves(root, { color, icon, down }, () => {
+    newEl.style.visibility = "";
+    oldEl.remove();
+    // Lo de dentro sube un poco detrás de la ola.
+    for (const [i, part] of [...newEl.children].entries()) {
+      if (part.matches(".tabs, .sheet-bg")) continue;
+      part.animate([{ translate: `0 ${down ? -28 : 36}px` }, { translate: "0 0" }], { duration: 520, delay: i * 40, easing: "cubic-bezier(.2,1.1,.4,1)", fill: "backwards" });
+    }
+  });
+}
+
+// La burbuja sale de donde estaba y se estira por el camino; el contenido entra desde el lado de la sección.
+function slideTabs(oldEl, newEl) {
+  const spot = (el) => el.querySelector(".tab[aria-current] > span");
+  const a = spot(oldEl).getBoundingClientRect();
+  const b = spot(newEl).getBoundingClientRect();
+  const dx = a.left - b.left;
+  const bubble = newEl.querySelector(".tab-luz");
+  const stretch = 1 + Math.min(0.9, Math.abs(dx) / 260);
+  bubble.animate(
+    [
+      { transform: `translateX(${dx}px) scale(1, 1)` },
+      { transform: `translateX(${dx * 0.45}px) scale(${stretch}, .8)`, offset: 0.35 },
+      { transform: `translateX(${-Math.sign(dx) * 5}px) scale(.94, 1.08)`, offset: 0.72 },
+      { transform: "translateX(0) scale(1, 1)" },
+    ],
+    { duration: 520, easing: "cubic-bezier(.3,.7,.3,1)" }
+  );
+  const icon = spot(newEl).querySelector("svg");
+  icon.animate([{ transform: "scale(.7) rotate(-12deg)" }, { transform: "scale(1.18) rotate(6deg)", offset: 0.6 }, { transform: "none" }], { duration: 460, delay: 120, easing: "ease-out", fill: "backwards" });
+  const side = -Math.sign(dx) * 36;
+  [...newEl.children].filter((p) => !p.matches(".tabs")).forEach((part, i) =>
+    part.animate([{ opacity: 0, translate: `${side}px 0` }, { opacity: 1, translate: "0 0" }], { duration: 380, delay: Math.min(i, 5) * 35, easing: "cubic-bezier(.2,.9,.3,1)", fill: "backwards" })
+  );
+}
+
+function transition(oldEl, newEl, mode) {
+  finishOthers(oldEl);
 
   root.appendChild(newEl);
   if (!oldEl) return;
-  if (mode === "tab" && !reduced()) {
-    for (const part of newEl.children) if (!part.matches(".tabs")) part.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" });
-  }
+  if (mode === "tab" && !reduced()) slideTabs(oldEl, newEl);
   if (mode === "none" || mode === "tab" || reduced()) {
     oldEl.remove();
     return;
@@ -215,7 +278,7 @@ function setupSwipeBack() {
   let g = null;
 
   root.addEventListener("touchstart", (e) => {
-    if (!current || e.touches.length !== 1 || root.querySelector(".shade")) return; // con una transición a medias, no
+    if (!current || e.touches.length !== 1 || root.querySelector(".shade, .olas")) return; // con una transición a medias, no
     const { route } = resolve(current.path);
     if (route.root || route.sheet || resolve(current.path).tab || stack.length < 2) return;
     const t = e.touches[0];

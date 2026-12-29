@@ -31,7 +31,7 @@ Etiquetas de sección (13/700 `--muted`): clase `.label`.
 |---|---|---|
 | **Pantalla** | Fondo `--bg`. Márgenes laterales 20. Arriba: zona segura. Abajo: `max(16, zona segura)`. Columna flexible. **Sin scroll** salvo Por revisar, Historial, Comparar y la lista de Presupuesto: lo que no cabe se recorta (ver *Lista de movimientos*). Ancho máximo 480. **Solo vertical**: `orientation: portrait` en el manifiesto y, en horizontal en un móvil (alto ≤ 500), un aviso a pantalla completa "Gira el móvil. Dipper se usa en vertical." (`#rotate`). En Swift: bloquear la orientación a vertical en el proyecto. | `.screen` |
 | **Barra superior** | Alto 44. Tres huecos: izquierda (volver/cerrar), título **centrado en la pantalla** (20/800, interletra −0,3) y derecha (botón redondo de 44, pastilla o hueco vacío de 44). En las secciones no hay volver: el título o el *selector de mes* va a la izquierda. | `.topbar`, título `.title` |
-| **Barra de secciones** | Pastilla blanca de 64 (58 en móviles bajos) con borde `--line`, fija abajo y a 8 de los lados: Inicio, Historial, + lima de 52 en el centro, Comparar y Presupuesto. Icono de 22 en un óvalo de 44×28 y nombre 12/700 debajo; la activa, óvalo `--ink` y texto en tinta. Va dentro de cada sección, así que los detalles y las hojas la tapan. Tocar la activa sube arriba. En Swift: barra propia sobre un contenedor de secciones, no la del sistema. | `tabBar(active, onAgain)`, `.tabs` |
+| **Barra de secciones** | Pastilla blanca de 64 (58 en móviles bajos) con borde `--line`, fija abajo y a 8 de los lados: Inicio, Historial, + lima de 52 en el centro, Comparar y Presupuesto. Icono de 22 en un hueco de 52×30 y nombre 12/700 debajo; la activa lleva detrás una burbuja de color con borde `--line` (`.tab-luz`: Inicio lila, Historial amarilla, Comparar azul, Presupuesto menta) y texto en tinta. Al cambiar de sección la burbuja se desliza. Va dentro de cada sección, así que los detalles y las hojas la tapan. Tocar la activa sube arriba. En Swift: barra propia sobre un contenedor de secciones, no la del sistema. | `tabBar(active, onAgain)`, `.tabs` |
 | **Selector de mes** | ‹ octubre › siempre arriba a la izquierda. Otro año: "oct 2025". La flecha siguiente se apaga (25 %) en el último mes. | `monthNav(onStep)` |
 | **Dos opciones** | Pastilla blanca de 40 con dos textos 14/700; el elegido, en `--ink`. Para cambiar de vista dentro de una sección (Mes / Todos). | `.par` |
 | **Botón volver / cerrar** | 44×44 sin fondo, desplazado −12 a la izquierda para alinear el icono. `ICON.back` (22, trazo 2,6) o `ICON.close` (24) en pantallas que suben desde abajo. Vuelve a la pantalla anterior; si no hay, a la indicada. | `.icon-btn` + `data-back` |
@@ -200,6 +200,11 @@ El líquido sube al aparecer (900 ms).
 | `card-in` | Sube 40 y gira −3° al entrar (700 ms) | Tarjeta grande del detalle |
 | `wob` | Tiembla ±1,2° cada 7 s | Categoría pasada de presupuesto |
 | `rise` + `drift` | El líquido sube y su ola se desplaza | Recuadros con líquido |
+| Olas a pantalla completa | Tres capas del color de la categoría con el borde ondulado suben y lo tapan todo (~0,5 s), asoma su icono y se van por arriba dejando ver la pantalla nueva (~0,6 s). Al volver, bajan | Abrir una categoría desde su recuadro (`data-ola`), gasto guardado. `waves()` en `olas.js` |
+| Burbuja de la barra | Viaja desde la sección anterior estirándose y se asienta con rebote; el icono gira y el contenido entra desde ese lado (520 ms) | Barra de secciones (`slideTabs` en `nav.js`) |
+| Entrada de Inicio | La barra se enciende segmento a segmento y los recuadros brotan uno a uno; al pasar de mes, todo entra desde ese lado | `enter()` en `inicio.js` |
+| Cifra que cuenta | La cifra grande cuenta desde la última que se vio (650 ms) | Inicio, `countTo()` |
+| El + gira | El icono gira al pulsar | Botón + de la barra |
 | `wig` | Las bolitas suben y bajan | Decoración |
 | `blink` | Parpadeo del cursor | Importe de Nuevo gasto |
 

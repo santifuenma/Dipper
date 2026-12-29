@@ -36,6 +36,7 @@ Plano de la app por piezas, sacado del código actual (la PWA de `public/`). Sir
 | `.chip`, `.chips-fill` | Vista `Chip` y `LazyVGrid` de 2 columnas |
 | `ICON` (`public/js/dom.js`) | Un `enum Icon` con un `Shape` o SF Symbol por significado |
 | Pantalla + `.topbar` | `NavigationStack` con barra propia (título centrado, botones de 44) |
+| Olas a pantalla completa (`olas.js`) | Propias: tres formas con el borde ondulado y un desplazamiento animado |
 | Transiciones de `nav.js` y gesto de volver desde el borde | Las de `NavigationStack` (iOS ya las hace así) |
 | Pantalla *sheet* (Nuevo gasto) y `.sheet` (Face ID) | `.fullScreenCover` / `.sheet` con `presentationDetents` |
 | `swipeRow` | `.swipeActions` de `List` con botones dibujados como los de la guía |

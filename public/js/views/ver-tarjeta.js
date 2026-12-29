@@ -95,6 +95,8 @@ export function renderVerTarjeta(params) {
           fill.style.setProperty("--color", t.color);
           fill.style.height = (t.budgetCents > 0 ? Math.min(100, (amount / t.budgetCents) * 100) : 100) + "%";
           tile.href = "#/ver-categoria?id=" + t.id;
+          tile.dataset.ola = t.color;
+          tile.dataset.olaIcon = t.icon;
           tile.querySelector("[data-name]").textContent = t.name;
           tile.querySelector("[data-amount]").textContent = eurosInt(amount) + " €";
           return tile;

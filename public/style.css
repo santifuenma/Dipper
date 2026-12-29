@@ -115,10 +115,13 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 .tabs { position: sticky; bottom: 0; z-index: 6; flex: none; margin: auto -12px 0; padding: 10px 0 max(16px, env(safe-area-inset-bottom)); background: var(--bg); }
 .tabs > div { display: flex; align-items: center; height: 64px; box-sizing: border-box; padding: 0 6px; border: 1.5px solid var(--line); border-radius: 99px; background: var(--surface); }
 .tab { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 700; letter-spacing: -.2px; white-space: nowrap; color: var(--muted); }
-.tab > span { display: flex; align-items: center; justify-content: center; width: 44px; height: 28px; border-radius: 99px; }
+.tab > span { position: relative; display: flex; align-items: center; justify-content: center; width: 52px; height: 30px; }
+.tab > span > svg { position: relative; }
+.tab-luz { position: absolute; inset: 0; box-sizing: border-box; border: 1.5px solid var(--line); border-radius: 99px; }
 .tab[aria-current] { color: var(--ink); font-weight: 800; }
-.tab[aria-current] > span { background: var(--ink); color: var(--on-ink); }
-.tab-mas { flex: none; width: 52px; height: 52px; margin: 0 4px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--line); background: #CDF56B; display: flex; align-items: center; justify-content: center; }
+.tab-mas { position: relative; z-index: 1; flex: none; width: 52px; height: 52px; margin: 0 4px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--line); background: #CDF56B; display: flex; align-items: center; justify-content: center; }
+.tab-mas > svg { transition: transform .5s cubic-bezier(.3, 1.7, .5, 1); }
+.tab-mas:active > svg { transform: rotate(135deg) scale(1.15); transition-duration: .15s; }
 @media (max-height: 720px) { .tabs { padding-top: 6px; } .tabs > div { height: 58px; } .tab-mas { width: 46px; height: 46px; } }
 /* Dos opciones en una pastilla (Mes / Todos) */
 .par { flex: none; display: flex; height: 44px; box-sizing: border-box; padding: 3px; border: 1.5px solid var(--line); border-radius: 99px; background: var(--surface); }
@@ -320,3 +323,16 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
   .pago > div:not(:first-child) { margin-top: 8px !important; }
   .pago > .grupo > * { min-height: 44px; padding-top: 4px; padding-bottom: 4px; }
 }
+
+/* Olas a pantalla completa (olas.js): cada capa lleva el borde ondulado arriba y abajo. */
+.olas { position: absolute; inset: 0; z-index: 40; overflow: hidden; color: var(--ink); }
+.olas > div { --c: color-mix(in srgb, var(--tinte) 40%, var(--bg)); position: absolute; inset: 0; background: var(--c); transform: translateY(112%); will-change: transform; }
+.olas > div:nth-child(2) { --c: color-mix(in srgb, var(--tinte) 72%, var(--bg)); }
+.olas > div:nth-child(3) { --c: var(--tinte); }
+.olas > div::before, .olas > div::after { content: ""; position: absolute; left: -48px; right: -48px; height: 24px; background: radial-gradient(circle at 24px 24px, var(--c) 21px, transparent 21.5px) 0 0/48px 24px repeat-x; }
+.olas > div::before { top: -23px; animation: ola 1.1s linear infinite; }
+.olas > div::after { bottom: -23px; animation: olaabajo 1.1s linear infinite; }
+.olas > div:nth-child(2)::before, .olas > div:nth-child(2)::after { animation-direction: reverse; }
+.olas > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+@keyframes ola { to { transform: translateX(48px); } }
+@keyframes olaabajo { from { transform: scaleY(-1); } to { transform: translateX(48px) scaleY(-1); } }

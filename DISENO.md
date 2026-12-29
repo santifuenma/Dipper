@@ -158,6 +158,7 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
   Excepciones puntuales: cambios de color de 0,2–0,35 s, el nivel del líquido al cambiar de valor y la guía de globos.
 - Para recolocar una lista se cambia el sitio de una vez y cada fila se anima desde donde estaba.
 - Lo que sigue al dedo va sin transición; al soltar, termina a la velocidad del gesto.
+- Las animaciones de entrada se lanzan con la pantalla ya puesta: sobre algo aún sin colocar se quedan en el primer fotograma.
 - Con "Reducir movimiento" del iPhone no hay animaciones.
 
 ## Texto

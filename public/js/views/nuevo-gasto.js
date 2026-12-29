@@ -2,6 +2,7 @@
 import { api } from "../api.js";
 import { dequeue, enqueue, queuedOne } from "../cola.js";
 import { back } from "../nav.js";
+import { waves } from "../olas.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
 import { dayKey, dayLabel, euros, eurosInt, leftShown, monthKey } from "../format.js";
 import { categoryIcon } from "../icons.js";
@@ -339,7 +340,9 @@ export function renderNuevoGasto(params) {
       draw();
     });
     done.querySelector("[data-home]").addEventListener("click", () => back("/"));
-    el.append(done);
+    // Las olas de la categoría lo tapan todo y al retirarse está el "Pegado en…".
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) el.append(done);
+    else waves(el, { color: cat ? cat.color : "#CDF56B", icon: cat && cat.icon }, () => el.append(done));
   }
 
   const save = q("[data-save]");

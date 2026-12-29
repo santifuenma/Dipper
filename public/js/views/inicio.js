@@ -1,5 +1,5 @@
 // Pantalla "Inicio" (Inicio.dc.html).
-import { closeSheet, dots, guidedTour, makeReorderable, monthNav, planSheet, savingsSheet, tabBar } from "../components.js";
+import { closeSheet, countTo, dots, guidedTour, makeReorderable, monthNav, planSheet, savingsSheet, tabBar } from "../components.js";
 import { api, keepWarm, net, onReturn, prefetch, swr } from "../api.js";
 import { queued } from "../cola.js";
 import { inOnboarding, session } from "../app.js";
@@ -11,6 +11,8 @@ import { enableFaceId, faceIdEnabledHere, faceIdError, passkeySupported } from "
 
 // Mes que se está viendo; se conserva al ir y volver de otras pantallas.
 export const view = { month: null, current: null };
+
+let shown = 0; // la última cifra grande que se vio: desde ella cuenta la siguiente
 
 const ASK_KEY = "dipper_faceid_ask";
 const PLAN_KEY = "dipper_recorte"; // recorte ya explicado: mes y categorías pasadas
@@ -69,8 +71,11 @@ export function renderInicio() {
   const q = (s) => el.querySelector(s);
   let data = null;
   let loadId = 0;
+  let fresh = true; // primera vez que se pinta esta pantalla
+  let turned = 0; // 1 o -1: se acaba de pasar de mes
   const month = monthNav((step) => {
     view.month = shiftMonth(view.month || data.current, step);
+    turned = step;
     load();
   });
   q(".topbar").prepend(month);
@@ -293,6 +298,8 @@ export function renderInicio() {
           </a>
         `);
         a.href = `#/ver-categoria?id=${t.id}`;
+        a.dataset.ola = t.color;
+        a.dataset.olaIcon = t.icon;
         a.addEventListener("pointerdown", () => prefetch(`/month?month=${view.month || ""}&categoria=${t.id}`), { passive: true });
         a.dataset.id = t.id;
         a.addEventListener("click", (e) => {
@@ -382,7 +389,9 @@ export function renderInicio() {
     const left = leftShown(budget, data.totalCents);
     const now = m === data.current;
     q("[data-label]").textContent = (!(budget > 0) ? "gastado en " : left < 0 ? (now ? "te has pasado en " : "te pasaste en ") : now ? "te quedan en " : "te quedaron en ") + monthLabel(m);
-    q("[data-total]").textContent = eurosInt(budget > 0 ? Math.abs(left) : data.totalCents);
+    const big = q("[data-total]");
+    const value = budget > 0 ? Math.abs(left) : data.totalCents;
+    big.textContent = eurosInt(value); // con ella puesta se mide todo; luego cuenta hasta ahí
     q("[data-sub]").textContent = budget > 0 ? `gastado ${eurosInt(data.totalCents)} de ${eurosInt(budget)} €` : "sin presupuesto";
     q("[data-segs]").replaceChildren(...segs(data.totalCents, data.monthlyBudgetCents));
     if (!view.month || view.month === data.current) setBadge(data.pendingCount);
@@ -411,7 +420,29 @@ export function renderInicio() {
     fit();
     drawCards();
     drawTiles();
+    if (value !== shown) countTo(big, shown, value, (c) => (big.textContent = eurosInt(c)));
+    shown = value;
+    // Con lo guardado se dibuja antes de estar en pantalla, y ahí las animaciones se quedarían en el primer fotograma.
+    requestAnimationFrame(() => el.isConnected && enter());
   }
+
+  // Al entrar, la barra se enciende segmento a segmento y los recuadros brotan; al pasar de mes, todo entra desde ese lado.
+  function enter() {
+    const first = fresh;
+    const side = turned;
+    fresh = false;
+    turned = 0;
+    if ((!first && !side) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const spring = "cubic-bezier(.3,1.5,.5,1)";
+    [...q("[data-segs]").children].forEach((s, i) => s.animate([{ transform: "scaleY(.2)", opacity: 0.2 }, { transform: "none", opacity: 1 }], { duration: 420, delay: i * 18, easing: spring, fill: "backwards" }));
+    if (side) {
+      for (const [i, part] of [q("[data-label]"), q("[data-total]").parentElement, q("[data-cards]"), q("[data-tiles]")].entries())
+        part.animate([{ opacity: 0, translate: `${side * 48}px 0` }, { opacity: 1, translate: "0 0" }], { duration: 420, delay: i * 40, easing: "cubic-bezier(.2,.9,.3,1)", fill: "backwards" });
+      return;
+    }
+    [...q("[data-tiles]").children].forEach((t, i) => t.animate([{ scale: 0.86, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 480, delay: 60 + i * 45, easing: spring, fill: "backwards" }));
+  }
+
   // "recorta 25 €" mide lo mismo que el texto de debajo: si no cabe, va sin icono. Y la cifra grande se encoge si la tocara.
   function fitPlan() {
     const btn = q("[data-plan]");
@@ -426,6 +457,7 @@ export function renderInicio() {
     const room = btn.getBoundingClientRect().left - 8 - start;
     if (end - start > room) total.style.setProperty("--k", Math.max(0.5, room / (end - start)));
   }
+
   // Sin confirmar: se dice desde aquí. Ya apartado, lleva a Presupuesto.
   q("[data-compare]").parentElement.addEventListener("click", (e) => {
     if (!data || !(data.savingsCents > 0) || data.savingsDone || data.month < data.current) return;

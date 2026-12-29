@@ -26,7 +26,7 @@ export function groupByDay(charges, field = "occurredAt") {
 // Barra de abajo: las cuatro secciones, con su nombre, y el + en medio. Va dentro de cada sección, así que las pantallas de
 // detalle y las hojas la tapan. onAgain: qué hacer al tocar la sección en la que ya se está (además de subir arriba).
 export function tabBar(active, onAgain) {
-  const TABS = [["/", "Inicio", ICON.home], ["/historial", "Historial", ICON.list], null, ["/comparar", "Comparar", ICON.bars], ["/presupuesto", "Presupuesto", ICON.sliders]];
+  const TABS = [["/", "Inicio", ICON.home, "#CDB6FF"], ["/historial", "Historial", ICON.list, "#FFC93C"], null, ["/comparar", "Comparar", ICON.bars, "#A9D8FF"], ["/presupuesto", "Presupuesto", ICON.sliders, "#98EBC6"]];
   const nav = html(`<nav class="tabs" aria-label="Secciones"><div></div></nav>`);
   nav.firstElementChild.append(
     ...TABS.map((t) => {
@@ -35,6 +35,10 @@ export function tabBar(active, onAgain) {
       a.href = "#" + t[0];
       if (t[0] === active) {
         a.setAttribute("aria-current", "page");
+        // La burbuja de color que se desliza entre secciones (ver slideTabs en nav.js).
+        const spot = a.firstElementChild;
+        spot.classList.add("papel");
+        spot.prepend(html(`<i class="tab-luz" style="background:${t[3]}"></i>`));
         a.addEventListener("click", () => {
           nav.closest(".screen").scrollTo({ top: 0, behavior: "smooth" });
           if (onAgain) onAgain();
@@ -756,6 +760,21 @@ export function swipeRow(card, { editHref, onEdit, onAsk, onDelete, onError }) {
     }
   });
   return row;
+}
+
+// Cifra que cuenta hasta su valor nuevo. from: la que se veía; draw recibe cada paso, en céntimos.
+export function countTo(el, from, to, draw) {
+  cancelAnimationFrame(el.counting);
+  if (from === to || matchMedia("(prefers-reduced-motion: reduce)").matches) return draw(to);
+  draw(from);
+  const t0 = performance.now();
+  const step = (now) => {
+    const p = Math.min(1, Math.max(0, now - t0) / 650);
+    // Euros enteros por el camino; el valor justo, al llegar.
+    draw(p === 1 ? to : Math.round((from + (to - from) * (1 - (1 - p) ** 4)) / 100) * 100);
+    if (p < 1) el.counting = requestAnimationFrame(step);
+  };
+  step(t0);
 }
 
 // Pantalla de lista de Ajustes (Tarjetas, Categorías): título, filas y recuadro punteado para añadir.
