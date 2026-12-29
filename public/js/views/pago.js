@@ -4,7 +4,7 @@ import { back } from "../nav.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
 import { dayFull, dayKey, euros, timeOf, when } from "../format.js";
 import { parseAmount } from "../importe.js";
-import { cardChips, categoryChip, deleteCharge, merchantEditor, penButton, rawLine } from "../components.js";
+import { cardChips, categoryChip, deleteCharge, merchantEditor, penButton, rawLine, switchRow } from "../components.js";
 
 export function renderPago(params) {
   const id = Number(params.get("id"));
@@ -50,6 +50,7 @@ export function renderPago(params) {
             <span style="display:flex;color:var(--muted)">${iconSize(ICON.edit, 20)}</span>
             <input data-concept class="en-fila" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Concepto" placeholder="Concepto (opcional)">
           </label>
+          <div style="padding-top:0;padding-bottom:0"><span data-refund></span></div>
         </div>
         <div class="error" role="alert" style="margin-top:8px"></div>
       </div>
@@ -79,10 +80,12 @@ export function renderPago(params) {
         </form>
       `);
       const input = form.querySelector("[data-input]");
-      input.value = st.amount ? euros(st.amount).replace(" €", "").replace("−", "-") : "";
+      input.value = st.amount ? euros(Math.abs(st.amount)).replace(" €", "") : "";
       const read = () => {
         const v = Math.round(parseAmount(input.value) * 100);
-        return Number.isFinite(v) && v !== 0 ? v : null;
+        if (!Number.isFinite(v) || v === 0) return null;
+        if (v < 0 && !st.refund) refund.set((st.refund = true)); // escrito con su menos
+        return st.refund ? -Math.abs(v) : v;
       };
       input.addEventListener("input", () => {
         const v = read();
@@ -115,6 +118,15 @@ export function renderPago(params) {
     row.append(pen);
     box.replaceChildren(row);
   }
+
+  // El teclado del iPhone no tiene el menos: el signo lo pone este interruptor.
+  const refund = switchRow("Es una devolución", false, (on) => {
+    st.refund = on;
+    if (st.amount) st.amount = (on ? -1 : 1) * Math.abs(st.amount);
+    if (!st.editingAmount) drawAmount();
+    save.disabled = !changed();
+  });
+  q("[data-refund]").replaceWith(refund);
 
   // Nombre del comercio con lápiz; al tocarlo, el campo y las fichas de tus comercios.
   function drawMerchant() {
@@ -285,6 +297,7 @@ export function renderPago(params) {
       q("[data-cards-wrap]").hidden = false;
       del.hidden = false;
       st.amount = st.originalAmount = charge.amountCents;
+      refund.set((st.refund = charge.amountCents < 0));
       st.originalConcept = charge.concept || "";
       q("[data-concept]").value = st.originalConcept;
       // Llegó sin importe legible o en otra moneda: se abre ya para escribirlo en euros.

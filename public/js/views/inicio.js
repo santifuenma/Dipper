@@ -278,7 +278,8 @@ export function renderInicio() {
     tiles.replaceChildren(
       ...data.categories.map((t) => {
         const spent = t.spentCents;
-        const over = t.budgetCents > 0 && spent > t.budgetCents;
+        const left = leftShown(t.budgetCents, spent);
+        const over = t.budgetCents > 0 && left < 0; // con la cifra que se ve: nunca "0 € de más"
         const a = html(`
           <a data-press style="display:block;position:relative;overflow:hidden;min-height:0;box-sizing:border-box;border:1.5px solid var(--line-soft);border-radius:20px;background:var(--tile)">
             <div data-fill class="fill"></div>
@@ -321,7 +322,6 @@ export function renderInicio() {
         ic.innerHTML = categoryIcon(t.icon, 17);
         a.querySelector("[data-name]").textContent = t.name;
         // Lo que queda (o lo que sobra de gasto, dicho con palabras); sin presupuesto, lo gastado.
-        const left = leftShown(t.budgetCents, spent);
         a.querySelector("[data-before]").textContent = "gastado";
         a.querySelector("[data-before]").hidden = t.budgetCents > 0;
         a.querySelector("[data-amount]").textContent = eurosInt(t.budgetCents > 0 ? Math.abs(left) : spent) + " €";

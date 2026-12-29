@@ -25,8 +25,11 @@ export const typedAmount = (text) => {
   return (text.startsWith("-") ? "−" : "") + thousands(int) + (dec === undefined ? "" : "," + dec);
 };
 
+// Euros enteros, redondeando igual los negativos (devoluciones) que los positivos: Math.round(-12.5) da -12, no -13.
+export const wholeEuros = (cents) => Math.sign(cents) * Math.round(Math.abs(cents) / 100) || 0;
+
 // Lo que queda, restado de las cifras redondeadas que se ven: así gastado + queda siempre suma el presupuesto.
-export const leftShown = (budgetCents, spentCents) => (Math.round(budgetCents / 100) - Math.round(spentCents / 100)) * 100;
+export const leftShown = (budgetCents, spentCents) => (wholeEuros(budgetCents) - wholeEuros(spentCents)) * 100;
 
 export const dayKey = (ts) => dayKeyFmt.format(ts);
 export const monthKey = (ts) => dayKey(ts).slice(0, 7);
@@ -75,7 +78,7 @@ export function monthLabel(m) {
 export function compareText(data, short = false) {
   const p = data.previous;
   if (!p) return "";
-  const diff = Math.round(data.totalCents / 100) - Math.round(p.totalCents / 100);
+  const diff = wholeEuros(data.totalCents) - wholeEuros(p.totalCents);
   const month = MONTHS[Number(p.month.slice(5)) - 1];
   const than = short ? "que en " + month.slice(0, 3) : "que en " + month + (p.sameDay ? " a estas alturas" : "");
   if (!diff) return short ? "igual " + than : "Lo mismo " + than;

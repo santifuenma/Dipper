@@ -64,7 +64,7 @@ export function renderVerCategoria(params) {
       `);
       const fill = top.querySelector("[data-fill]");
       fill.style.setProperty("--color", cat.color);
-      fill.style.height = (budget > 0 ? Math.min(100, (spent / budget) * 100) : 0) + "%";
+      fill.style.height = (budget > 0 ? Math.max(0, Math.min(100, (spent / budget) * 100)) : 0) + "%";
       top.querySelector("[data-ic]").innerHTML = categoryIcon(cat.icon, 34, 2);
       // Igual que en Inicio: en grande lo que queda; sin presupuesto, lo gastado.
       const big = top.querySelector("[data-spent]");

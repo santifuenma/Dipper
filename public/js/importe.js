@@ -9,6 +9,8 @@ export function parseAmount(raw) {
     .replace(/[−–—]/g, "-")
     .replace(/[^\d.,-]/g, "")
     .replace(/[.,]+$/, "");
+  // La contabilidad también escribe las devoluciones con el menos detrás ("20,00-") o entre paréntesis.
+  if (/^-?[\d.,]*\d[.,]?-$/.test(s) || /^\s*\(.*\d.*\)\s*$/.test(String(raw))) s = "-" + s.replace(/-/g, "").replace(/[.,]+$/, "");
   if (!s) return NaN;
   const lastComma = s.lastIndexOf(",");
   const lastDot = s.lastIndexOf(".");

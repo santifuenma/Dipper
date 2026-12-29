@@ -25,7 +25,10 @@ const sumBy = (list, key) => {
 // Los totales son siempre del mes entero; `charges` puede venir filtrada por tarjeta o categoría.
 export function monthSummary({ month, current, charges, cards, categories, monthlyBudgetCents, previous = null, now = Date.now() }) {
   const total = charges.reduce((a, c) => a + c.amountCents, 0);
+  const noCardCents = charges.filter((c) => !c.cardId).reduce((a, c) => a + c.amountCents, 0);
   const byCard = sumBy(charges, "cardId");
+  // Para los porcentajes: con más devuelto que gastado en una tarjeta, las demás pasarían del 100 %.
+  const paid = [...byCard.values(), noCardCents].reduce((a, c) => a + Math.max(0, c), 0);
   const byCat = sumBy(charges, "categoryId");
   const isCurrent = month === current;
   const daysLeft = isCurrent ? daysLeftInMonth(now) : 0;
@@ -38,7 +41,7 @@ export function monthSummary({ month, current, charges, cards, categories, month
     leftCents: monthlyBudgetCents - total,
     daysLeft,
     // Lo que no sale en ninguna tarjeta ni en ninguna categoría: con ello, todo suma el total.
-    noCardCents: charges.filter((c) => !c.cardId).reduce((a, c) => a + c.amountCents, 0),
+    noCardCents,
     pendingCents,
     previous,
     // Recorte del mes: cuánto se ha pasado y de qué categorías se descuenta (ver cutPlan).
@@ -48,7 +51,7 @@ export function monthSummary({ month, current, charges, cards, categories, month
       return {
         ...k,
         spentCents: byCard.get(k.id) || 0,
-        percentOfTotal: total > 0 ? Math.round(((byCard.get(k.id) || 0) / total) * 100) : 0,
+        percentOfTotal: paid > 0 ? Math.round((Math.max(0, byCard.get(k.id) || 0) / paid) * 100) : 0,
         byCategory: [...sumBy(mine, "categoryId")].map(([categoryId, spentCents]) => ({ categoryId, spentCents })),
       };
     }),
@@ -448,7 +451,9 @@ export async function budgetNote(env, userId, categoryId, at) {
   const cat = cats.find((c) => c.id === categoryId);
   if (!cat) return null;
   const { state } = cat;
-  const left = eurosInt(Math.abs(leftShown(cat.budgetCents, cat.spentCents))); // la misma cifra que Inicio
+  const shown = leftShown(cat.budgetCents, cat.spentCents); // la misma cifra que Inicio
+  const left = eurosInt(Math.abs(shown));
+  if (!shown && (state === "over" || state === "near")) return `Ya no te queda dinero en ${cat.name}.`;
   if (state === "over") return `Te has pasado ${left} € en ${cat.name}.` + (plan && plan.uncoveredCents ? " Ya has gastado todo el dinero de este mes." : plan && plan.cutCents ? ` Gasta ${eurosInt(plan.cutCents)} € menos en lo demás.` : "");
   return state === "near" ? `Quedan ${left} € en ${cat.name}.` : null;
 }

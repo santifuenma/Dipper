@@ -297,6 +297,23 @@ describe("recorte cuando te pasas", () => {
     expect(cutPlan([cat(1, 80, 100), cat(2, 90, 60)], 20000, 5000)).toMatchObject({ cutCents: 3000, uncoveredCents: 1000 });
   });
 
+  it("lo devuelto cubre a las demás: solo dice que no queda dinero cuando es verdad", () => {
+    expect(cutPlan([cat(1, 50, 70), cat(2, 50, 0)], 10000, -2000)).toMatchObject({ spareCents: 2000, cutCents: 0, uncoveredCents: 0 }); // sin categoría todavía
+    expect(cutPlan([cat(1, 50, 70), cat(2, 50, 0), cat(3, 0, -30)], 10000)).toMatchObject({ cutCents: 0, uncoveredCents: 0 }); // en una sin presupuesto
+    expect(cutPlan([cat(1, 50, 110), cat(2, 50, -20)], 10000)).toMatchObject({ cutCents: 6000, uncoveredCents: 0 }); // quedan 10 €
+    // Con cualquier mezcla, lo que falta es justo lo que el mes se ha pasado (en euros enteros).
+    let seed = 7;
+    const r = (n) => (seed = (seed * 48271) % 2147483647) % n;
+    for (let i = 0; i < 3000; i++) {
+      const cats = Array.from({ length: 1 + r(5) }, (_, j) => ({ id: j + 1, budgetCents: r(4) * r(9000), spentCents: r(40000) - 12000 }));
+      const pending = r(20000) - 10000;
+      const monthly = cats.reduce((a, c) => a + c.budgetCents, 0) + r(10000) + 1;
+      const left = monthly - pending - cats.reduce((a, c) => a + c.spentCents, 0);
+      const plan = cutPlan(cats, monthly, pending);
+      expect(plan ? plan.uncoveredCents : 0).toBe(left < 0 ? Math.ceil(-left / 100) * 100 : 0);
+    }
+  });
+
   it("sale en el mes en marcha y en el aviso, y una devolución lo deshace", async () => {
     const a = await cuenta(); // 1.500 € en total, 1.400 € asignados; Ocio: 150 €
     await a.ingest(pago("CINESA", "100 €", 2));

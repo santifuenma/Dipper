@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cleanMerchantName, parseAmount, parseObjects } from "../src/payments.js";
 import { merchantInfo, normalize } from "../src/merchants.js";
 import { daysLeftInMonth, monthSummary } from "../src/charges.js";
+import { eurosInt, leftShown } from "../public/js/format.js";
 import { calcCents, pressKey, sumShown } from "../public/js/cuentas.js";
 
 describe("parseAmount", () => {
@@ -12,6 +13,10 @@ describe("parseAmount", () => {
     ["1.234,56", 1234.56],
     ["1,234.56", 1234.56],
     ["-3", -3],
+    ["20,00- €", -20],
+    ["20,00 €-", -20],
+    ["(1.234,50 €)", -1234.5],
+    ["12,50 kr.", 12.5],
     [7.2, 7.2],
   ])("%s → %s", (raw, expected) => {
     expect(parseAmount(raw)).toBe(expected);
@@ -106,6 +111,20 @@ describe("resumen del mes", () => {
     expect(sup.byCard).toEqual([{ cardId: 1, spentCents: 12000 }, { cardId: 2, spentCents: 3000 }]);
     expect(ocio).toMatchObject({ spentCents: 6000, leftCents: -1000, perDayCents: null }); // pasada
     expect(ropa.perDayCents).toBeNull(); // sin presupuesto
+  });
+
+  it("una devolución resta en el total, su tarjeta y su categoría, y los porcentajes no pasan de 100", () => {
+    const con = (extra) => monthSummary({ ...base, charges: [...base.charges, extra] });
+    const s = con({ amountCents: -4000, cardId: 2, categoryId: 11 });
+    expect(s).toMatchObject({ totalCents: 18000, leftCents: 82000 });
+    expect(s.cards.map((k) => [k.spentCents, k.percentOfTotal])).toEqual([[18000, 95], [-1000, 0]]);
+    expect(s.categories[1]).toMatchObject({ spentCents: 2000, leftCents: 3000, state: "ok" });
+    expect(s.categories[1].byCard).toEqual([{ cardId: 1, spentCents: 6000 }, { cardId: 2, spentCents: -4000 }]);
+    expect(con({ amountCents: -4000, cardId: null, categoryId: null })).toMatchObject({ totalCents: 18000, noCardCents: -3000, pendingCents: -3000 });
+  });
+
+  it("gastado y lo que queda cuadran también con más devuelto que gastado", () => {
+    expect([eurosInt(-1250), eurosInt(leftShown(10000, -1250))]).toEqual(["−13", "113"]);
   });
 
   it("en un mes pasado no hay días ni importe por día", () => {

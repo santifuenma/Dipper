@@ -3,7 +3,7 @@
 //   · Pagos parados: hace más tiempo del normal en esa persona que no llega nada de Apple Pay, o el atajo está fallando.
 //   · Día de cobro: lo que toca apartar para ahorro, si tiene nómina y día.
 //   · Resumen de la semana: los lunes, de lunes a domingo. Se puede quitar en Ajustes.
-import { eurosInt, leftShown, monthLabel } from "../public/js/format.js";
+import { eurosInt, leftShown, wholeEuros, monthLabel } from "../public/js/format.js";
 import { applyBudgets, budgetsStmt } from "./budget.js";
 import { applyFixed, dueStmt } from "./fixed.js";
 import { categoriesStmt } from "./categories.js";
@@ -43,7 +43,7 @@ export function weekTotals(rows, today) {
 export function weekText(w, leftCents, month) {
   const parts = [];
   if (w.anyBefore) {
-    const diff = Math.round(w.cents / 100) - Math.round(w.beforeCents / 100);
+    const diff = wholeEuros(w.cents) - wholeEuros(w.beforeCents);
     parts.push(diff ? `${eurosInt(Math.abs(diff) * 100)} € ${diff > 0 ? "más" : "menos"} que la anterior` : "Igual que la anterior");
   }
   if (w.fixed) parts.push(parts.length ? "sin contar los gastos fijos" : "Sin contar los gastos fijos");

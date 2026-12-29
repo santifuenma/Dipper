@@ -163,14 +163,18 @@ export function cutPlan(categories, monthlyCents, pendingCents = 0) {
   if (!(monthlyCents > 0)) return null;
   const over = categories.filter((c) => c.budgetCents > 0).map((c) => ({ categoryId: c.id, cents: c.spentCents - c.budgetCents })).filter((x) => x.cents > 0);
   const overCents = sum(over, (x) => x.cents);
-  const outsideCents = Math.max(0, pendingCents) + sum(categories, (c) => (c.budgetCents > 0 ? 0 : Math.max(0, c.spentCents)));
-  const free = Math.max(0, monthlyCents - sum(categories, (c) => c.budgetCents));
+  // Con devoluciones puede salir negativo: entonces es dinero que vuelve y también cubre.
+  const outside = pendingCents + sum(categories, (c) => (c.budgetCents > 0 ? 0 : c.spentCents));
+  const outsideCents = Math.max(0, outside);
+  const free = Math.max(0, monthlyCents - sum(categories, (c) => c.budgetCents)) + Math.max(0, -outside);
   const spareCents = Math.min(overCents + outsideCents, free);
   const need = Math.ceil((overCents + outsideCents - spareCents) / 100);
   if (!over.length && !need) return null;
-  const room = categories
-    .map((c) => ({ categoryId: c.id, euros: Math.floor((c.budgetCents - Math.max(0, c.spentCents)) / 100) }))
-    .filter((r) => r.euros > 0);
+  // Lo que queda en las demás, contando lo devuelto (una categoría puede tener más devuelto que gastado).
+  const open = categories.filter((c) => c.budgetCents > 0 && c.budgetCents > c.spentCents);
+  const room = open.map((c) => ({ categoryId: c.id, euros: Math.floor((c.budgetCents - c.spentCents) / 100) })).filter((r) => r.euros > 0);
+  // Lo que falta de verdad, con céntimos: si aún queda algo del mes, no está agotado.
+  const short = overCents + outsideCents - spareCents - sum(open, (c) => c.budgetCents - c.spentCents);
   const total = sum(room, (r) => r.euros);
   const cut = Math.min(need, total);
   const parts = room.map((r) => ({ ...r, exact: (cut * r.euros) / total, cut: Math.floor((cut * r.euros) / total) }));
@@ -182,7 +186,7 @@ export function cutPlan(categories, monthlyCents, pendingCents = 0) {
     outsideCents, // gastado sin categoría o en categorías sin presupuesto
     spareCents, // lo que cubre el dinero sin asignar
     cutCents: cut * 100,
-    uncoveredCents: (need - cut) * 100, // ya no hay de dónde recortar
+    uncoveredCents: Math.max(0, Math.ceil(short / 100)) * 100, // ya no hay de dónde recortar
     over,
     cuts: parts.filter((p) => p.cut).map((p) => ({ categoryId: p.categoryId, cents: p.cut * 100 })),
   };

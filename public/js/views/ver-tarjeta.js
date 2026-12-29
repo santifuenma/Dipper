@@ -93,7 +93,7 @@ export function renderVerTarjeta(params) {
           `);
           const fill = tile.querySelector("[data-fill]");
           fill.style.setProperty("--color", t.color);
-          fill.style.height = (t.budgetCents > 0 ? Math.min(100, (amount / t.budgetCents) * 100) : 100) + "%";
+          fill.style.height = (amount <= 0 ? 0 : t.budgetCents > 0 ? Math.min(100, (amount / t.budgetCents) * 100) : 100) + "%";
           tile.href = "#/ver-categoria?id=" + t.id;
           tile.dataset.ola = t.color;
           tile.dataset.olaIcon = t.icon;

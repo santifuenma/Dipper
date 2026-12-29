@@ -2,7 +2,7 @@
 // se ve qué ha subido y qué ha bajado frente al mes anterior. Las cifras vienen calculadas de /api/compare.
 import { onReturn, swr } from "../api.js";
 import { html, ICON } from "../dom.js";
-import { eurosInt, leftShown, monthLabel } from "../format.js";
+import { eurosInt, leftShown, monthLabel, wholeEuros } from "../format.js";
 import { categoryIcon } from "../icons.js";
 import { tabBar } from "../components.js";
 import { view } from "./inicio.js";
@@ -58,7 +58,7 @@ export function renderComparar() {
 
   // "↑ 50 € más que en nov" en melocotón o "↓ 80 € menos…" en lima: la flecha dice lo mismo que el color.
   function change(node, cents, beforeCents, tail) {
-    const diff = Math.round(cents / 100) - Math.round(beforeCents / 100);
+    const diff = wholeEuros(cents) - wholeEuros(beforeCents);
     node.style.background = diff > 0 ? UP : diff < 0 ? DOWN : "var(--surface)";
     node.textContent = diff ? `${diff > 0 ? "↑" : "↓"} ${eurosInt(Math.abs(diff) * 100)} € ${diff > 0 ? "más" : "menos"} ${tail}` : `Igual ${tail}`;
   }
@@ -206,7 +206,7 @@ export function renderComparar() {
       return r;
     }
     lines.append(...line(before.month, x.beforeCents, "var(--line)"));
-    const diff = Math.round(x.cents / 100) - Math.round(x.beforeCents / 100);
+    const diff = wholeEuros(x.cents) - wholeEuros(x.beforeCents);
     if (diff) {
       const dot = html(`<span aria-hidden="true" class="papel" style="flex:none;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--ink)"></span>`);
       dot.style.background = diff > 0 ? UP : DOWN;

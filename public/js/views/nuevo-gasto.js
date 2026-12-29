@@ -174,7 +174,7 @@ export function renderNuevoGasto(params) {
 
   function cardSheet() {
     const { sheet, close } = openSheet("¿Con qué has pagado?");
-    const box = html(`<div class="noscroll" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-height:46dvh;overflow-y:auto;margin:12px -6px 0;padding:6px"></div>`);
+    const box = html(`<div class="noscroll" style="display:flex;flex-wrap:wrap;gap:12px;max-height:46dvh;overflow-y:auto;margin:12px -6px 0;padding:6px"></div>`);
     box.append(
       ...cardChips(st.cards, st.card, (id) => {
         st.card = id;
@@ -182,7 +182,8 @@ export function renderNuevoGasto(params) {
         close();
       }, st.firstCard)
     );
-    for (const b of box.children) b.style.maxWidth = b.style.minWidth = "100%";
+    // De dos en dos. Con una rejilla y anchos en %, Safari le daba a cada una la fila entera y se montaban.
+    for (const b of box.children) b.style.cssText += ";flex:0 0 calc(50% - 6px);min-width:0;max-width:none";
     sheet.append(box);
   }
 
