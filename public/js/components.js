@@ -502,12 +502,12 @@ export function newCategorySheet(onCreated) {
   sheet.append(form);
 }
 
-// Interruptor con su texto. set(v) lo cambia sin avisar; onChange recibe el valor al tocarlo.
+// Interruptor con su texto. El borde es una sombra para que no descentre la bolita: 4 px por cada lado. set(v) lo cambia sin avisar; onChange recibe el valor al tocarlo.
 export function switchRow(label, on, onChange) {
   const b = html(`
     <button type="button" role="switch" style="width:100%;min-height:44px;display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:6px 0;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;text-align:left">
-      <span aria-hidden="true" data-sw style="position:relative;flex:none;width:44px;height:26px;border-radius:99px;box-sizing:border-box;border:1.5px solid var(--line);transition:background .2s">
-        <span data-knob style="position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;transition:background .2s,translate .25s cubic-bezier(.3,1.6,.5,1)"></span>
+      <span aria-hidden="true" data-sw style="position:relative;flex:none;width:44px;height:26px;border-radius:99px;box-shadow:inset 0 0 0 1.5px var(--line);transition:background .2s">
+        <span data-knob style="position:absolute;top:4px;left:4px;width:18px;height:18px;border-radius:50%;transition:background .2s,translate .25s cubic-bezier(.3,1.6,.5,1)"></span>
       </span>
       <span data-t></span>
     </button>
