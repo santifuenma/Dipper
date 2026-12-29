@@ -18,15 +18,16 @@ export function renderPago(params) {
 
   const el = html(`
     <div class="screen ficha">
+      <div class="topbar">
+        <a href="#/" data-back class="icon-btn" aria-label="Volver">${ICON.back}</a>
+        <span class="title">Pago</span>
+        <button type="button" data-delete class="round-btn dash" aria-label="Borrar pago" hidden>${ICON.trash}</button>
+      </div>
+      <div data-del-hint class="hint-danger" style="text-align:center"></div>
       <div class="cab tinte">
-        <div class="topbar">
-          <a href="#/" data-back class="icon-btn" aria-label="Volver">${ICON.back}</a>
-          <button type="button" data-delete class="round-btn dash" aria-label="Borrar pago" hidden>${ICON.trash}</button>
-        </div>
+        <i><b class="fill"></b></i>
         <div data-hero hidden>
-          <div data-del-hint style="font-size:14px;font-weight:700;line-height:1.5"></div>
           <button type="button" data-name data-press aria-label="Cambiar el nombre del comercio"><span></span>${iconSize(ICON.edit, 18)}</button>
-          <div data-concept-txt></div>
           <button type="button" data-amount data-press aria-label="Cambiar el importe"><span class="euros"><span></span><em>€</em></span>${iconSize(ICON.edit, 22)}</button>
         </div>
       </div>
@@ -198,7 +199,6 @@ export function renderPago(params) {
     const card = cards.find((k) => k.id === c.cardId);
     q(".cab").style.setProperty("--color", cat ? cat.color : "var(--surface)");
     q("[data-name] > span").textContent = c.merchant;
-    q("[data-concept-txt]").textContent = c.concept || "";
     drawEuros(q("[data-amount] > .euros"), c.amountCents);
 
     const ic = catRow.querySelector("[data-ic]");
@@ -219,7 +219,6 @@ export function renderPago(params) {
     q("[data-twin]").hidden = !c.repeatedOf;
     if (c.repeatedOf) q("[data-twin-text]").textContent = `Hay otro igual a las ${timeOf(c.repeatedAt)}. ¿Está repetido?`;
     drawDelete();
-    setTimeout(() => el.classList.add("lista"), 50); // desde ahora, el color cambia poco a poco
   }
 
   function show(data) {

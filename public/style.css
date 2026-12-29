@@ -349,19 +349,17 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
   .ficha .grupo > * { min-height: 54px; padding-top: 5px; padding-bottom: 5px; }
 }
 
-/* Pago: el color de la categoría arriba, con su onda, y una fila por dato. Abajo queda sitio para "Cambiado · Deshacer" */
+/* Pago: recuadro con el líquido de la categoría y una fila por dato. El color no llega al borde de arriba: ahí pinta iOS y lo cortaba. Abajo queda sitio para "Cambiado · Deshacer" */
 .ficha { gap: 12px; padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 62px); }
-.ficha > .cab { position: relative; flex: 1 1 0; min-height: calc(230px + env(safe-area-inset-top)); max-height: calc(330px + env(safe-area-inset-top)); box-sizing: border-box; margin: calc(-1 * env(safe-area-inset-top)) -20px 10px; padding: env(safe-area-inset-top) 20px 18px; background: var(--tinte); display: flex; flex-direction: column; }
-.ficha > .cab::after { content: ""; position: absolute; left: -22px; right: -22px; top: calc(100% - 1px); height: 10px; color: var(--tinte); background: radial-gradient(circle at 11px 0, currentColor 9px, transparent 9.5px) 0 0/22px 10px repeat-x; animation: drift 4s linear infinite; }
-.ficha.lista > .cab { transition: background .3s; }
-.ficha.lista > .cab::after { transition: color .3s; }
-.ficha [data-hero] { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.ficha > .cab { position: relative; flex: 1 0 auto; max-height: 250px; box-sizing: border-box; padding: 46px 18px 16px; border: 1.5px solid var(--line); border-radius: 26px; background: var(--surface); display: flex; flex-direction: column; }
+.ficha > .cab > i { position: absolute; inset: 0; border-radius: 24.5px; overflow: hidden; }
+.ficha > .cab .fill { height: calc(100% - 30px); }
+.ficha [data-hero] { position: relative; flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; }
 .ficha [data-hero] > button { position: relative; max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; }
 .ficha [data-hero] > button::after { content: ""; position: absolute; inset: -8px; }
 .ficha [data-hero] svg { flex: none; opacity: .6; }
 .ficha [data-name] > span { min-width: 0; font-size: 27px; font-weight: 800; letter-spacing: -.7px; line-height: 1.1; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.ficha [data-concept-txt] { margin-top: 5px; font-size: 16px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-.ficha [data-amount] { margin-top: auto; }
+.ficha [data-amount] { margin-top: 8px; }
 .euros { font-size: calc(var(--k, 1) * min(74px, 10dvh, 18.4vw)); font-weight: 800; letter-spacing: -.045em; line-height: 1; white-space: nowrap; }
 .euros em { margin-left: .1em; font-size: .5em; font-style: normal; font-weight: 700; letter-spacing: 0; }
 .dato { position: relative; width: 100%; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }

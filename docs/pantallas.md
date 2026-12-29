@@ -148,8 +148,10 @@ Historial y Presupuesto.
 
 ## Pago
 
-- **Cabecera**: del color de la categoría (blanca si no tiene), con el borde de abajo en ondas. Lleva volver, la papelera, el comercio
-  27/800 y el importe 74/800, los dos con un lápiz pequeño: tocarlos los cambia. Bajo el comercio, el concepto si lo hay.
+- **Barra**: volver, "Pago" y la papelera.
+- **Recuadro**: con el líquido de la categoría, como en Inicio (sin líquido si no tiene). Dentro, el comercio 27/800 justo encima del
+  importe 74/800, los dos con un lápiz pequeño: tocarlos los cambia. El color no llega al borde de arriba porque en la app instalada
+  la franja del reloj la pinta iOS y lo cortaría.
 - **Papelera** con confirmación (aviso "Toca otra vez la papelera para borrar este pago."). Al borrar vuelve atrás y queda 6 s la
   franja **"Pago borrado · Deshacer"**.
 - **Repetido**: si hay otro igual (mismo comercio, importe y tarjeta en 10 minutos), recuadro punteado "Hay otro igual a las
