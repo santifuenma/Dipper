@@ -3,10 +3,12 @@
 // barra de secciones: no se puede salir y perderlos sin querer.
 import { api } from "../api.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
-import { eurosInt, shiftMonth } from "../format.js";
+import { eurosInt, leftShown, shiftMonth } from "../format.js";
 import { categoryIcon } from "../icons.js";
 import { view } from "./inicio.js";
-import { askAmount, balanceRow, budgetRow, fitBudget, monthNav, paydayChip, ROUND, switchRow, tabBar } from "../components.js";
+import { askAmount, fitBudget, monthNav, openSheet, paydayChip, ROUND, switchRow, tabBar } from "../components.js";
+
+const SAVED = "#98EBC6"; // el color del ahorro en toda la app
 
 export function renderPresupuesto() {
   // income: la nómina en céntimos; 0 = sin nómina. Con ella, primero se aparta el ahorro (savings) y se reparte el resto.
@@ -15,33 +17,21 @@ export function renderPresupuesto() {
   const AHEAD = 12; // hasta un año por delante
 
   const el = html(`
-    <div class="screen seccion">
+    <div class="screen seccion reparto">
       <div class="topbar">
         <button type="button" data-discard class="link-u" style="font-size:15px;order:2" hidden>Descartar</button>
       </div>
 
-      <div style="flex:none;margin-top:8px" class="card-box" data-total-card>
-        <div style="padding:14px 16px 8px">
-          <div data-what style="text-align:center;font-size:14px;font-weight:600;color:var(--muted)"></div>
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:2px">
-            <button type="button" data-mdown class="round-btn" aria-label="Bajar 50 euros" style="${ROUND};width:48px;height:48px">${iconSize(ICON.minus, 22)}</button>
-            <div style="display:flex;align-items:baseline;gap:6px">
-              <span data-monthly data-press role="button" tabindex="0" aria-label="Escribir el total del mes" style="font-size:56px;font-weight:800;line-height:1;letter-spacing:-2.2px;cursor:pointer"></span>
-              <span style="font-size:26px;font-weight:700">€</span>
-            </div>
-            <button type="button" data-mup class="round-btn" aria-label="Subir 50 euros" style="${ROUND};width:48px;height:48px">${iconSize(ICON.plus, 22)}</button>
-          </div>
-          <div data-segs style="display:flex;gap:3px;height:14px;margin-top:12px"></div>
-          <div data-balance style="margin-top:8px"></div>
+      <div data-total class="card-box">
+        <div data-what></div>
+        <div>
+          <button type="button" data-monthly data-press><span><span></span><em>€</em></span>${iconSize(ICON.edit, 18)}</button>
+          <button type="button" data-fit data-press><b></b><span></span></button>
         </div>
+        <div data-bar aria-hidden="true"></div>
       </div>
 
-      <div style="flex:none;margin-top:20px;display:flex;justify-content:space-between;align-items:baseline">
-        <span style="font-size:17px;font-weight:800">Por categoría</span>
-        <span style="font-size:13px;font-weight:600;color:var(--muted)">toca la cifra para escribirla</span>
-      </div>
-
-      <div data-rows class="noscroll" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:8px -20px 0;padding:0 20px 4px;display:flex;flex-direction:column;gap:8px"></div>
+      <div data-rows class="noscroll"></div>
 
       <div class="error" role="alert"></div>
       <div data-foot hidden style="flex:none;padding:4px 0 max(16px, env(safe-area-inset-bottom))">
@@ -69,7 +59,6 @@ export function renderPresupuesto() {
   `);
   function drawFoot() {
     const dirty = [...drafts.values()].some((d) => d.dirty);
-
     extras.style.display = dirty ? "none" : "flex";
     q("[data-foot]").hidden = q("[data-discard]").hidden = !dirty;
     bar.hidden = dirty;
@@ -80,22 +69,23 @@ export function renderPresupuesto() {
   });
 
   // Cuadrar de un toque: lo calcula el servidor, en proporción a lo que tiene cada categoría.
-  const balance = balanceRow(async (target) => {
+  const fitBtn = q("[data-fit]");
+  fitBtn.addEventListener("click", async () => {
     const at = st;
     q(".error").textContent = "";
+    busy(fitBtn, true);
     try {
-      at.bud = await fitBudget(at.cats, at.bud, target);
+      at.bud = await fitBudget(at.cats, at.bud, target(at));
       at.dirty = true;
-      if (at === st) drawRows();
-      touch();
+      if (at === st) touch();
+      else drawFoot();
     } catch (err) {
       q(".error").textContent = err.message;
+    } finally {
+      busy(fitBtn, false);
+      if (at === st) drawTotal();
     }
-  }, () => askAmount("Tu ahorro", null, (cents) => {
-    st.savings = Math.min(cents, st.income);
-    touch();
-  }, st.savings, { label: "cada mes" }));
-  q("[data-balance]").append(balance);
+  });
 
   // Sin nómina puesta, se ofrece al principio de la lista.
   const offer = html(`<button type="button" data-press style="flex:none;min-height:56px;padding:8px 14px 8px 10px;box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:24px;background:transparent;color:var(--ink);display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer"><span class="ic-circle papel" style="width:36px;height:36px;background:#98EBC6">${categoryIcon("aho", 20)}</span><span style="flex:1;min-width:0"><span style="display:block;font-size:16px;font-weight:700">Poner mi nómina</span><span style="display:block;font-size:13px;font-weight:500;color:var(--muted)">y cuánto apartas para ahorro</span></span>${iconSize(ICON.chevron, 18)}</button>`);
@@ -108,52 +98,148 @@ export function renderPresupuesto() {
       st.income = cents;
       st.savings = Math.min(st.savings, cents);
       for (const d of drafts.values()) d.payday = payday; // el día es el mismo en todos los meses
-      drawRows();
       touch();
     }, st.income, { label: "cada mes", extra: paydayChip(payday, (d) => (payday = d)) });
   }
   const assignedNow = () => st.cats.reduce((a, c) => a + st.bud.get(c.id), 0);
-  const drawRows = () => q("[data-rows]").replaceChildren(...(st.income ? [] : [offer]), ...st.cats.map(rowFor), extras);
+  const target = (d) => (d.income ? d.income - d.savings : d.monthly); // lo que hay para repartir
+  const restText = (rest) => (rest > 0 ? `${eurosInt(rest)} € sin repartir` : rest < 0 ? `Te pasas ${eurosInt(-rest)} €` : "Todo repartido");
+
+  // En la hoja, donde también se habla de lo gastado, se dice de qué se pasa.
+  const sheetText = (rest) => (rest < 0 ? `Has repartido ${eurosInt(-rest)} € de más` : restText(rest));
 
   function drawTotal() {
-    const assigned = assignedNow();
-    const total = st.income ? st.income - st.savings : st.monthly;
-    const over = assigned > total;
-    const lit = total > 0 ? Math.min(20, Math.round((assigned / total) * 20)) : 0;
-    q("[data-what]").textContent = !st.income ? "para gastar en el mes" : "tu nómina" + (st.payday ? (st.payday === 32 ? " · cobras el último día hábil" : st.payday === 31 ? " · cobras a fin de mes" : ` · cobras el día ${st.payday}`) : "");
-    q("[data-monthly]").textContent = eurosInt(st.income || st.monthly);
-    q("[data-monthly]").setAttribute("aria-label", st.income ? "Cambiar tu nómina" : "Escribir el total del mes");
-    q("[data-segs]").replaceChildren(
-      ...Array.from({ length: 20 }, (_, i) => {
-        const s = document.createElement("span");
-        s.style.cssText = "flex:1;border-radius:4px;transition:background .25s;background:" + (i < lit ? (over ? "#FFC2A1" : "var(--ink)") : "var(--track)");
-        return s;
-      })
+    const rest = target(st) - assignedNow();
+    q("[data-what]").textContent = !st.income ? "Para gastar en el mes" : "Tu nómina" + (st.payday ? (st.payday === 32 ? " · cobras el último día hábil" : st.payday === 31 ? " · cobras a fin de mes" : ` · cobras el día ${st.payday}`) : "");
+    q("[data-monthly] > span > span").textContent = eurosInt(st.income || st.monthly);
+    q("[data-monthly]").setAttribute("aria-label", `${st.income ? "Tu nómina" : "Para gastar en el mes"}: ${eurosInt(st.income || st.monthly)} €. Cambiar`);
+    fitBtn.firstElementChild.textContent = restText(rest);
+    fitBtn.firstElementChild.classList.toggle("papel", rest < 0);
+    fitBtn.lastElementChild.textContent = rest > 0 ? "Repartir" : rest < 0 ? "Ajustar" : "";
+    fitBtn.disabled = !rest;
+    drawBar(rest);
+  }
+
+  // A dónde va el dinero: un tramo por categoría, del ancho de lo que se lleva, y punteado lo que falta por repartir.
+  function drawBar(rest) {
+    const bar = q("[data-bar]");
+    const was = new Map([...bar.children].map((s) => [s.dataset.id, s.getBoundingClientRect()]));
+    const part = (id, cents, color) => {
+      const s = html(`<i class="${color ? "tinte" : "resto"}"></i>`);
+      s.dataset.id = id;
+      s.style.flexGrow = cents / 100;
+      if (color) s.style.setProperty("--color", color);
+      return s;
+    };
+    bar.replaceChildren(
+      ...[["ahorro", st.income ? st.savings : 0, SAVED], ...st.cats.map((c) => [c.id, st.bud.get(c.id), c.color]), ["resto", rest, null]].filter((x) => x[1] > 0).map((x) => part(...x))
     );
-    balance.draw({ assigned, monthly: st.monthly, income: st.income, savings: st.savings, saved: st.saved });
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const s of bar.children) {
+      const a = was.get(s.dataset.id);
+      const b = s.getBoundingClientRect();
+      if (was.size && !a) s.animate([{ opacity: 0 }, { opacity: 1 }], 300);
+      else if (a && b.width && (a.left !== b.left || a.width !== b.width))
+        s.animate([{ transform: `translateX(${a.left - b.left}px) scaleX(${a.width / b.width})` }, { transform: "none" }], { duration: 450, easing: "cubic-bezier(.2,.9,.3,1)" });
+    }
   }
 
   const touch = () => {
     st.dirty = true;
+    drawRows();
     drawTotal();
     drawFoot();
   };
 
-  const rowFor = (c) =>
-    budgetRow(c, {
-      get: () => st.bud.get(c.id),
-      set: (cents) => st.bud.set(c.id, cents),
-      spent: st.spent.get(c.id) || 0,
-      onChange: touch,
+  // Una fila por categoría: cuánto se lleva y, en la barrita, cuánto se ha gastado ya. Tocarla abre la hoja para cambiarlo.
+  function drawRows() {
+    const box = html(`<div class="card-box grupo"></div>`);
+    if (st.income) box.append(row({ name: "Ahorro", color: SAVED, icon: "aho" }, st.savings, null, changeSavings));
+    box.append(...st.cats.map((c) => row(c, st.bud.get(c.id), st.spent.get(c.id) || 0, () => changeCategory(c))));
+    q("[data-rows]").replaceChildren(...(st.income ? [] : [offer]), box, extras);
+  }
+  function row(c, cents, spent, onClick) {
+    const over = cents > 0 && spent > cents; // a 0 = sin presupuesto: no hay de qué pasarse
+    const b = html(`
+      <button type="button" class="tinte">
+        <span class="ic-circle" style="width:38px;height:38px;background:${c.color}">${categoryIcon(c.icon, 20)}</span>
+        <span data-n><span></span></span>
+        <span data-a><b></b></span>
+      </button>
+    `);
+    b.style.setProperty("--color", c.color);
+    b.querySelector("[data-n] > span").textContent = c.name;
+    b.querySelector("[data-a] > b").textContent = eurosInt(cents) + " €";
+    if (spent !== null) {
+      const track = html(`<s aria-hidden="true"><i></i></s>`);
+      track.firstElementChild.style.scale = `${cents > 0 ? Math.max(0, Math.min(1, spent / cents)) : 0} 1`;
+      b.querySelector("[data-n]").append(track);
+    }
+    if (over) {
+      b.classList.add("pasada");
+      b.querySelector("[data-a]").append(html(`<small>te pasas ${eurosInt(-leftShown(cents, spent))} €</small>`));
+    }
+    b.setAttribute("aria-label", `${c.name}: ${eurosInt(cents)} €${spent === null ? "" : `, gastado ${eurosInt(spent)} €`}. Cambiar`);
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  const changeCategory = (c) => {
+    const spent = st.spent.get(c.id) || 0;
+    stepSheet(c, st.bud.get(c.id), {
+      note: (n) => [`Has gastado ${eurosInt(spent)} €`, sheetText(target(st) - assignedNow() + st.bud.get(c.id) - n)],
+      done: (n) => st.bud.set(c.id, n),
+    });
+  };
+  const changeSavings = () =>
+    stepSheet({ name: "Tu ahorro", color: SAVED, icon: "aho" }, st.savings, {
+      max: st.income,
+      note: (n) => [st.saved ? `Llevas ${eurosInt(st.saved)} € apartados` : "Se aparta al cobrar", sheetText(st.income - n - assignedNow())],
+      done: (n) => (st.savings = n),
     });
 
-  const step = (cents) => {
-    if (st.income) st.income = Math.max(5000, st.savings, st.income + cents); // se quita escribiendo 0, no a golpe de −
-    else st.monthly = Math.max(0, st.monthly + cents);
-    touch();
-  };
-  q("[data-mdown]").addEventListener("click", () => step(-5000));
-  q("[data-mup]").addEventListener("click", () => step(5000));
+  // Hoja con − y + de 10 en 10 €; tocar la cifra la escribe con el teclado. Fuera de la hoja, no cambia nada.
+  function stepSheet(c, cents, { max = 100000000, note, done }) {
+    const { sheet, close } = openSheet(c.name);
+    let n = cents;
+    const title = sheet.querySelector("[data-sheet-title]");
+    title.classList.add("con-icono");
+    title.prepend(html(`<span class="ic-circle" style="width:40px;height:40px;background:${c.color}">${categoryIcon(c.icon, 22)}</span>`));
+    const body = html(`
+      <div class="pasos">
+        <div>
+          <button type="button" data-press aria-label="Bajar 10 euros" style="${ROUND}">${iconSize(ICON.minus, 24)}</button>
+          <button type="button" data-n data-press aria-label="Escribir la cantidad"><span></span><em>€</em></button>
+          <button type="button" data-press aria-label="Subir 10 euros" style="${ROUND}">${iconSize(ICON.plus, 24)}</button>
+        </div>
+        <p aria-live="polite"><span></span><b></b></p>
+        <button type="button" class="btn btn-lima">Listo</button>
+      </div>
+    `);
+    const [down, amount, up] = body.firstElementChild.children;
+    const draw = () => {
+      amount.firstElementChild.textContent = eurosInt(n);
+      body.querySelectorAll("p > *").forEach((x, i) => (x.textContent = note(n)[i]));
+      down.disabled = n <= 0;
+      up.disabled = n >= max;
+    };
+    const set = (v) => {
+      n = Math.max(0, Math.min(max, v));
+      draw();
+    };
+    down.addEventListener("click", () => set(n - 1000));
+    up.addEventListener("click", () => set(n + 1000));
+    amount.addEventListener("click", () => askAmount(c.name, c, set, n));
+    body.querySelector(".btn").addEventListener("click", () => {
+      close();
+      if (n === cents) return;
+      done(n);
+      touch();
+    });
+    draw();
+    sheet.append(body);
+  }
+
   q("[data-monthly]").addEventListener("click", () =>
     st.income
       ? askIncome()

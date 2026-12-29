@@ -79,7 +79,7 @@ Etiquetas redondeadas (radio 99) que informan o cambian de estado. No son fichas
 | Pasado de presupuesto (recuadro de categoría) | 12/800, fondo `--ink`, texto `#FFC2A1`: "+23 €" |
 | "quedan X €" (detalle de categoría) | 14/700, fondo `--ink`, texto blanco |
 | Activar / Activado (Face ID en Ajustes) | 13/800, padding 5 11, borde `--line`; blanca o lima |
-| Sin repartir / Todo repartido / Te pasas (Presupuesto) | 15/800, padding 5 14; blanca, lima o `#FFC2A1` |
+| Sin repartir / Todo repartido / Te pasas (Presupuesto) | Texto 15/800; "Te pasas", en pastilla `#FFC2A1`. En la bienvenida, pastillas 15/800 |
 | Apple Pay activo (detalle de tarjeta) | 13/700, blanca, con `ICON.check` 14 |
 | Fecha, tarjeta, Cada mes y Devolución (Nuevo gasto) | Ficha de 58 de alto y radio 20, con el icono de 20 sobre el nombre 13/700; las cuatro en una línea, con una raya `--line-soft` entre las dos primeras y las dos últimas (`.datos`). Encendidas: Cada mes `#CDB6FF`, Devolución `#98EBC6` y borde `--ink` |
 
@@ -124,14 +124,16 @@ El líquido sube al aparecer (900 ms).
 | **Filas agrupadas** | Una caja `.card-box` con filas de 56 (padding 8 14) y separador `--line-soft`. En Ajustes: círculo de 40 con icono de 20, título 16/700, subtítulo 13/500 `--muted` y al final `ICON.chevron` o una pastilla. En Pago: círculo de 38, etiqueta 13/600 `--muted` sobre el dato 17/700 (`.dato`). | `.grupo`, `.dato` |
 | **Caja de cuenta** | Caja con radio 28: tres bolitas de color + nombre 22/800 y correo 14/500. | `ajustes.js` |
 | **Fila de categoría (Ajustes)** | Caja: círculo de 40 con el icono de la categoría, nombre 16/700, `ICON.chevron`. | `categorias.js` |
-| **Fila de categoría (Presupuesto)** | Caja con padding 6 6 6 10, − y + de 44: círculo de 36 con icono, nombre 16/700, "gastado X €" 13/500, o "te pasas X €" en `--danger` y 700, contador − importe + (ver *Contador*). | `presupuesto.js` |
+| **Fila de categoría (Presupuesto)** | En filas agrupadas: círculo de 38 con icono, nombre 16/700 con una barrita de 6 debajo (gastado ÷ tope, de su color; `--danger` si se pasa) e importe 18/800, con "te pasas 25 €" 13/700 debajo. Abre la *Hoja de pasos*. | `presupuesto.js` |
+| **Barra de reparto** | Alto 34, hueco 3, tramos de radio 9 con borde `--line-soft`, 7 de ancho como poco. Al cambiar, los tramos se estiran o encogen hasta su sitio. | `.reparto [data-bar]` |
+| **Hoja de pasos** | Icono de 40 y nombre 28/800; − y + de 58 con la cifra 62/800 en medio (tocarla abre el teclado), dos líneas 15/600 y "Listo". | `stepSheet()` en `presupuesto.js` |
 | **Hoja de importe** | Hoja con título (y círculo de la categoría), *Importe grande* "al mes" con lo que hay ahora en gris, *Teclado numérico* sin decimales (máx. 6 cifras) y **Listo**. Lo escrito sustituye al importe; sin escribir no cambia nada. | `askAmount()` |
 | **Cuadre del reparto** | 44 de alto. Con nómina, dos filas: círculo menta de 36, "Ahorro · se aparta al cobrar" (o "llevas 900 € apartados") e importe 20/800, que al tocarlo se cambia; y, de 32, "Sin repartir · Repartir" o "Te pasas · Ajustar" (`--danger`) con la cifra, o "Todo repartido". Sin ella: ficha blanca "300 € sin asignar · Repartir" o pastilla lima "Todo asignado". Si te pasas sin nómina: ficha melocotón "Te pasas 300 € · Ajustar". | `balanceRow()` |
 | **Día de cobro** | Ficha punteada con calendario y el selector del sistema encima: "¿Qué día cobras?", "Cobro el día 28", "Cobro a fin de mes" o "Cobro el último día hábil". | `paydayChip()` |
 | **Hoja del ahorro** | "¡Hoy cobras!" (o "Tu ahorro de enero"): cuánto apartar y cuánto queda; **Ya los he apartado** (lima), **Esta vez, otra cantidad** (blanco, abre la *Hoja de importe*) y "Luego". Después, franja "300 € apartados para ahorro · Deshacer". | `savingsSheet()` |
 | **Franja de deshacer** | Pastilla `--ink` de 52 de alto, a 20 de los lados y 12 por encima de la barra: texto 15/700 y **Deshacer** subrayado. 6 s; sigue al cambiar de pantalla. | `undoBar()`, `deleteCharge()` |
 | **Estado de Apple Pay** | Recuadro punteado con un círculo de color, título y detalle: "Conectado · Último pago recibido: hoy · 17:03" (lima, check), "Fallo del atajo" con el motivo (melocotón, `!`), "El atajo llega, falta un pago" (mostaza, reloj), "Hace 6 días que no llega nada" (mostaza, `!`) o "Esperando tu primer pago" (celeste, reloj). Se comprueba solo cada 5 s mientras está a la vista. | `connectionBox()` en `applepay.js` |
-| **Fila de presupuesto** | La *Fila de categoría (Presupuesto)*; sin `spent` (bienvenida) no enseña "gastado". | `budgetRow()` |
+| **Fila de presupuesto** | Caja con padding 6 6 6 10: círculo de 36 con icono, nombre 16/700, − importe + con botones de 44 (ver *Contador*). En la bienvenida. | `budgetRow()` |
 | **Guía de globos** | Capa que oscurece la pantalla salvo el elemento señalado (anillo blanco) y un globo (caja de radio 20) con título 19/800, texto 14/500, puntos de progreso, **Saltar** y pastilla lima **Siguiente / Entendido**. El globo va debajo del elemento si está en la mitad de arriba, si no encima. | `guidedTour()` |
 | **Guía del atajo** | Caja de radio 28 (padding 16 18): arriba pastilla de la parte ("1 · Atajo DIPPER SEND" en `#FFC93C`, "2 · Automatización" en `#98EBC6`) y 8 puntos de progreso; título 24/800, texto 15/500 `--muted`; según el paso, el enlace enmascarado con **Copiar enlace**, el texto JSON con **Copiar texto** o **Abrir Atajos** (pastilla de 38). La navegación (Siguiente, atrás) la ponen quienes la usan. El paso se recuerda en el dispositivo. | `applePayGuide()` |
 | **Paso numerado** | Caja: círculo de 34 con el número sobre un pastel (hecho: `--ink` con `ICON.check`), título 17/800, texto 14/500, y debajo un botón-pastilla de 38 (blanco; hecho: lima). Opcionalmente un recuadro punteado con el enlace enmascarado. | `applepay.js` |
@@ -156,10 +158,10 @@ El líquido sube al aparecer (900 ms).
 
 | Pieza | Especificación | Código |
 |---|---|---|
-| **Barra de 20 segmentos** | 20 segmentos iguales de alto 14, hueco 3, radio 4. Encendidos en `--ink` (o `#FF6B4A` si se supera, en Presupuesto), apagados al 14 %. Encendidos = gastado (o asignado) ÷ presupuesto × 20. | Inicio, Presupuesto |
+| **Barra de 20 segmentos** | 20 segmentos iguales de alto 14, hueco 3, radio 4. Encendidos en `--ink`, apagados al 14 %. Encendidos = gastado ÷ presupuesto × 20. | Inicio |
 | **Fuerza de contraseña** | 4 segmentos de alto 8 y un texto 13/600 `--muted`. Puntos: ≥ 8 caracteres, un número, una mayúscula, ≥ 12 caracteres. Colores por nivel: `#FF6B4A`, `#FFC93C`, `#98EBC6`, `#CDF56B`. | `registro.js` |
 | **Interruptor** | Pista de 44×26 con borde `--line`, bolita de 18 a 4 de cada lado, que salta con rebote. Apagado: pista vacía y bolita gris (`--line-dash`). Encendido: pista lima y bolita en tinta. Texto 14/700 a la derecha. `switchRow()`. | Por revisar, Presupuesto |
-| **Contador ± (Presupuesto)** | Botones redondos con fondo `--bg`: 48 para el total (paso 50 €) y 38 para cada categoría (paso 10 €), con − y + de trazo 2,6. Importe en el centro. Nunca baja de 0. **Tocar el importe** abre la *hoja de importe*: título (con el icono de la categoría si es una), importe grande "al mes" vacío, teclado sin decimales y **Listo**; lo escrito sustituye al importe y sin escribir nada no cambia. | `presupuesto.js` |
+| **Contador ± (Bienvenida)** | Botones redondos con fondo `--bg`: 48 para el total (paso 50 €) y 38 para cada categoría (paso 10 €), con − y + de trazo 2,6. Importe en el centro. Nunca baja de 0. **Tocar el importe** abre la *hoja de importe*: título (con el icono de la categoría si es una), importe grande "al mes" vacío, teclado sin decimales y **Listo**; lo escrito sustituye al importe y sin escribir nada no cambia. | `presupuesto.js` |
 
 ## Hojas y avisos
 

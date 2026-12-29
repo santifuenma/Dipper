@@ -72,7 +72,7 @@ dentro de las tarjetas (chip, círculos) usan `currentColor`. Las tarjetas negra
   `--danger`) cuando la papelera espera el segundo toque, que mantiene el punteado en rojo claro (`#E8928C`).
 - **Zona de toque**: lo que se dibuja más pequeño (redondo de 30, `.link-u`, importes y enlaces con `.hit`) se toca
   unos 8–14 px más allá por cada lado. **Nada tocable baja de 44 px de alto real**, tampoco en un iPhone SE.
-- **Excepción**: los botones − / + del Presupuesto (48 y 44 px, fondo `--bg`) son un contador, no acciones.
+- **Excepción**: los botones − / + del presupuesto (58 en su hoja; 52 y 44 en la bienvenida; fondo `--bg`) son un contador, no acciones.
 
 ## Iconos
 

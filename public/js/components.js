@@ -1170,7 +1170,7 @@ export function paydayChip(day, onChange) {
 // sin ella, "300 € sin repartir · Repartir". Si te pasas, "Te pasas 300 € · Ajustar". onFit(objetivo): cuadrarlo de un toque.
 export function balanceRow(onFit, onSavings) {
   const el = html(`<div style="display:flex;justify-content:center;min-height:44px"></div>`);
-  el.draw = ({ assigned, monthly, income, savings = 0, saved = 0 }) => {
+  el.draw = ({ assigned, monthly, income, savings = 0 }) => {
     const target = income ? income - savings : monthly;
     const free = target - assigned;
     const fit = (b) => {
@@ -1189,7 +1189,7 @@ export function balanceRow(onFit, onSavings) {
         </div>
       `);
       const q = (x) => r.querySelector(x);
-      q("[data-sub]").textContent = !savings ? "toca para elegir cuánto" : saved ? `llevas ${eurosInt(saved)} € apartados` : "se aparta al cobrar";
+      q("[data-sub]").textContent = savings ? "se aparta al cobrar" : "toca para elegir cuánto";
       q("[data-a]").textContent = eurosInt(savings) + " €";
       q("[data-s]").addEventListener("click", onSavings);
       q("[data-t]").textContent = !free ? "Todo repartido" : free < 0 ? "Te pasas · " : "Sin repartir · ";
@@ -1222,15 +1222,13 @@ export async function fitBudget(cats, bud, target) {
 }
 
 // Fila de una categoría con su importe del mes: −10 € / tocar para escribir / +10 €.
-// get(): importe actual en céntimos; set(c): lo guarda. spent (céntimos) añade "gastado X €" (Presupuesto);
-// sin spent la fila enseña solo el nombre (bienvenida). onChange avisa tras cada cambio.
-export function budgetRow(c, { get, set, spent = null, onChange }) {
+// get(): importe actual en céntimos; set(c): lo guarda. onChange avisa tras cada cambio. Solo en la bienvenida.
+export function budgetRow(c, { get, set, onChange }) {
   const r = html(`
     <div class="card-box" style="padding:6px 6px 6px 10px;display:flex;align-items:center;gap:5px">
       <span data-ic class="ic-circle" style="width:36px;height:36px;margin-right:3px"></span>
       <span style="flex:1;min-width:0">
         <span data-name style="display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
-        <span data-spent style="display:block;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
       </span>
       <button type="button" data-down class="round-btn" style="${ROUND}">${iconSize(ICON.minus, 18)}</button>
       <span data-amount data-press class="hit" role="button" tabindex="0" style="flex:none;min-width:52px;text-align:center;white-space:nowrap;font-size:18px;font-weight:800;cursor:pointer"></span>
@@ -1243,17 +1241,8 @@ export function budgetRow(c, { get, set, spent = null, onChange }) {
   r.querySelector("[data-name]").textContent = c.name;
   r.querySelector("[data-down]").setAttribute("aria-label", "Bajar 10 euros en " + c.name);
   r.querySelector("[data-up]").setAttribute("aria-label", "Subir 10 euros en " + c.name);
-  const spentEl = r.querySelector("[data-spent]");
-  if (spent === null) spentEl.remove();
   const draw = () => {
-    const b = get();
-    if (spent !== null) {
-      const over = b > 0 && spent > b; // a 0 = sin presupuesto: no hay de qué pasarse
-      spentEl.textContent = over ? `te pasas ${eurosInt(-leftShown(b, spent))} €` : `gastado ${eurosInt(spent)} €`;
-      spentEl.style.color = over ? "var(--danger)" : "var(--muted)";
-      spentEl.style.fontWeight = over ? "700" : "500";
-    }
-    r.querySelector("[data-amount]").textContent = eurosInt(b) + " €";
+    r.querySelector("[data-amount]").textContent = eurosInt(get()) + " €";
   };
   const change = (cents) => {
     set(cents);

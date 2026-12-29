@@ -268,16 +268,19 @@ Un pago cada vez: se toca la categoría y se pasa al siguiente. No hay botón de
   **Descartar** a la derecha.
 - **Mes**: cada mes tiene su presupuesto; uno sin tocar parte del último anterior. Lo tocado en varios meses se guarda
   todo junto. Un mes futuro solo se ve aquí; los demás cambian también en Inicio e Historial.
-- **Muestra**: caja "para gastar en el mes" con contador de 50 en 50 €, barra de 20 segmentos (asignado ÷ total; en melocotón
-  si se pasa) y el *Cuadre del reparto*: "350 € sin repartir · **Repartir**", "Todo repartido" o "Te pasas 40 € · **Ajustar**"; "Por categoría" con una fila por
-  categoría (con scroll propio) y, al final, **Añadir categoría** y **Gastos fijos**.
-- **Nómina**: "Poner mi nómina" (primera de la lista) abre la hoja de importe con el día de cobro. Con ella la caja dice "tu nómina ·
-  cobras el día 28" y debajo van **Ahorro** (tocarlo lo cambia) y lo que queda sin repartir. Escribir 0 en la nómina la quita.
+- **Caja del total**: "Tu nómina · cobras el día 28" (o "Para gastar en el mes" si no hay nómina), la cifra 46/800 con un lápiz pequeño
+  (tocarla la escribe) y, a la derecha, "350 € sin repartir · **Repartir**", "Todo repartido" o "Te pasas 40 € · **Ajustar**".
+- **Barra de reparto**: un tramo por categoría de su color, del ancho de lo que se lleva; el ahorro, primero; punteado, lo que falta por repartir.
+- **Lista** (con scroll propio): **Ahorro** si hay nómina y una fila por categoría con su importe y una barrita con lo ya gastado. Si se pasa,
+  barrita en `--danger` y "te pasas 25 €". Al final, **Añadir categoría** y **Gastos fijos** (no salen con cambios sin guardar).
+- **Tocar una fila** abre su hoja: − y + de 10 en 10 €, "Has gastado 210 €" y cómo queda el reparto ("90 € sin repartir", "Has repartido 30 € de más").
+  Vale al tocar **Listo**; fuera de la hoja no cambia nada. En la del ahorro: "Llevas 500 € apartados" o "Se aparta al cobrar".
+- **Nómina**: "Poner mi nómina" (lo primero si no hay) abre la hoja de importe con el día de cobro. Escribir 0 la quita.
 - **Repartir / Ajustar**: cuadra las categorías de un toque, en proporción; se puede Descartar.
 - **Guardar**: al cambiar algo, la barra de secciones deja su sitio al interruptor **Usarlo también en los meses siguientes**
   (apagado: solo cambia ese mes) y a **Guardar presupuesto**, para no salir y perder los cambios sin querer. Al guardar se
   queda en la pantalla y vuelve la barra.
-- **Escribir un importe**: tocar el total o el importe de una categoría abre una hoja con el título
+- **Escribir un importe**: tocar el total, o la cifra dentro de la hoja de una fila, abre otra con el título
   (y el icono de la categoría), el importe grande "al mes" vacío, el teclado numérico sin
   decimales ni cuentas (máximo 6 cifras) y **Listo**. Lo escrito sustituye al importe; tocar fuera o Listo sin
   escribir no cambia nada. Se guarda, como siempre, con **Guardar presupuesto**.

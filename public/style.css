@@ -371,6 +371,46 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .dato[role="switch"] { font-size: 17px !important; padding: 8px 14px !important; gap: 12px !important; }
 .dato[role="switch"] [data-sw] { order: 3; }
 .dato[role="switch"] [data-t] { flex: 1; }
+/* Presupuesto: la barra enseña cómo se reparte el dinero; debajo, una fila por categoría que abre su hoja */
+.reparto [data-total] { flex: none; margin-top: 8px; padding: 14px 16px 16px; }
+.reparto [data-what] { font-size: 14px; font-weight: 600; color: var(--muted); }
+.reparto [data-total] > div:nth-child(2) { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; margin: 2px 0 12px; }
+.reparto [data-total] button { padding: 0; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+.reparto [data-monthly] { position: relative; flex: none; display: flex; align-items: center; gap: 8px; }
+.reparto [data-monthly]::after { content: ""; position: absolute; inset: -6px; }
+.reparto [data-monthly] > span { font-size: min(46px, 11.6vw); font-weight: 800; line-height: 1; letter-spacing: -.045em; white-space: nowrap; }
+.reparto em { margin-left: .1em; font-size: .5em; font-style: normal; font-weight: 700; letter-spacing: 0; }
+.reparto [data-monthly] > svg { opacity: .6; }
+.reparto [data-fit] { min-width: 0; min-height: 44px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px; font-size: 15px; line-height: 1.2; text-align: right; }
+.reparto [data-fit]:disabled { opacity: 1; cursor: default; }
+.reparto [data-fit] > b { font-weight: 800; }
+.reparto [data-fit] > .papel { padding: 3px 10px; border-radius: 99px; background: #FFC2A1; }
+.reparto [data-fit] > span { font-weight: 700; text-decoration: underline; }
+.reparto [data-fit] > span:empty { display: none; }
+.reparto [data-bar] { display: flex; gap: 3px; height: 34px; }
+.reparto [data-bar] > i { flex: 0 1 0; min-width: 7px; box-sizing: border-box; border: 1.5px solid var(--line-soft); border-radius: 9px; background: var(--tinte); transform-origin: 0 50%; }
+.reparto [data-bar] > .resto { border: 1.5px dashed var(--line-dash); background: transparent; }
+.reparto [data-rows] { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 12px -20px 0; padding: 0 20px 4px; display: flex; flex-direction: column; gap: 8px; }
+.reparto .grupo > button { width: 100%; border-width: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.reparto .grupo > button + button { border-top-width: 1.5px; }
+.reparto .grupo > button:active { background: var(--surface-2); }
+.reparto [data-rows] [data-n] { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; line-height: 1.2; }
+.reparto [data-rows] [data-n] > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reparto [data-rows] s { display: block; height: 6px; margin-top: 6px; border-radius: 9px; background: var(--track); overflow: hidden; }
+.reparto [data-rows] s > i { display: block; height: 100%; border-radius: 9px; background: var(--color); transform-origin: 0 50%; }
+.reparto [data-rows] .pasada s > i { background: var(--danger); }
+.reparto [data-a] { flex: none; min-width: 68px; text-align: right; white-space: nowrap; }
+.reparto [data-a] > b { display: block; font-size: 18px; font-weight: 800; letter-spacing: -.3px; line-height: 1.2; }
+.reparto [data-a] > small { display: block; font-size: 13px; font-weight: 700; color: var(--danger); }
+.pasos > p > * { display: block; }
+.pasos > p > b { margin-top: 2px; color: var(--ink); }
+.con-icono { display: flex; align-items: center; gap: 12px; }
+.pasos > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 20px 0 10px; }
+.pasos > div > button { width: 58px; height: 58px; }
+.pasos > div > button:disabled { opacity: .35; }
+.pasos > div > [data-n] { width: auto; min-width: 0; padding: 0 6px; border: 0; background: transparent; color: var(--ink); font-size: min(62px, 15vw); font-weight: 800; letter-spacing: -.045em; line-height: 1; white-space: nowrap; cursor: pointer; }
+.pasos em { margin-left: .1em; font-size: .5em; font-style: normal; font-weight: 700; letter-spacing: 0; }
+.pasos > p { margin: 0 0 18px; text-align: center; font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--muted); }
 /* Por revisar: un pago cada vez. Abajo queda sitio para "Guardado en… · Deshacer" */
 .revisar { padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 58px); }
 .revisar > [data-box] { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
