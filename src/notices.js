@@ -67,7 +67,7 @@ export async function weekNotice(env, userId, now) {
   const w = weekTotals(rows, dateKey(now));
   if (w.cents <= 0) return null; // una semana sin gastos no tiene nada que contar
   const spent = rows.filter((r) => monthKey(r.at) === month).reduce((a, r) => a + r.cents, 0);
-  const { monthly } = applyBudgets(budgetsRes.results, catsRes.results, userRes.results[0].b);
+  const { monthly } = applyBudgets(budgetsRes.results, catsRes.results, userRes.results[0].b, month);
   return { kind: "semana", ref: w.start, ...weekText(w, leftShown(monthly, spent), month) };
 }
 

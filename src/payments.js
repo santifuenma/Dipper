@@ -1,8 +1,8 @@
 // Pagos de Apple Pay: enlace personal, recepción desde Atajos y pantalla "Por revisar".
-import { categoriesStmt } from "./categories.js";
+import { activeIn, categoriesStmt, choosable } from "./categories.js";
 import { merchantInfo } from "./merchants.js";
 import { notifyUser } from "./push.js";
-import { dateKey, json, randomToken, readJson, sha256 } from "./util.js";
+import { dateKey, json, monthKey, randomToken, readJson, sha256 } from "./util.js";
 import { foreignCurrency, parseAmount } from "../public/js/importe.js";
 
 export { parseAmount };
@@ -71,6 +71,9 @@ export function parseObjects(text) {
   }
   return out;
 }
+
+// En SQL: la categoría se usa en ese mes (el mes va dos veces). Un comercio recordado en una terminada vuelve a preguntar.
+const NOT_ENDED = (col) => `NOT EXISTS (SELECT 1 FROM category_breaks b WHERE b.category_id = ${col} AND b.from_month <= ? AND (b.to_month IS NULL OR ? < b.to_month))`;
 
 async function readPayments(request) {
   const type = request.headers.get("content-type") || "";
@@ -232,8 +235,8 @@ async function ingestFor(request, env, user, via, ctx, origin) {
     const matches = matchCards(cards, walletCard);
     const cardCheck = matches.length > 1;
     const cardId = cardCheck ? await guessCard(env, user.id, m.key, matches) : matches.length ? matches[0].id : null;
-    const rule = await env.DB.prepare("SELECT category_id FROM merchant_rules WHERE user_id = ? AND merchant_key = ?")
-      .bind(user.id, m.key)
+    const rule = await env.DB.prepare("SELECT category_id FROM merchant_rules WHERE user_id = ? AND merchant_key = ? AND " + NOT_ENDED("merchant_rules.category_id"))
+      .bind(user.id, m.key, monthKey(date.getTime()), monthKey(date.getTime()))
       .first();
     const own = await env.DB.prepare("SELECT name FROM merchant_names WHERE user_id = ? AND merchant_key = ?")
       .bind(user.id, m.key)
@@ -407,8 +410,9 @@ async function pending(env, user) {
     env.DB.prepare("SELECT merchant_key, category_id FROM merchant_rules WHERE user_id = ?").bind(user.id),
     merchantsStmt(env, user.id),
   ]);
-  const categories = catsRes.results;
   const results = pendingRes.results;
+  // Las de ahora y las de los meses de estos pagos: un regalo de diciembre revisado en enero aún puede ir a Navidad.
+  const categories = choosable(catsRes.results, monthKey(Date.now()), ...results.map((r) => monthKey(r.occurred_at)));
   const cards = cardsRes.results;
   const rules = rulesRes.results;
 
@@ -416,7 +420,8 @@ async function pending(env, user) {
     // Comercio recordado (pago retenido solo por la tarjeta): su categoría; si no, la sugerida por el nombre.
     const rule = rules.find((x) => x.merchant_key === r.merchant_key);
     const slug = merchantInfo(r.merchant_raw).slug;
-    const sug = rule ? categories.find((c) => c.id === rule.category_id) : slug ? categories.find((c) => c.icon === slug) : null;
+    const open = categories.filter((c) => activeIn(c, monthKey(r.occurred_at)));
+    const sug = (rule && open.find((c) => c.id === rule.category_id)) || (slug && open.find((c) => c.icon === slug));
     const w = (r.wallet_card || "").toLowerCase();
     return {
       id: r.id,

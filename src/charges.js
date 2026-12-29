@@ -1,7 +1,7 @@
 // Movimientos: datos de un mes (Inicio, tarjeta, categoría, lista) y cambiar o borrar un pago.
 import { eurosInt, leftShown } from "../public/js/format.js";
 import { applyBudgets, budgetsStmt, cutPlan, isPayday } from "./budget.js";
-import { categoriesStmt } from "./categories.js";
+import { activeIn, categoriesStmt, choosable } from "./categories.js";
 import { applyFixed, createFixed, dueStmt } from "./fixed.js";
 import { merchantInfo, normalize } from "./merchants.js";
 import { cleanMerchantName, merchantsStmt, renameMerchantStmts, toMerchants } from "./payments.js";
@@ -152,7 +152,9 @@ async function month(env, url, user) {
   const all = markRepeated(monthRes.results).filter((c) => monthKey(c.occurredAt) === m);
   const cards = cardsRes.results;
   // El presupuesto que valía en ese mes, no el de hoy.
-  const { categories, monthly, incomeCents, savingsCents } = applyBudgets(budgetsRes.results, catsRes.results, userRes.results[0].b);
+  const { categories: mine, monthly, incomeCents, savingsCents } = applyBudgets(budgetsRes.results, catsRes.results, userRes.results[0].b, m);
+  // Las terminadas no salen, salvo que tengan pagos de ese mes: si no, los recuadros no sumarían el total.
+  const categories = mine.filter((c) => activeIn(c, m) || all.some((x) => x.categoryId === c.id));
   const { payday } = userRes.results[0];
   const pendingCount = pendingRes.results[0].c;
   const last = lastRes.results[0];
@@ -229,7 +231,7 @@ async function compare(env, user) {
       return {
         month: k,
         totalCents: mine.total,
-        budgetCents: applyBudgets(budgetsRes.results.filter((b) => b.month <= k), catsRes.results, userRes.results[0].b).monthly,
+        budgetCents: applyBudgets(budgetsRes.results.filter((b) => b.month <= k), catsRes.results, userRes.results[0].b, k).monthly,
         previous: before.any ? { month: shiftMonth(k, -1), totalCents: before.total, sameDay } : null,
         categories: ids.map((id) => ({ id, cents: mine.cats.get(id) || 0, beforeCents: before.cats.get(id) || 0 })).sort((a, b) => b.cents - a.cents || b.beforeCents - a.beforeCents),
       };
@@ -255,7 +257,10 @@ async function getOne(env, user, id) {
   charge.repeatedAt = first ? first.occurredAt : null;
   const cards = cardsRes.results;
   const card = cards.find((k) => k.id === charge.cardId) || null;
-  return json({ charge, card, cards, categories: catsRes.results, merchants: toMerchants(merchantsRes.results) });
+  // Para elegir: las de ahora, las del mes del pago y la que ya tiene.
+  const months = [monthKey(Date.now()), monthKey(charge.occurredAt)];
+  const categories = catsRes.results.filter((c) => c.id === charge.categoryId || months.some((x) => activeIn(c, x)));
+  return json({ charge, card, cards, categories, merchants: toMerchants(merchantsRes.results) });
 }
 
 const PAGE = 100;
@@ -425,7 +430,7 @@ export async function budgetNote(env, userId, categoryId, at) {
     ),
     env.DB.prepare("SELECT monthly_budget_cents AS b FROM users WHERE id = ?").bind(userId),
   ]);
-  const { categories, monthly } = applyBudgets(budgetsRes.results, catsRes.results, userRes.results[0].b);
+  const { categories, monthly } = applyBudgets(budgetsRes.results, catsRes.results, userRes.results[0].b, m);
   const charges = sumRes.results.filter((r) => monthKey(r.at) === m);
   const { categories: cats, plan } = monthSummary({ month: m, current: monthKey(Date.now()), charges, cards: [], categories, monthlyBudgetCents: monthly });
   const cat = cats.find((c) => c.id === categoryId);
@@ -448,9 +453,11 @@ async function formData(env, user) {
   const uses = new Map(usesRes.results.map((r) => [r.id, r.n]));
   const cards = cardsRes.results;
   const last = lastRes.results[0];
+  // Las de ahora y, el día 1, también las que terminaron ayer.
+  const categories = choosable(catsRes.results, monthKey(Date.now()), monthKey(Date.now() - 86400000));
   return json({
     // Las que más se usan (últimos 90 días), primero; si empatan, en el orden de la persona.
-    categories: [...catsRes.results].sort((a, b) => (uses.get(b.id) || 0) - (uses.get(a.id) || 0)),
+    categories: categories.sort((a, b) => (uses.get(b.id) || 0) - (uses.get(a.id) || 0)),
     cards,
     merchants: toMerchants(merchantsRes.results).filter((m) => !catsRes.results.some((c) => c.name === m.name)),
     cardId: last ? last.id : cards.length ? cards[0].id : null,
@@ -464,14 +471,16 @@ async function suggest(env, url, user) {
   const keys = [info.key, normalize(name)];
   if (!keys[1]) return json({ categoryId: null });
   const [ruleRes, lastRes, catsRes] = await env.DB.batch([
-    env.DB.prepare("SELECT category_id AS id FROM merchant_rules WHERE user_id = ? AND merchant_key IN (?, ?) LIMIT 1").bind(user.id, ...keys),
+    env.DB.prepare("SELECT category_id AS id FROM merchant_rules WHERE user_id = ? AND merchant_key IN (?, ?)").bind(user.id, ...keys),
     env.DB.prepare(
       `SELECT category_id AS id FROM charges WHERE user_id = ? AND category_id IS NOT NULL AND (merchant_key IN (?, ?) OR merchant_name = ? COLLATE NOCASE)
-       ORDER BY occurred_at DESC LIMIT 1`
+       ORDER BY occurred_at DESC LIMIT 20`
     ).bind(user.id, ...keys, name.trim()),
     categoriesStmt(env, user.id),
   ]);
-  const found = ruleRes.results[0] || lastRes.results[0] || (info.slug && catsRes.results.find((c) => c.icon === info.slug));
+  const open = choosable(catsRes.results, monthKey(Date.now())); // una terminada no se propone
+  const known = (r) => open.some((c) => c.id === r.id);
+  const found = ruleRes.results.find(known) || lastRes.results.find(known) || (info.slug && open.find((c) => c.icon === info.slug));
   return json({ categoryId: found ? found.id : null });
 }
 

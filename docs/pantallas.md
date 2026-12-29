@@ -344,10 +344,14 @@ Historial y Presupuesto.
 ## Nueva / Editar categoría
 
 - **Barra**: volver, "Nueva categoría" o "Editar categoría", papelera con confirmación al editar
-  ("…Sus 3 pagos volverán a Por revisar.").
+  si no tiene pagos. Si los tiene, abre la hoja **"¿Quitar Navidad?"**: **Quitar desde enero** (lima), **Quitar ya, en diciembre**
+  (solo sin pagos este mes) y "Borrarla del todo" (dos toques: "Sus 3 pagos volverán a Por revisar…"). Después, franja "Navidad
+  termina en diciembre · Deshacer".
+- **Terminadas** (en la lista Categorías, bajo "Añadir categoría"): icono, nombre, "hasta diciembre · 243 €" (lo gastado en su último
+  mes) y ficha **Recuperar**.
 - **Muestra**: vista previa con líquido; campo **Nombre** (máx. 24); selector de **Icono** (6 y la flecha, hasta 26) y de
   **Color** (6 y la flecha: otros 35 pasteles distintos); la vista previa queda fija y el formulario se desplaza; **Guardar categoría**.
-- **API**: `GET /api/categories`, `POST /api/categories` o `/api/categories/:id`, `POST /api/categories/:id/delete`.
+- **API**: `GET /api/categories`, `POST /api/categories` o `/api/categories/:id`, `POST /api/categories/:id/delete`, `/end` y `/restore`.
 
 ## Cambiar contraseña
 

@@ -1,7 +1,7 @@
 // Piezas compartidas entre Inicio, Tarjeta, Categoría y Movimientos.
 import { api, changed, prefetch } from "./api.js";
 import { busy, html, ICON, iconSize } from "./dom.js";
-import { dayKey, dayTitle, euros, eurosInt, leftShown, monthLabel, paidOn, timeOf, typedAmount } from "./format.js";
+import { dayKey, dayTitle, euros, eurosInt, leftShown, monthKey, monthLabel, paidOn, shiftMonth, timeOf, typedAmount } from "./format.js";
 import { CATEGORY_COLORS, CATEGORY_ICONS, categoryIcon, paintCard } from "./icons.js";
 
 // Agrupa pagos (ya ordenados del más reciente al más antiguo) por día.
@@ -355,6 +355,54 @@ export function planSheet(data) {
   sheet.append(box);
 }
 
+// Hoja "¿Quitar Navidad?": terminarla (lo de antes se queda como está) o borrarla del todo. c: como la da /categories. onDone, al acabar.
+export function endCategorySheet(c, onDone) {
+  const now = monthKey(Date.now());
+  const next = shiftMonth(now, 1);
+  const { sheet, close } = openSheet(`¿Quitar ${c.name}?`, "Si la quitas, los meses de antes se quedan como están y podrás recuperarla. Lo que tenía de presupuesto queda libre.");
+  const box = html(`
+    <div>
+      <div class="error" role="alert" style="margin-top:10px"></div>
+      <button type="button" data-next class="btn btn-lima" style="margin-top:16px"></button>
+      <button type="button" data-now class="btn btn-white" style="margin-top:8px"></button>
+      <button type="button" data-all class="link-u" style="display:block;margin:16px auto 0;font-size:15px"></button>
+      <div data-hint class="hint-danger" style="margin-top:10px;text-align:center;text-wrap:balance"></div>
+    </div>
+  `);
+  const q = (s) => box.querySelector(s);
+  const run = async (b, path, body, text) => {
+    busy(b, true);
+    q(".error").textContent = "";
+    try {
+      await api(`/categories/${c.id}/${path}`, body);
+      close();
+      onDone();
+      if (path === "end") undoBar(text, () => api(`/categories/${c.id}/restore`, {}).then(changed));
+    } catch (err) {
+      q(".error").textContent = err.message;
+      busy(b, false);
+    }
+  };
+  const name = (m) => monthLabel(m).split(" ")[0];
+  q("[data-next]").textContent = "Quitar desde " + name(next);
+  q("[data-next]").addEventListener("click", (e) => run(e.currentTarget, "end", { from: next }, `${c.name} termina en ${name(now)}`));
+  // Con pagos de este mes no se ofrece: seguiría saliendo por ellos.
+  q("[data-now]").hidden = c.usedThisMonth;
+  q("[data-now]").textContent = `Quitar ya, en ${name(now)}`;
+  q("[data-now]").addEventListener("click", (e) => run(e.currentTarget, "end", { from: now }, c.name + " ya no sale"));
+  const all = q("[data-all]");
+  all.textContent = "Borrarla del todo";
+  let sure = false;
+  all.addEventListener("click", () => {
+    if (sure) return run(all, "delete", {});
+    sure = true;
+    all.style.color = "var(--danger)";
+    all.textContent = "Toca otra vez para borrarla";
+    q("[data-hint]").textContent = `${c.charges === 1 ? "Su pago volverá" : `Sus ${c.charges} pagos volverán`} a Por revisar, también ${c.charges === 1 ? "si es" : "los"} de meses pasados.`;
+  });
+  sheet.append(box);
+}
+
 // Hoja "Nueva categoría" para crearla sin salir de la pantalla: nombre, icono y color. onCreated recibe la categoría.
 export function newCategorySheet(onCreated) {
   const { sheet, close } = openSheet("Nueva categoría");
@@ -557,7 +605,7 @@ export function merchantEditor({ value, raw, merchants, categories, max = 8, not
 const ACT_W = 98; // dos botones redondos de 44 px y un hueco de 10
 const OPEN = ACT_W + 12; // lo que se aparta la tarjeta (con su hueco antes de los botones)
 
-export function swipeRow(card, { editHref, onEdit, onDelete, onError }) {
+export function swipeRow(card, { editHref, onEdit, onAsk, onDelete, onError }) {
   const row = html(`
     <div style="position:relative">
       <div data-acts style="position:absolute;top:0;right:0;bottom:0;width:${ACT_W}px;display:flex;align-items:center;justify-content:flex-end;gap:10px;opacity:0">
@@ -647,6 +695,7 @@ export function swipeRow(card, { editHref, onEdit, onDelete, onError }) {
   });
 
   del.addEventListener("click", async () => {
+    if (onAsk) return row.close(), onAsk(); // la pregunta la hace una hoja
     if (!confirming) return setConfirm(true);
     del.disabled = true;
     try {
@@ -684,7 +733,7 @@ export function listScreen(title, addHref, addLabel) {
       </div>
       <div data-list class="lista" style="margin-top:8px;display:flex;flex-direction:column;gap:10px"></div>
       <div class="error" role="alert" style="margin-top:10px"></div>
-      <a href="${addHref}" style="margin-top:12px;height:64px;box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:20px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:700" data-press>
+      <a href="${addHref}" style="flex:none;margin-top:12px;height:64px;box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:20px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:700" data-press>
         ${ICON.plus}
         ${addLabel}
       </a>

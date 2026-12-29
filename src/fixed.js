@@ -1,6 +1,6 @@
 // Gastos fijos (alquiler, recibos, suscripciones): se crean desde Nuevo gasto con "Cada mes" y se apuntan solos en su día.
 // No hace falta ninguna tarea programada: al pedir un mes se apuntan los que ya tocaban.
-import { categoriesStmt } from "./categories.js";
+import { activeIn, categoriesStmt } from "./categories.js";
 import { normalize } from "./merchants.js";
 import { dateKey, json, monthKey, readJson, shiftMonth } from "./util.js";
 
@@ -30,6 +30,9 @@ export const dueStmt = (env, userId) =>
 // un mes no vuelve a aparecer. Devuelve si ha apuntado algo.
 export async function applyFixed(env, userId, rows) {
   const stmts = [];
+  // Si su categoría ha terminado, el gasto se apunta igual pero espera en Por revisar a que se le ponga otra.
+  const cats = rows.length ? (await categoriesStmt(env, userId).all()).results : [];
+  const catIn = (f, m) => (cats.some((c) => c.id === f.category_id && activeIn(c, m)) ? f.category_id : null);
   for (const f of rows) {
     const months = dueMonths(f.last_month, f.day);
     if (!months.length) continue;
@@ -38,7 +41,7 @@ export async function applyFixed(env, userId, rows) {
         env.DB.prepare(
           `INSERT INTO charges (user_id, amount_cents, merchant_raw, merchant_key, merchant_name, card_id, category_id, status, source, occurred_at, created_at, concept, ingest_key)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?, ?, ?) ON CONFLICT(user_id, ingest_key) DO NOTHING`
-        ).bind(userId, f.amount_cents, f.name, f.merchant_key, f.name, f.card_id, f.category_id, f.category_id ? "done" : "pending", dueDate(m, f.day), Date.now(), f.concept, `fijo:${f.id}:${m}`)
+        ).bind(userId, f.amount_cents, f.name, f.merchant_key, f.name, f.card_id, catIn(f, m), catIn(f, m) ? "done" : "pending", dueDate(m, f.day), Date.now(), f.concept, `fijo:${f.id}:${m}`)
       );
     }
     stmts.push(env.DB.prepare("UPDATE fixed_expenses SET last_month = ? WHERE id = ? AND last_month < ?").bind(months[months.length - 1], f.id, months[months.length - 1]));

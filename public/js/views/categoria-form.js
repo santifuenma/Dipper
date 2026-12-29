@@ -1,5 +1,6 @@
 // Pantalla "Editar categoría" (nueva, mismo estilo que Nueva tarjeta). Sin ?id= crea una categoría.
 import { api } from "../api.js";
+import { endCategorySheet } from "../components.js";
 import { back } from "../nav.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
 import { CATEGORY_COLORS, CATEGORY_ICONS, PASTEL_COLORS, categoryIcon } from "../icons.js";
@@ -177,6 +178,8 @@ export function renderCategoriaForm(params) {
 
   if (del) {
     del.addEventListener("click", async () => {
+      // Con pagos se pregunta: casi siempre se quiere que deje de salir, no perder lo de meses pasados.
+      if (st.cat && st.charges && !st.cat.lastMonth) return endCategorySheet(st.cat, () => back("/categorias"));
       if (!st.confirmDelete) {
         st.confirmDelete = true;
         draw();
@@ -202,7 +205,7 @@ export function renderCategoriaForm(params) {
           error.textContent = "Esa categoría ya no existe.";
           return;
         }
-        Object.assign(st, { name: c.name, icon: c.icon, color: c.color, charges: c.charges });
+        Object.assign(st, { name: c.name, icon: c.icon, color: c.color, charges: c.charges, cat: c });
         st.moreIcons = !BASE_ICONS.includes(c.icon);
         st.moreColors = !BASE_COLORS.includes(c.color);
         form.name.value = c.name;

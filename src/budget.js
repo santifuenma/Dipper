@@ -1,6 +1,7 @@
 // Presupuesto: total del mes y reparto por categoría. Cada mes puede tener el suyo (only) o valer también para los
 // siguientes. Un mes sin tocar copia el último anterior; los pasados conservan el que tenían.
 // Con nómina, el total para gastar no se escribe: es lo repartido entre las categorías, y el resto va a ahorro.
+import { activeIn } from "./categories.js";
 import { dateKey, json, monthKey, readJson, shiftMonth } from "./util.js";
 
 const MAX = 100000000; // 1.000.000 €
@@ -14,10 +15,10 @@ const sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
 export const budgetsStmt = (env, userId, month) =>
   env.DB.prepare("SELECT category_id AS id, cents FROM budgets WHERE user_id = ? AND from_month <= ? ORDER BY from_month").bind(userId, month);
 
-// Pone a cada categoría (y al total) el presupuesto de ese mes; sin nada guardado, el de la propia categoría.
-export function applyBudgets(rows, categories, monthly) {
+// Pone a cada categoría (y al total) el presupuesto de ese mes; sin nada guardado, el de la propia categoría. Una terminada, 0.
+export function applyBudgets(rows, categories, monthly, month) {
   const saved = new Map(rows.map((r) => [r.id, r.cents]));
-  const mine = categories.map((c) => ({ ...c, budgetCents: saved.get(c.id) ?? c.budgetCents }));
+  const mine = categories.map((c) => ({ ...c, budgetCents: month && !activeIn(c, month) ? 0 : saved.get(c.id) ?? c.budgetCents }));
   const income = saved.get(INCOME) || 0;
   const assigned = sum(mine, (c) => c.budgetCents);
   return {
