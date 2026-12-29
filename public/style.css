@@ -34,10 +34,14 @@
   --danger: #FF9C94;
 }
 
-/* Tarjetas de pago y líquido de las categorías: --color es el suyo y --tinte, el que se pinta. En oscuro, apagado sobre la superficie */
+/* Tarjetas de pago y líquido de las categorías: --color es el suyo y --tinte, el que se pinta. En oscuro, más oscuro */
 .tarjeta, .fill, .tinte { --tinte: var(--color); }
 .tarjeta { --letra-tarjeta: var(--letra); --borde-tarjeta: var(--borde); }
 :root[data-oscuro] :is(.tarjeta, .fill, .tinte) { --tinte: color-mix(in srgb, var(--color) 32%, var(--surface)); }
+/* Mismo tono, oscurecido sin perder viveza (la mezcla de arriba queda para navegadores antiguos) */
+@supports (color: oklch(from red l c h)) {
+  :root[data-oscuro] :is(.tarjeta, .fill, .tinte) { --tinte: oklch(from var(--color) min(l, .49) min(c, .11) h); }
+}
 :root[data-oscuro] .tarjeta { --letra-tarjeta: var(--ink); --borde-tarjeta: var(--line); --brillo: var(--line-soft); }
 
 * { -webkit-tap-highlight-color: transparent; }
