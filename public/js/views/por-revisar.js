@@ -192,23 +192,23 @@ export function renderPorRevisar() {
     const it = queue[0];
     const { sheet, close } = openSheet("¿Dónde ha sido?");
     let marked = null;
-    sheet.append(
-      merchantEditor({
-        value: it.name,
-        raw: it.merchantRaw,
-        merchants,
-        categories,
-        max: 6,
-        onPick: (m) => (marked = m),
-        onDone: (name) => {
-          close();
-          if (name) it.name = name;
-          // Es uno de tus comercios: se marca su categoría.
-          if (marked && marked.name === name && categories.some((c) => c.id === marked.categoryId && inMonth(c, monthKey(it.occurredAt)))) it.marked = it.suggestedCategoryId = marked.categoryId;
-          draw();
-        },
-      })
-    );
+    const editor = merchantEditor({
+      value: it.name,
+      raw: it.merchantRaw,
+      merchants,
+      categories,
+      max: 6,
+      onPick: (m) => (marked = m),
+      onDone: (name) => {
+        close();
+        if (name) it.name = name;
+        // Es uno de tus comercios: se marca su categoría.
+        if (marked && marked.name === name && categories.some((c) => c.id === marked.categoryId && inMonth(c, monthKey(it.occurredAt)))) it.marked = it.suggestedCategoryId = marked.categoryId;
+        draw();
+      },
+    });
+    sheet.append(editor);
+    editor.start();
   });
 
   // Descartar: un pago que no es tuyo o que no quieres contar. Dos toques, como toda papelera.

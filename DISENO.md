@@ -115,7 +115,8 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
 
 - **Margen lateral único: 20 px**, también para títulos, etiquetas y rótulos (sin sangrías sueltas de 4).
 - El campo en el que se escribe queda siempre 16 px por encima del teclado (`teclado.js`). En una hoja sube la hoja entera, con su botón,
-  y la pantalla de detrás no se mueve. En una pantalla, si el campo ya se ve, nada se mueve. Para enseñar un elemento de una lista se
+  y la pantalla de detrás no se mueve. El campo se enfoca en el mismo toque que abre la hoja (`input.focus()` sin esperas): si no, el
+  iPhone no abre el teclado. En una pantalla, si el campo ya se ve, nada se mueve. Para enseñar un elemento de una lista se
   mueve la lista (`scrollBy`), nunca con `scrollIntoView`: en el iPhone sube la pantalla entera y esconde el campo.
 - Escala: 8 entre piezas de un grupo · 12 entre cajas seguidas · 16 entre bloques de un formulario · 24 antes de un
   título de sección. En móviles de menos de 720 de alto, 8 en lugar de 12–16.

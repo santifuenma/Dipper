@@ -885,11 +885,12 @@ export function merchantEditor({ value, raw, merchants, categories, max = 8, not
     onDone(input.value.trim().replace(/\s+/g, " "));
   });
   drawChips();
-  // Abierto: cursor en el campo con el texto seleccionado para escribir encima.
-  requestAnimationFrame(() => {
+  // Cursor en el campo con el texto seleccionado para escribir encima. Se llama al ponerlo en su hoja, en el mismo toque: si no, el
+  // iPhone no abre el teclado.
+  el.start = () => {
     input.focus();
     input.select();
-  });
+  };
   return el;
 }
 

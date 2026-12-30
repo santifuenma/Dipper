@@ -99,30 +99,30 @@ export function renderPago(params) {
   function pickName() {
     const { sheet, close } = openSheet("¿Dónde ha sido?");
     let cat = null;
-    sheet.append(
-      merchantEditor({
-        value: c.noMerchant ? "" : c.merchant,
-        raw: c.source === "applepay" ? c.merchantRaw : null,
-        merchants,
-        categories,
-        max: 6,
-        note: c.noMerchant ? undefined : "Se cambia en todos los pagos de este comercio.",
-        onPick: (m) => (cat = categories.some((k) => k.id === m.categoryId && inMonth(k, monthKey(c.occurredAt))) ? m : null),
-        onDone: (name) => {
-          close();
-          const next = {};
-          const body = {};
-          if (name && (name !== c.merchant || c.noMerchant)) {
-            body.merchant = name;
-            Object.assign(next, { merchant: name, noMerchant: 0 });
-          }
-          // Al elegir uno de tus comercios, el pago pasa también a su categoría.
-          if (cat && cat.name === name && cat.categoryId !== c.categoryId && c.amountCents) next.categoryId = body.categoryId = cat.categoryId;
-          // Sin Deshacer: el nombre cambia en todos sus pagos, y podían tener nombres distintos.
-          if (Object.keys(body).length) change(next, body, null);
-        },
-      })
-    );
+    const editor = merchantEditor({
+      value: c.noMerchant ? "" : c.merchant,
+      raw: c.source === "applepay" ? c.merchantRaw : null,
+      merchants,
+      categories,
+      max: 6,
+      note: c.noMerchant ? undefined : "Se cambia en todos los pagos de este comercio.",
+      onPick: (m) => (cat = categories.some((k) => k.id === m.categoryId && inMonth(k, monthKey(c.occurredAt))) ? m : null),
+      onDone: (name) => {
+        close();
+        const next = {};
+        const body = {};
+        if (name && (name !== c.merchant || c.noMerchant)) {
+          body.merchant = name;
+          Object.assign(next, { merchant: name, noMerchant: 0 });
+        }
+        // Al elegir uno de tus comercios, el pago pasa también a su categoría.
+        if (cat && cat.name === name && cat.categoryId !== c.categoryId && c.amountCents) next.categoryId = body.categoryId = cat.categoryId;
+        // Sin Deshacer: el nombre cambia en todos sus pagos, y podían tener nombres distintos.
+        if (Object.keys(body).length) change(next, body, null);
+      },
+    });
+    sheet.append(editor);
+    editor.start();
   }
 
   function pickConcept() {
@@ -143,7 +143,7 @@ export function renderPago(params) {
       if (now !== old) change({ concept: now || null }, { concept: now }, put({ concept: old }));
     });
     sheet.append(form);
-    requestAnimationFrame(() => input.focus());
+    input.focus(); // en el mismo toque: si no, el iPhone pone el cursor pero no abre el teclado
   }
 
   // ---------- Filas ----------

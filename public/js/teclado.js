@@ -9,6 +9,7 @@ const TOP = 12; // hueco que se deja arriba cuando la hoja es alta
 const KEY = "dipper_teclado"; // alto del teclado la última vez: el iPhone lo dice tarde, y así la hoja sube a la vez que él
 const FIELD = "input:not([type=date]):not([type=checkbox]):not([type=radio]), textarea";
 let moved = null;
+let check = null; // mientras algo está subido se comprueba que el teclado sigue: el iPhone no siempre avisa de que se ha ido
 let guess = 0; // hasta cuándo vale el alto recordado mientras llega el de verdad
 
 const remembered = () => {
@@ -41,6 +42,7 @@ function sheetLift(sheet, field, top) {
 }
 
 function settle() {
+  clearTimeout(check);
   const field = document.activeElement;
   const box = field && field.matches && field.matches(FIELD) ? field.closest(".sheet, .screen") : null;
   // Lo que está subida ahora mismo, aunque la animación vaya a medias.
@@ -61,7 +63,8 @@ function settle() {
   moved = box;
   box.style.transition = "translate .25s cubic-bezier(.32,.72,0,1)";
   box.style.translate = lift ? `0 ${-lift}px` : "";
-  if (!lift) moved = null;
+  if (lift) check = setTimeout(settle, 300);
+  else moved = null;
 }
 
 // La pantalla se ha movido, pero el campo cabía sin moverla: se devuelve arriba para que se vea lo que se escribe.
@@ -92,4 +95,9 @@ export function watchKeyboard() {
     setTimeout(settle, 50);
   });
   document.addEventListener("focusout", () => setTimeout(settle, 50));
+  // Al salir de Dipper el teclado se va y no vuelve solo: se suelta el campo para que la hoja baje. Lo escrito se queda.
+  document.addEventListener("visibilitychange", () => {
+    const field = document.activeElement;
+    if (touch && document.hidden && field && field.matches(FIELD)) field.blur();
+  });
 }
