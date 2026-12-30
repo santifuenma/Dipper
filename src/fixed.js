@@ -112,6 +112,29 @@ export async function createFixed(env, userId, c) {
   return res.meta.last_row_id;
 }
 
+// Crear uno sin apuntar antes un gasto (la bienvenida): { name, amountCents, categoryId, day, clientKey }. Cuenta desde este mes: si
+// su día ya ha pasado se apunta al abrir el mes, y si no, espera. Reenviarlo con la misma clave no lo duplica.
+async function create(request, env, user) {
+  const b = await readJson(request);
+  const name = String(b.name || "").trim().slice(0, 80);
+  const amount = Math.round(Number(b.amountCents));
+  if (!name) return json({ error: "Ponle un nombre al gasto." }, 400);
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000) return json({ error: "Escribe un importe." }, 400);
+  if (!Number.isInteger(b.day) || b.day < 1 || b.day > 31) return json({ error: "Elige el día del mes." }, 400);
+  if (typeof b.clientKey !== "string" || !/^[\w-]{8,64}$/.test(b.clientKey)) return json({ error: "Falta la clave del gasto." }, 400);
+  const cat = await env.DB.prepare("SELECT id FROM categories WHERE id = ? AND user_id = ?").bind(Number.isInteger(b.categoryId) ? b.categoryId : -1, user.id).first();
+  if (!cat) return json({ error: "Elige una categoría." }, 400);
+  const key = "fijo:" + b.clientKey;
+  const old = await env.DB.prepare("SELECT id FROM fixed_expenses WHERE user_id = ? AND client_key = ?").bind(user.id, key).first();
+  if (old) return json({ id: old.id, already: true });
+  const now = Date.now();
+  const res = await env.DB.prepare(
+    `INSERT INTO fixed_expenses (user_id, name, merchant_key, concept, amount_cents, category_id, card_id, day, last_month, created_at, client_key, end_month)
+     VALUES (?, ?, ?, NULL, ?, ?, NULL, ?, ?, ?, ?, NULL)`
+  ).bind(user.id, name, normalize(name), amount, cat.id, b.day, shiftMonth(monthKey(now), -1), now, key).run();
+  return json({ id: res.meta.last_row_id }, 201);
+}
+
 // El mes de ahora para dibujar su calendario. firstWeekday: en qué día de la semana cae el 1 (0 = lunes).
 export function calendarOf(now) {
   const month = monthKey(now);
@@ -185,17 +208,21 @@ async function update(request, env, user, id) {
   return json({ ok: true });
 }
 
-// Lo ya cobrado se queda; el que esperaba a su día se va con él.
-async function remove(env, user, id) {
+// Lo ya cobrado se queda; el que esperaba a su día se va con él. undo: recién creado por error (en la bienvenida): se va también
+// el pago de este mes.
+async function remove(request, env, user, id) {
+  const { undo } = await readJson(request);
   const wait = (await waitingMonths(env, user.id)).get(id);
   const res = await env.DB.prepare("DELETE FROM fixed_expenses WHERE id = ? AND user_id = ?").bind(id, user.id).run();
   if (res.meta.changes && wait) await dropWaiting(env, user.id, id, wait).run();
+  if (res.meta.changes && undo === true) await dropWaiting(env, user.id, id, monthKey(Date.now())).run();
   return res.meta.changes ? json({ ok: true }) : json({ error: "Ese gasto fijo ya no existe." }, 404);
 }
 
 export async function handleFixed(request, env, url, user) {
   if (url.pathname === "/api/fixed" && request.method === "GET") return list(env, user);
+  if (url.pathname === "/api/fixed" && request.method === "POST") return create(request, env, user);
   const match = url.pathname.match(/^\/api\/fixed\/(\d+)(\/delete)?$/);
   if (!match || request.method !== "POST") return null;
-  return match[2] ? remove(env, user, Number(match[1])) : update(request, env, user, Number(match[1]));
+  return match[2] ? remove(request, env, user, Number(match[1])) : update(request, env, user, Number(match[1]));
 }

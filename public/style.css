@@ -506,6 +506,78 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .novedades p { margin: 2px 0 0; font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--muted); }
 .novedades .btn:focus:not(:focus-visible) { outline: none; }
 
+/* Bienvenida (onboarding.js) */
+.toca { text-decoration: underline dashed 1.5px var(--line-dash); text-underline-offset: 6px; }
+.bienvenida [data-page] { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.bienvenida [data-dots]:not([hidden]) { flex: none; display: flex; padding: 12px 0 4px 8px; }
+.bienvenida h1 { margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -1.2px; line-height: 1.04; }
+.bienvenida [data-body] { flex: 1; min-height: 0; margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.entra > *, .entra > [data-body] > * { animation: entra .5s cubic-bezier(.2, .9, .3, 1) backwards; }
+.entra > [data-body] { animation: none; }
+.entra > [data-body] > * { animation-delay: .07s; }
+@keyframes entra { from { opacity: 0; transform: translateY(22px); } }
+.pie { margin: 0; font-size: 14px; font-weight: 500; line-height: 1.35; color: var(--muted); text-align: center; text-wrap: pretty; }
+.centro { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.round-btn.grande { flex: none; width: 52px; height: 52px; background: var(--bg); }
+.monto { padding: 0; border: 0; background: none; color: var(--ink); font-size: 64px; font-weight: 800; letter-spacing: -2.6px; line-height: 1; cursor: pointer; }
+.monto small { margin-left: 6px; font-size: 28px; font-weight: 700; letter-spacing: 0; }
+.monto.larga { font-size: 48px; }
+.linea { height: 26px; box-sizing: border-box; border: 1.5px solid var(--line); border-radius: 13px; overflow: hidden; display: flex; }
+.linea i { transition: width .5s cubic-bezier(.2, .9, .3, 1); }
+.mitad { padding: 0; border: 0; background: none; color: var(--ink); text-align: left; font-size: 20px; font-weight: 800; }
+.mitad small { display: block; font-size: 14px; font-weight: 600; color: var(--muted); }
+.mitad b { font-size: 40px; letter-spacing: -1.5px; line-height: 1.1; }
+.caja { flex: none; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+.caja > span:nth-child(2) { flex: 1; min-width: 0; }
+.caja b, .caja small { display: block; }
+.caja b { font-size: 17px; font-weight: 800; letter-spacing: -.2px; }
+.caja small { font-size: 14px; font-weight: 500; line-height: 1.3; color: var(--muted); }
+.caja > strong { flex: none; font-size: 20px; font-weight: 800; }
+.caja > [role="switch"] { flex: none; width: auto !important; }
+.caja.punteada { border-style: dashed; border-color: var(--line-dash); background: transparent; }
+.lista-pasos { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -20px; padding: 0 20px 4px; display: flex; flex-direction: column; gap: 7px; }
+.fila-dinero { flex: none; min-height: 58px; padding: 6px 6px 6px 10px; border-radius: 20px; display: flex; align-items: center; gap: 8px; }
+.fila-dinero > .ic-circle { width: 36px; height: 36px; }
+.fila-dinero > button:not(.round-btn, .marca) { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.fila-dinero > [data-name] { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; line-height: 1.15; text-align: left; overflow-wrap: anywhere; }
+.fila-dinero small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }
+.fila-dinero small:empty { display: none; }
+.fila-dinero > [data-amount] { flex: none; min-width: 58px; font-size: 17px; font-weight: 800; white-space: nowrap; }
+.fila-dinero > .round-btn { flex: none; background: var(--bg); }
+.marca { flex: none; width: 26px; height: 26px; margin: 0 8px; padding: 0; border: 1.5px dashed var(--line-dash); border-radius: 50%; background: none; color: var(--on-ink); display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; }
+.marca::after { content: ""; position: absolute; inset: -10px; }
+.marca.on { border: 0; background: var(--ink); }
+.anadir { flex: none; height: 54px; border: 1.5px dashed var(--line-dash); border-radius: 20px; background: none; color: var(--ink); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.cuadre { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 700; }
+.cuadre button { flex: none; height: 36px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 99px; font-size: 14px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.cuadre button.busy { opacity: .6; }
+.recuadro { position: relative; isolation: isolate; overflow: hidden; min-height: 0; box-sizing: border-box; padding: 11px 10px 12px; border: 1.5px solid var(--line-soft); border-radius: 20px; background: var(--tile); color: var(--ink); display: flex; flex-direction: column; justify-content: space-between; text-align: left; }
+.recuadro > .fill { z-index: -1; }
+.recuadro > .tile-ic { width: 32px; height: 32px; }
+.recuadro b { display: block; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recuadro strong { font-size: 24px; font-weight: 800; letter-spacing: -.6px; line-height: 1.1; }
+.recuadro small { font-size: 13px; font-weight: 700; }
+button.recuadro { cursor: pointer; transition: box-shadow .2s; }
+button.recuadro[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4.5px var(--ink); }
+.rejilla { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(78px, 1fr); gap: 8px; margin: -6px; padding: 6px; }
+.demo { position: relative; flex: 1; min-height: 0; max-height: 400px; display: flex; flex-direction: column; justify-content: flex-end; }
+.demo > .caja { position: absolute; z-index: 2; left: 14px; right: 14px; top: 0; }
+.demo > .recuadro { height: min(210px, 60%); padding: 18px; border-radius: 28px; }
+.demo .tile-ic { width: 48px; height: 48px; }
+.demo .recuadro b { font-size: 20px; }
+.demo .recuadro strong { font-size: 52px; letter-spacing: -2px; }
+.demo .recuadro small { font-size: 16px; }
+@media (max-height: 720px) {
+  .bienvenida h1 { font-size: 28px; }
+  .rejilla > .recuadro { justify-content: flex-end; }
+  .rejilla > .recuadro > .tile-ic { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; }
+}
+@media (max-width: 390px) {
+  .fila-dinero { gap: 6px; }
+  .fila-dinero > [data-name] { font-size: 15px; letter-spacing: -.3px; }
+  .fila-dinero > [data-amount] { min-width: 52px; font-size: 16px; }
+}
+
 /* Actualizar Dipper (actualizar.js): tapa toda la app. La franja va arriba para no tapar el teclado ni Guardar. */
 .actualizar { position: fixed; inset: 0; z-index: 60; box-sizing: border-box; padding: calc(24px + env(safe-area-inset-top)) max(24px, calc(50vw - 216px)) max(20px, env(safe-area-inset-bottom)); background: var(--bg); color: var(--ink); display: flex; flex-direction: column; gap: 10px; animation: fadein .25s ease both; }
 .actualizar > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }

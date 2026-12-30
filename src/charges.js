@@ -209,6 +209,7 @@ async function month(env, url, user) {
     incomeCents,
     savingsCents,
     unassignedCents,
+    budgeted: !budget.plain, // ya ha puesto su dinero para el mes (si no, son las cifras de partida)
     // ¿Ha dicho que lo ha apartado? Y todo lo apartado hasta ahora.
     // Empieza el mes: hay que preguntar si tiene el mismo dinero que el anterior.
     monthStart: m === current && monthStarts({ checked, since, income: incomeCents }),

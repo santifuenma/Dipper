@@ -1,5 +1,5 @@
 // Pantalla "Conectar Apple Pay" (ApplePay.dc.html). Mismo diseño.
-// La guía del atajo (applePayGuide) es una pieza aparte que también usa la Bienvenida. Explica el montaje real de Dipper:
+// La guía del atajo (applePayGuide) es una pieza aparte. Explica el montaje real de Dipper:
 // una automatización "Transacción" que añade cada pago a una cola (dipper-cola.txt en iCloud) y un atajo aparte,
 // DIPPER SEND, que envía la cola a Dipper y la vacía (dentro de la automatización iOS corta las peticiones de red).
 import { api } from "../api.js";
