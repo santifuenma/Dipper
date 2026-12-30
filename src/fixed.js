@@ -1,6 +1,6 @@
 // Gastos fijos (alquiler, recibos, suscripciones): se crean desde Nuevo gasto con "Cada mes" y se apuntan solos en su día.
 // No hace falta ninguna tarea programada: al pedir un mes se apuntan los que ya tocaban.
-import { activeIn, categoriesStmt } from "./categories.js";
+import { activeIn, categoriesStmt, choosable } from "./categories.js";
 import { normalize } from "./merchants.js";
 import { dateKey, isFuture, json, monthKey, readJson, shiftMonth } from "./util.js";
 
@@ -141,7 +141,7 @@ async function list(env, user) {
     const nextMonth = waiting.get(f.id) || shiftMonth(lastMonth, 1);
     return { ...f, monthDay: Math.min(f.day, calendar.days), charged: charged.has(f.id), nextMonth, nextAt: dueDate(nextMonth, f.day) };
   });
-  return json({ items, calendar, totalCents: items.reduce((a, f) => a + f.amountCents, 0), categories: catsRes.results, cards: cardsRes.results });
+  return json({ items, calendar, totalCents: items.reduce((a, f) => a + f.amountCents, 0), categories: choosable(catsRes.results), cards: cardsRes.results });
 }
 
 // Cambiar uno vale para los próximos cobros; lo ya cobrado no se toca, salvo el pago de este mes si llega

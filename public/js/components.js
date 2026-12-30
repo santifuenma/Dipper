@@ -3,7 +3,7 @@ import { enablePush } from "./push.js";
 import { api, changed, prefetch } from "./api.js";
 import { busy, html, ICON, iconSize } from "./dom.js";
 import { calcCents, isSum, pressKey, sumShown } from "./cuentas.js";
-import { dateText, dayKey, dayOfMonth, dayTitle, euros, eurosInt, leftShown, monthKey, monthLabel, nameOf, placeOf, shiftMonth, timeOf, typedAmount } from "./format.js";
+import { dateText, dayKey, dayOfMonth, dayTitle, euros, eurosInt, inMonth, leftShown, monthKey, monthLabel, nameOf, placeOf, shiftMonth, timeOf, typedAmount } from "./format.js";
 import { CATEGORY_COLORS, CATEGORY_ICONS, categoryIcon, paintCard } from "./icons.js";
 
 // Agrupa pagos (ya ordenados del más reciente al más antiguo) por día.
@@ -724,7 +724,7 @@ export function cardSheet(cards, selectedId, onPick, firstId, { title = "¿Con q
 }
 
 // Recuadros para elegir categoría (.tejas): icono en su color y nombre, la elegida pintada, y "Nueva" al final, que la crea y la elige.
-export function categoryTiles(categories, selectedId, onPick, beforeNew = () => {}) {
+export function categoryTiles(categories, selectedId, month, onPick, beforeNew = () => {}) {
   const add = html(`<button type="button" class="nueva" data-press>${iconSize(ICON.plus, 20)}<span>Nueva</span></button>`);
   add.addEventListener("click", () => {
     beforeNew();
@@ -734,7 +734,7 @@ export function categoryTiles(categories, selectedId, onPick, beforeNew = () => 
     });
   });
   return [
-    ...categories.map((c) => {
+    ...categories.filter((c) => c.id === selectedId || inMonth(c, month)).map((c) => {
       const b = html(`<button type="button" class="tinte" data-press><span class="ic-circle" style="width:34px;height:34px;background:${c.color}">${categoryIcon(c.icon, 19)}</span><span data-n></span></button>`);
       b.style.setProperty("--color", c.color);
       b.setAttribute("aria-pressed", c.id === selectedId ? "true" : "false");
@@ -748,14 +748,14 @@ export function categoryTiles(categories, selectedId, onPick, beforeNew = () => 
 }
 
 // Los mismos recuadros en una hoja.
-export function categorySheet(title, categories, selectedId, onPick) {
+export function categorySheet(title, categories, selectedId, month, onPick) {
   const { sheet, close } = openSheet(title);
   const box = html(`<div class="tejas noscroll"></div>`);
   const pick = (id) => {
     close();
     onPick(id);
   };
-  box.append(...categoryTiles(categories, selectedId, pick, close));
+  box.append(...categoryTiles(categories, selectedId, month, pick, close));
   sheet.append(box);
 }
 

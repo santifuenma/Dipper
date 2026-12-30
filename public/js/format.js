@@ -33,6 +33,8 @@ export const leftShown = (budgetCents, spentCents) => (wholeEuros(budgetCents) -
 
 export const dayKey = (ts) => dayKeyFmt.format(ts);
 export const monthKey = (ts) => dayKey(ts).slice(0, 7);
+// ¿Se usa la categoría ese mes? Una que terminó en diciembre no sale para un gasto de enero. breaks: [[desde, hasta que vuelve o null], …].
+export const inMonth = (c, month) => !(c.breaks || []).some(([from, to]) => from <= month && (!to || month < to));
 export const timeOf = (ts) => time.format(ts);
 
 // "hoy", "ayer" o "lun 12 oct"

@@ -2,7 +2,7 @@
 import { api, changed, onReturn } from "../api.js";
 import { go } from "../app.js";
 import { html, ICON, iconSize } from "../dom.js";
-import { when } from "../format.js";
+import { inMonth, monthKey, when } from "../format.js";
 import { amountSheet, cardSheet, categoryTiles, deleteCharge, dots, drawEuros, merchantEditor, openSheet, switchRow, undoBar } from "../components.js";
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -101,7 +101,7 @@ export function renderPorRevisar() {
 
   function drawCats(it) {
     const box = q("[data-cats]");
-    box.replaceChildren(...categoryTiles(categories, it.marked, (id) => pick(it, id)));
+    box.replaceChildren(...categoryTiles(categories, it.marked, monthKey(it.occurredAt), (id) => pick(it, id)));
     const mark = box.querySelector("[aria-pressed=true]");
     if (!mark) return;
     if (it.marked === it.suggestedCategoryId) mark.append(html(`<span class="sugerida">Lo habitual</span>`));
@@ -204,7 +204,7 @@ export function renderPorRevisar() {
           close();
           if (name) it.name = name;
           // Es uno de tus comercios: se marca su categoría.
-          if (marked && marked.name === name && categories.some((c) => c.id === marked.categoryId)) it.marked = it.suggestedCategoryId = marked.categoryId;
+          if (marked && marked.name === name && categories.some((c) => c.id === marked.categoryId && inMonth(c, monthKey(it.occurredAt)))) it.marked = it.suggestedCategoryId = marked.categoryId;
           draw();
         },
       })

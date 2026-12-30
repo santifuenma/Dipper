@@ -3,7 +3,7 @@
 import { api, changed, load, onReturn } from "../api.js";
 import { back } from "../nav.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
-import { dayKey, dayTitle, nameOf, timeOf } from "../format.js";
+import { dayKey, dayTitle, inMonth, monthKey, nameOf, timeOf } from "../format.js";
 import { categoryIcon } from "../icons.js";
 import { amountSheet, cardSheet, categorySheet, deleteCharge, drawEuros, merchantEditor, openSheet, switchRow, undoBar } from "../components.js";
 
@@ -75,7 +75,7 @@ export function renderPago(params) {
   function pickCategory() {
     if (!c.amountCents) return pickAmount(); // llegó sin importe: primero hay que escribirlo
     const old = c.categoryId;
-    categorySheet("¿De qué categoría es?", categories, old, (cid) => {
+    categorySheet("¿De qué categoría es?", categories, old, monthKey(c.occurredAt), (cid) => {
       if (cid === old) return;
       // Sin categoría estaba en Por revisar: deshacer lo devuelve allí. keepRule: el comercio recordado solo vuelve si se movió.
       const undo = old === null ? () => api(`/pending/${id}/undo`, {}) : (res) => api(`/charges/${id}`, { categoryId: old, keepRule: !res.ruleMoved });
@@ -107,7 +107,7 @@ export function renderPago(params) {
         categories,
         max: 6,
         note: c.noMerchant ? undefined : "Se cambia en todos los pagos de este comercio.",
-        onPick: (m) => (cat = categories.some((k) => k.id === m.categoryId) ? m : null),
+        onPick: (m) => (cat = categories.some((k) => k.id === m.categoryId && inMonth(k, monthKey(c.occurredAt))) ? m : null),
         onDone: (name) => {
           close();
           const next = {};

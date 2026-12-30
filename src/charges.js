@@ -295,9 +295,7 @@ async function getOne(env, user, id) {
   charge.repeatedAt = first ? first.occurredAt : null;
   const cards = cardsRes.results;
   const card = cards.find((k) => k.id === charge.cardId) || null;
-  // Para elegir: las de ahora, las del mes del pago y la que ya tiene.
-  const months = [monthKey(Date.now()), monthKey(charge.occurredAt)];
-  const categories = catsRes.results.filter((c) => c.id === charge.categoryId || months.some((x) => activeIn(c, x)));
+  const categories = choosable(catsRes.results);
   return json({ charge, card, cards, categories, merchants: toMerchants(merchantsRes.results) });
 }
 
@@ -497,8 +495,7 @@ async function formData(env, user) {
   const uses = new Map(usesRes.results.map((r) => [r.id, r.n]));
   const cards = cardsRes.results;
   const last = lastRes.results[0];
-  // Las de ahora y, el día 1, también las que terminaron ayer.
-  const categories = choosable(catsRes.results, monthKey(Date.now()), monthKey(Date.now() - 86400000));
+  const categories = choosable(catsRes.results);
   return json({
     // Las que más se usan (últimos 90 días), primero; si empatan, en el orden de la persona.
     categories: categories.sort((a, b) => (uses.get(b.id) || 0) - (uses.get(a.id) || 0)),
@@ -522,7 +519,10 @@ async function suggest(env, url, user) {
     ).bind(user.id, ...keys, name.trim()),
     categoriesStmt(env, user.id),
   ]);
-  const open = choosable(catsRes.results, monthKey(Date.now())); // una terminada no se propone
+  // Una que no se usa en el mes del gasto (?mes=; sin él, el actual) no se propone.
+  const asked = url.searchParams.get("mes");
+  const month = /^\d{4}-\d{2}$/.test(asked || "") ? asked : monthKey(Date.now());
+  const open = catsRes.results.filter((c) => activeIn(c, month));
   const known = (r) => open.some((c) => c.id === r.id);
   const found = ruleRes.results.find(known) || lastRes.results.find(known) || (info.slug && open.find((c) => c.icon === info.slug));
   return json({ categoryId: found ? found.id : null });

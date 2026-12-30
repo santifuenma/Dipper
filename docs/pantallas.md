@@ -257,7 +257,7 @@ Un pago cada vez: se toca la categoría y se pasa al siguiente. No hay botón de
   total sale en grande mientras se escribe y la cuenta, en pequeño encima ("27 × 25 ÷ 30" → 22,50). Se guarda solo el resultado.
   El botón dice lo que falta: "Escribe el importe" o **Elegir categoría**.
 - **2. El concepto y la categoría**: arriba el importe y ‹ para volver a él; campo **Concepto**, obligatorio y resaltado con borde de tinta mientras está vacío, y **+ Lugar**, opcional, con los
-  *comercios que coinciden*; "¿En qué lo has gastado?" y las categorías en recuadros con su líquido, las más usadas de los últimos 90 días
+  *comercios que coinciden*; "¿En qué lo has gastado?" y las categorías del mes de la fecha elegida (una que termina en diciembre no sale para enero) en recuadros con su líquido, las más usadas de los últimos 90 días
   primero, cada una **como quedaría con este gasto**: "te quedarán 147 €", "te pasarás 48 €" o, sin presupuesto, "habrás gastado
   63 €" (del mes de la fecha elegida). Tocar una la elige, con un anillo. Con el
   concepto escrito y la categoría elegida **aparece abajo Guardar gasto**, en lima; da igual cuál se haga antes. Al escribir un comercio conocido se elige la suya sola. Al final, **+ Nueva**. Con más de 7 categorías los recuadros se deslizan.
@@ -270,7 +270,7 @@ Un pago cada vez: se toca la categoría y se pasa al siguiente. No hay botón de
   El botón de abajo está siempre a la vista: **Guardar cambios** / **Guardar gasto** ("Escribe el concepto" si falta). En el fijo, la ficha de la fecha es
   el día del mes, y la de repetir dice "Sin límite" o "Hasta mar" y lo cambia. Si el pago de este mes ya se cobró, al guardar pregunta
   "¿Cambiar también el de diciembre?": **Sí, también el de diciembre** o **Solo los próximos**. Con `?repetir=1` se abre con "Cada mes" puesto.
-- **API**: `GET /api/charges/new`, `GET /api/suggest?comercio=`, `POST /api/charges`, `POST /api/charges/:id/delete` (`undo`), `GET /api/month`, `GET` y `POST /api/fixed/:id`.
+- **API**: `GET /api/charges/new` (todas las categorías, con sus meses de descanso en `breaks`), `GET /api/suggest?comercio=&mes=`, `POST /api/charges`, `POST /api/charges/:id/delete` (`undo`), `GET /api/month`, `GET` y `POST /api/fixed/:id`.
 
 ## Presupuesto
 

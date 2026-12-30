@@ -411,8 +411,8 @@ async function pending(env, user) {
     merchantsStmt(env, user.id),
   ]);
   const results = pendingRes.results;
-  // Las de ahora y las de los meses de estos pagos: un regalo de diciembre revisado en enero aún puede ir a Navidad.
-  const categories = choosable(catsRes.results, monthKey(Date.now()), ...results.map((r) => monthKey(r.occurred_at)));
+  // Cada pago enseña las de su mes: un regalo de diciembre revisado en enero aún puede ir a Navidad.
+  const categories = choosable(catsRes.results);
   const cards = cardsRes.results;
   const rules = rulesRes.results;
 

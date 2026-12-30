@@ -5,7 +5,7 @@ import { calcCents, isSum, sumShown } from "../cuentas.js";
 import { back } from "../nav.js";
 import { waves } from "../olas.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
-import { dateText, dayKey, dayLabel, dayTitle, euros, eurosInt, leftShown, monthKey, monthLabel, shiftMonth, typedAmount } from "../format.js";
+import { dateText, dayKey, dayLabel, dayTitle, euros, eurosInt, inMonth, leftShown, monthKey, monthLabel, shiftMonth, typedAmount } from "../format.js";
 import { categoryIcon } from "../icons.js";
 import { cardSheet, keypad, limitSheet, newCategorySheet, openSheet } from "../components.js";
 
@@ -277,7 +277,7 @@ export function renderNuevoGasto(params) {
   const fold = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   let suggestTimer = null;
   function setSuggested(id) {
-    if (st.picked || !st.cats.some((c) => c.id === id)) return;
+    if (st.picked || !catsNow().some((c) => c.id === id)) return;
     st.cat = id;
     markCat();
     q(".elegir").querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -312,7 +312,7 @@ export function renderNuevoGasto(params) {
     if (text.length < 3 || st.picked) return;
     suggestTimer = setTimeout(
       () =>
-        api("/suggest?comercio=" + encodeURIComponent(text))
+        api(`/suggest?mes=${firstMonth()}&comercio=${encodeURIComponent(text)}`)
           .then((r) => merchant.value.trim() === text && setSuggested(r.categoryId))
           .catch(() => {}),
       300
@@ -334,7 +334,12 @@ export function renderNuevoGasto(params) {
     }).catch(() => {}); // sin cifras se puede guardar igual
   }
 
+  // Las del mes del gasto. Al editar un gasto fijo, también la que ya tiene.
+  const catsNow = () => st.cats.filter((c) => c.id === st.firstCat || inMonth(c, firstMonth()));
+
   function drawCats() {
+    // Al cambiar la fecha, la elegida puede no usarse ese mes.
+    if (st.cat !== null && !catsNow().some((c) => c.id === st.cat)) Object.assign(st, { cat: null, picked: false });
     const box = q(".elegir");
     const add = html(`<button type="button" class="nueva" data-press>${ICON.plus}<span>Nueva</span></button>`);
     add.addEventListener("click", () =>
@@ -345,7 +350,7 @@ export function renderNuevoGasto(params) {
       })
     );
     box.replaceChildren(
-      ...st.cats.map((c) => {
+      ...catsNow().map((c) => {
         const b = html(`
           <button type="button" data-press>
             <div class="fill" style="height:0"></div>
@@ -600,7 +605,7 @@ export function renderNuevoGasto(params) {
         const f = data.items.find((x) => x.id === fixedId);
         if (!f) throw new Error("Ese gasto fijo ya no existe.");
         const cat = data.categories.find((c) => c.id === f.categoryId);
-        Object.assign(st, { cats: data.categories, cards: data.cards, cat: f.categoryId, card: f.cardId, picked: true, refund: f.amountCents < 0, date: "otra" });
+        Object.assign(st, { cats: data.categories, cards: data.cards, cat: f.categoryId, firstCat: f.categoryId, card: f.cardId, picked: true, refund: f.amountCents < 0, date: "otra" });
         // El 31 se conserva aunque el próximo mes sea más corto.
         st.other = new Date(2026, 0, f.day, 12).getTime();
         st.next = f.nextMonth;

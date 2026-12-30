@@ -39,8 +39,9 @@ export const categoriesStmt = (env, userId) =>
 const breaksOf = (c) => (typeof c.breaks === "string" ? JSON.parse(c.breaks) : c.breaks || []);
 // ¿Se usa en ese mes? Una que terminó en diciembre no se usa en enero, pero en diciembre sigue igual.
 export const activeIn = (c, month) => !breaksOf(c).some(([from, to]) => from <= month && (!to || month < to));
-// Las que se pueden elegir: las que se usan en alguno de esos meses.
-export const choosable = (cats, ...months) => cats.filter((c) => months.some((m) => activeIn(c, m)));
+// Para elegir: todas, con sus meses de descanso (breaks). La pantalla enseña las del mes del gasto, que puede cambiar sin volver
+// a preguntar al servidor (inMonth en format.js, la misma regla que activeIn).
+export const choosable = (cats) => cats.map((c) => ({ ...c, breaks: breaksOf(c) }));
 
 // Ajustes › Categorías: todas, también las terminadas. lastMonth: último mes en que se usa (o se usó), con lo gastado en él.
 export async function listCategories(env, userId, now = Date.now()) {
