@@ -117,7 +117,8 @@ Historial y Presupuesto.
   4. Rejilla de categorías con líquido ("de 380 €" 13 arriba; abajo "170 €" 24/800 con "restantes" en texto, o "551 €" con la pastilla "de más"; sin presupuesto, "gastado 40 €"), que ocupa el alto que queda (con más de 6 se apilan y se abren al tocar; ver *Categorías apiladas* en [`componentes.md`](componentes.md)).
   5. Entre las tarjetas y las categorías, **una sola** franja punteada, por este orden: "1 gasto por enviar · 12,50 €" o "Sin
      conexión · datos de hoy · 21:02"; **"3 pagos por revisar · 72 € ›"**; el día de cobro, "¡Hoy cobras! Repasa tu reparto" (→
-     Presupuesto; quitarla vale para ese mes); "Hace 6 días que no llega ningún pago" (→ Conectar Apple Pay; quitarlo vale para ese parón) o, si no, "Falta …".
+     Presupuesto; quitarla vale para ese mes); "Te sobraron 120 € en noviembre" (→ *Hoja de lo que sobra*, que además sale sola la primera vez que se
+     abre el mes; si también toca apartar el ahorro, primero va eso; quitarla vale para ese mes); "Hace 6 días que no llega ningún pago" (→ Conectar Apple Pay; quitarlo vale para ese parón) o, si no, "Falta …".
   6. *Barra de secciones*.
 - **Acciones**: cambiar de mes; tocar tarjeta (despliega / abre Ver tarjeta); tocar categoría →
   Ver categoría; **mantener pulsada una categoría y arrastrarla** la cambia de sitio (cuadrícula
@@ -280,9 +281,10 @@ Un pago cada vez: se toca la categoría y se pasa al siguiente. No hay botón de
   todo junto. Un mes futuro solo se ve aquí; los demás cambian también en Inicio e Historial.
 - **Caja del total**: "Tu nómina · cobras el día 28" (o "Para gastar en el mes" si no hay nómina), la cifra 46/800 con un lápiz pequeño
   (tocarla la escribe) y, a la derecha, "350 € sin repartir · **Repartir**", "Todo repartido" o "Te pasas 40 € · **Ajustar**".
+  Si se ha sumado lo que sobró, arriba lo dice: "Para gastar en el mes · 120 € de noviembre".
 - **Barra de reparto**: un tramo por categoría de su color, del ancho de lo que se lleva; el ahorro, primero; punteado, lo que falta por repartir.
 - **Lista** (con scroll propio): **Ahorro** si hay nómina y una fila por categoría con su importe y una barrita con lo ya gastado. Si se pasa,
-  barrita en `--danger` y "te pasas 25 €". Al final, **Añadir categoría** y **Gastos fijos** (no salen con cambios sin guardar).
+  barrita en `--danger` y "te pasas 25 €". Al final, **Añadir categoría**, **Gastos fijos** y, si hay algo, "Llevas 120 € apartados" (no salen con cambios sin guardar).
 - **Tocar una fila** abre su hoja: − y + de 10 en 10 €, "Has gastado 210 €" y cómo queda el reparto ("90 € sin repartir", "Has repartido 30 € de más").
   Vale al tocar **Listo**; fuera de la hoja no cambia nada. En la del ahorro: "Llevas 500 € apartados" o "Se aparta al cobrar".
 - **Nómina**: "Poner mi nómina" (lo primero si no hay) abre la hoja de importe con el día de cobro. Escribir 0 la quita.

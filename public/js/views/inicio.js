@@ -1,6 +1,6 @@
 // Pantalla "Inicio" (Inicio.dc.html).
 import { maybeNews } from "./novedades.js";
-import { closeSheet, countTo, dots, guidedTour, makeReorderable, monthNav, planSheet, savingsSheet, tabBar } from "../components.js";
+import { closeSheet, countTo, dots, guidedTour, leftoverSheet, makeReorderable, monthNav, planSheet, savingsSheet, tabBar } from "../components.js";
 import { api, keepWarm, net, onReturn, prefetch, swr } from "../api.js";
 import { queued } from "../cola.js";
 import { inOnboarding, session } from "../app.js";
@@ -412,6 +412,7 @@ export function renderInicio() {
       fitPlan();
     };
     announcePayday();
+    announceLeftover();
     const plan = data.plan && (data.plan.cutCents || data.plan.uncoveredCents) ? data.plan : null;
     q("[data-plan]").hidden = !plan;
     if (plan) {
@@ -476,6 +477,20 @@ export function renderInicio() {
       if (!el.isConnected || !data.savingsTurn || localStorage.dipper_ahorro === t.month || document.querySelector(".deshacer, .sheet-bg")) return;
       localStorage.dipper_ahorro = t.month;
       savingsSheet(data.savingsTurn);
+    }, 600);
+  }
+
+  // Al empezar el mes, qué hacer con lo que sobró del anterior: sale sola una vez y después queda la franja. Si también toca
+  // apartar el ahorro, primero va eso.
+  function announceLeftover() {
+    const t = data.leftover;
+    const first = data.savingsTurn && localStorage.dipper_ahorro !== data.savingsTurn.month;
+    const tour = session.user && session.user.onboarding && session.user.onboarding.tour;
+    if (!t || first || tour || inOnboarding() || localStorage.dipper_sobra === t.month) return;
+    setTimeout(() => {
+      if (!el.isConnected || !data.leftover || localStorage.dipper_sobra === t.month || document.querySelector(".deshacer, .sheet-bg")) return;
+      localStorage.dipper_sobra = t.month;
+      leftoverSheet(data.leftover, data.current);
     }, 600);
   }
 
@@ -545,7 +560,7 @@ export function renderInicio() {
     }
   }
 
-  // Una sola franja a la vez, por orden: gastos por enviar o sin conexión, pagos por revisar, día de cobro y lo demás.
+  // Una sola franja a la vez, por orden: gastos por enviar o sin conexión, pagos por revisar, día de cobro, lo que sobró y lo demás.
   let reminding = null; // { text, href }: parón de Apple Pay o algo sin configurar
   function urgent() {
     const wait = queued();
@@ -562,7 +577,16 @@ export function renderInicio() {
     if (!t) return { text: "¡Hoy cobras! Revisa tu presupuesto", href: "#/presupuesto" };
     return { text: t.today ? `¡Hoy cobras! Aparta ${eurosInt(t.cents)} €` : `¿Has apartado ${eurosInt(t.cents)} € para ahorro?`, href: "#/presupuesto", turn: t };
   }
+  const leftStrip = () => {
+    const t = data && data.leftover;
+    if (!t || localStorage.dipper_sobra_franja === t.month) return null;
+    return { text: `Te sobraron ${eurosInt(t.cents)} € en ${monthLabel(t.month).split(" ")[0]}`, href: "#/presupuesto", left: t };
+  };
   q("[data-reminder-link]").addEventListener("click", (e) => {
+    if (showing && showing.left) {
+      e.preventDefault();
+      return leftoverSheet(showing.left, data.current);
+    }
     if (!showing || !showing.turn) return;
     e.preventDefault();
     savingsSheet(showing.turn);
@@ -572,7 +596,7 @@ export function renderInicio() {
     const now = urgent();
     const review = !now && !!(data && data.pendingCount);
     const pay = !now && !review && payday() ? payStrip() : null;
-    const strip = (showing = now || pay || (review ? null : reminding));
+    const strip = (showing = now || pay || (review ? null : leftStrip() || reminding));
     q("[data-revisar]").hidden = !review;
     q("[data-reminder]").hidden = !strip;
     if (!strip) return;
@@ -608,6 +632,10 @@ export function renderInicio() {
   q("[data-reminder-off]").addEventListener("click", () => {
     if (payday()) {
       localStorage.dipper_cobro = paydayKey(); // hasta el próximo mes
+      return showReminder();
+    }
+    if (showing && showing.left) {
+      localStorage.dipper_sobra_franja = showing.left.month;
       return showReminder();
     }
     reminding = null;

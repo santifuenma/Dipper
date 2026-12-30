@@ -253,6 +253,7 @@ async function deleteAccount(request, env, user) {
     env.DB.prepare("DELETE FROM cards WHERE user_id = ?").bind(id),
     env.DB.prepare("DELETE FROM budgets WHERE user_id = ?").bind(id),
     env.DB.prepare("DELETE FROM savings WHERE user_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM leftovers WHERE user_id = ?").bind(id),
     env.DB.prepare("DELETE FROM categories WHERE user_id = ?").bind(id),
     env.DB.prepare("DELETE FROM passkeys WHERE user_id = ?").bind(id),
     env.DB.prepare("DELETE FROM challenges WHERE user_id = ?").bind(id),

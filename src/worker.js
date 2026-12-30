@@ -4,6 +4,7 @@ import { handlePayments, ingest } from "./payments.js";
 import { handleCards } from "./cards.js";
 import { handleCategories } from "./categories.js";
 import { handleSavings } from "./savings.js";
+import { handleLeftover } from "./leftover.js";
 import { handleCharges } from "./charges.js";
 import { handleBudget } from "./budget.js";
 import { handleNews } from "./news.js";
@@ -53,6 +54,7 @@ export default {
         (await handleCategories(request, env, url, user)) ||
         (await handleCharges(request, env, url, user)) ||
         (await handleSavings(request, env, url, user)) ||
+        (await handleLeftover(request, env, url, user)) ||
         (await handleBudget(request, env, url, user));
       if (res) return res;
       return json({ error: "No encontrado." }, 404);

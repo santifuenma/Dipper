@@ -57,6 +57,7 @@ tarjeta y por categoría.
 | **Por revisar** | Pagos de comercios nuevos: se elige categoría (con sugerencia por el nombre), se puede poner un nombre propio al comercio y unir nombres distintos de Apple Pay con las fichas de "Tus comercios". "Recordar este comercio" coloca solos los siguientes. |
 | **Tarjetas iguales** | Si el nombre que manda Wallet coincide con varias tarjetas guardadas, el pago siempre pasa por Por revisar para elegir con cuál se pagó (viene marcada la última usada en ese comercio). |
 | **Nómina y ahorro** | Dices cuánto cobras y qué día (también "el último día hábil") y cuánto apartas para ahorro; el resto lo repartes por categorías. El día de cobro te lo recuerda. Si no cuadra, se ajusta de un toque. |
+| **Lo que sobra** | Al empezar el mes, Dipper pregunta qué hacer con lo que sobró del anterior: guardarlo como ahorro, sumarlo a este mes o nada. |
 | **Sin conexión** | Un gasto a mano se guarda en el móvil y se envía solo al volver la red, sin duplicarse. |
 | **Navegación** | Barra fija con nombres: Inicio, Historial, + (nuevo gasto), Comparar y Presupuesto. El mes elegido se conserva entre ellas. |
 | **Historial** | Todos los pagos, por mes o todos seguidos según llegaron. Buscador en todos los meses, filtros por tarjeta, sin tarjeta y por revisar que siempre suman el total, y comparación con el mes anterior a estas alturas. Marca los pagos que parecen repetidos y deja deshacer un borrado. |
@@ -155,6 +156,7 @@ flowchart TB
 | `categories` | Categorías con icono, color, presupuesto y orden |
 | `notices` | Avisos que salen solos ya enviados: pagos parados y resumen semanal |
 | `budgets` | Nómina, presupuesto total y por categoría, desde cada mes |
+| `leftovers` | Qué se eligió hacer con lo que sobró de cada mes |
 | `fixed_expenses` | Gastos fijos: importe, día del mes, categoría, tarjeta, último mes apuntado y último en que se cobra |
 | `push_subscriptions` | Dispositivos con los avisos activados |
 | `ingest_log` | Resultado de cada envío del atajo, sin importes ni comercios (60 días) |
@@ -227,6 +229,7 @@ exigen sesión.
 | `GET` · `POST` | `/api/categories` · `/api/categories/:id` · `/delete` | Listar, crear, editar y borrar categorías |
 | `POST` | `/api/categories/order` | Guardar el orden de las categorías (todos sus ids, en orden) |
 | `POST` | `/api/budget` | Guardar el presupuesto total y por categoría de un mes (`only`) o desde ese mes |
+| `POST` | `/api/leftover`, `/api/leftover/undo` | Elegir qué hacer con lo que sobró del mes anterior y deshacerlo |
 | `POST` | `/api/budget/fit` | Reparto que cuadra con un total, en proporción (no guarda nada) |
 
 ## Seguridad
@@ -327,6 +330,7 @@ y una base D1 local que se crea con las migraciones y se vacía antes de cada pr
 | [`test/avisos.test.js`](test/avisos.test.js) | 9 | Avisos que salen solos: cuándo se consideran parados los pagos, la semana y la tarea de cada mañana |
 | [`test/mejoras.test.js`](test/mejoras.test.js) | 21 | Estado de Apple Pay, código de recuperación, búsqueda, comparación, historial, CSV, comercios recordados, gastos fijos, devoluciones avisos de presupuesto, presupuesto de un solo mes, recorte y comparar meses |
 | [`test/fijos-pendientes.test.js`](test/fijos-pendientes.test.js) | 7 | Lo que aún no se ha cobrado no suma, avanzar un mes y gastos fijos con límite |
+| [`test/lo-que-sobra.test.js`](test/lo-que-sobra.test.js) | 6 | Lo que sobra de un mes: al ahorro, al mes siguiente o nada, sin contarlo dos veces |
 
 Cubren las reglas de [`docs/flujos.md`](docs/flujos.md) que viven en el servidor: si un cambio para la
 app nativa rompe alguna, salta una prueba.

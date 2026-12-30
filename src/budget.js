@@ -9,6 +9,7 @@ const MAX = 100000000; // 1.000.000 €
 const TOTAL = 0; // category_id del total del mes
 const INCOME = -1; // category_id de la nómina (0 = sin nómina)
 const SAVINGS = -2; // category_id del ahorro que se aparta al cobrar
+const EXTRA = -3; // category_id de lo que sobró del mes anterior y se ha sumado a este (solo vale en ese mes)
 const BASE = "0000-00"; // lo que valía antes del primer cambio
 
 const sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
@@ -24,14 +25,16 @@ export function applyBudgets(rows, categories, monthly, month) {
   const income = saved.get(INCOME) || 0;
   const assigned = sum(mine, (c) => c.budgetCents);
   // Quien no ha elegido cuánto ahorrar (antes era lo que no se repartía) sigue ahorrando ese resto.
+  const extra = saved.get(EXTRA) || 0;
   const chosen = saved.has(SAVINGS);
   const savings = chosen ? Math.min(saved.get(SAVINGS), income) : Math.max(0, income - assigned);
   return {
-    monthly: income ? (chosen ? income - savings : assigned) : (saved.get(TOTAL) ?? monthly),
+    monthly: (income ? (chosen ? income - savings : assigned) : (saved.get(TOTAL) ?? monthly)) + extra,
+    extraCents: extra,
     incomeCents: income || null,
     savingsCents: income ? savings : null,
     // Lo que queda sin repartir después del ahorro. Negativo: se ha repartido de más.
-    unassignedCents: income ? income - savings - assigned : null,
+    unassignedCents: income ? income - savings - assigned + extra : null,
     categories: mine,
   };
 }
@@ -48,6 +51,12 @@ export function fitBudget(categories, targetCents) {
   for (const p of [...parts].filter((x) => x.exact > 0).sort((a, b) => b.exact - b.euros - (a.exact - a.euros))) if (loose > 0) (p.euros++, loose--);
   return parts.map((p) => ({ id: p.id, budgetCents: p.euros * 100 }));
 }
+
+// Suma a un mes lo que sobró del anterior (0 = nada). El siguiente vuelve a 0: no se arrastra.
+export const extraStmts = (env, userId, month, cents) => [
+  env.DB.prepare("INSERT OR REPLACE INTO budgets (user_id, category_id, from_month, cents) VALUES (?, ?, ?, ?)").bind(userId, EXTRA, month, cents),
+  env.DB.prepare("INSERT OR IGNORE INTO budgets (user_id, category_id, from_month, cents) VALUES (?, ?, ?, 0)").bind(userId, EXTRA, shiftMonth(month, 1)),
+];
 
 async function fit(request) {
   const { categories, targetCents } = await readJson(request);
@@ -68,7 +77,7 @@ async function save(request, env, user) {
   const savings = income && savingsCents !== undefined ? Math.round(Number(savingsCents)) : null;
   if (savings !== null && !(savings >= 0 && savings <= income)) return json({ error: "El ahorro no puede ser más que la nómina." }, 400);
   // Con nómina el total sale del reparto; se guarda igual, por si se quita la nómina.
-  const monthly = income ? sum(Array.isArray(categories) ? categories : [], (c) => Math.round(Number(c && c.budgetCents))) : Math.round(Number(monthlyBudgetCents));
+  let monthly = income ? sum(Array.isArray(categories) ? categories : [], (c) => Math.round(Number(c && c.budgetCents))) : Math.round(Number(monthlyBudgetCents));
   if (!Number.isFinite(monthly) || monthly < 0 || monthly > MAX) return json({ error: "Ese total no es válido." }, 400);
   if (!Array.isArray(categories)) return json({ error: "Faltan las categorías." }, 400);
   const current = monthKey(Date.now());
@@ -77,14 +86,22 @@ async function save(request, env, user) {
   if (typeof from !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(from)) return json({ error: "Ese mes no es válido." }, 400);
 
   const set = only === true ? setOnly : setFrom;
-  const stmts = [
+  const stmts = [];
+  // El total que llega es el que se ve, con lo que sobró del mes anterior: aquí se guarda sin ello, que es solo de ese mes.
+  if (!income) {
+    const row = await env.DB.prepare("SELECT cents FROM budgets WHERE user_id = ? AND category_id = ? AND from_month <= ? ORDER BY from_month DESC LIMIT 1").bind(user.id, EXTRA, from).first();
+    const extra = Math.min(row ? row.cents : 0, monthly);
+    if (row && extra < row.cents) stmts.push(...extraStmts(env, user.id, from, extra));
+    monthly -= extra;
+  }
+  stmts.push(
     env.DB.prepare("INSERT OR IGNORE INTO budgets (user_id, category_id, from_month, cents) SELECT id, ?, ?, monthly_budget_cents FROM users WHERE id = ?").bind(
       TOTAL,
       BASE,
       user.id
     ),
-    ...set(env, user.id, TOTAL, from, monthly),
-  ];
+    ...set(env, user.id, TOTAL, from, monthly)
+  );
   if (income !== null) {
     stmts.push(
       env.DB.prepare("INSERT OR IGNORE INTO budgets (user_id, category_id, from_month, cents) VALUES (?, ?, ?, 0)").bind(user.id, INCOME, BASE),

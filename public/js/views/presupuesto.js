@@ -3,7 +3,7 @@
 // barra de secciones: no se puede salir y perderlos sin querer.
 import { api } from "../api.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
-import { eurosInt, leftShown, shiftMonth } from "../format.js";
+import { eurosInt, leftShown, monthLabel, shiftMonth } from "../format.js";
 import { categoryIcon } from "../icons.js";
 import { view } from "./inicio.js";
 import { askAmount, fitBudget, monthNav, openSheet, paydayChip, ROUND, switchRow, tabBar } from "../components.js";
@@ -11,8 +11,8 @@ import { askAmount, fitBudget, monthNav, openSheet, paydayChip, ROUND, switchRow
 const SAVED = "#98EBC6"; // el color del ahorro en toda la app
 
 export function renderPresupuesto() {
-  // income: la nómina en céntimos; 0 = sin nómina. Con ella, primero se aparta el ahorro (savings) y se reparte el resto.
-  let st = { monthly: 0, income: 0, savings: 0, saved: 0, payday: null, bud: new Map(), cats: [], spent: new Map(), loaded: false, dirty: false, following: false };
+  // extra: lo que sobró del mes anterior y se ha sumado a este (ya está en monthly). income: la nómina en céntimos; 0 = sin nómina. Con ella, primero se aparta el ahorro (savings) y se reparte el resto.
+  let st = { monthly: 0, income: 0, savings: 0, saved: 0, extra: 0, payday: null, bud: new Map(), cats: [], spent: new Map(), loaded: false, dirty: false, following: false };
   const drafts = new Map(); // mes → lo que se ha tocado en esta visita
   const AHEAD = 12; // hasta un año por delante
 
@@ -57,7 +57,12 @@ export function renderPresupuesto() {
       </a>
     </div>
   `);
+  // Todo lo apartado hasta ahora, con nómina o sin ella.
+  const savedRow = html(`<div class="card-box" style="height:56px;box-sizing:border-box;padding:0 14px 0 10px;display:flex;align-items:center;gap:10px"><span class="ic-circle papel" style="width:36px;height:36px;background:${SAVED}">${categoryIcon("aho", 20)}</span><span data-saved style="font-size:16px;font-weight:700"></span></div>`);
+  extras.append(savedRow);
   function drawFoot() {
+    savedRow.style.display = st.saved ? "flex" : "none";
+    savedRow.querySelector("[data-saved]").textContent = `Llevas ${eurosInt(st.saved)} € apartados`;
     const dirty = [...drafts.values()].some((d) => d.dirty);
     extras.style.display = dirty ? "none" : "flex";
     q("[data-foot]").hidden = q("[data-discard]").hidden = !dirty;
@@ -102,7 +107,7 @@ export function renderPresupuesto() {
     }, st.income, { label: "cada mes", extra: paydayChip(payday, (d) => (payday = d)) });
   }
   const assignedNow = () => st.cats.reduce((a, c) => a + st.bud.get(c.id), 0);
-  const target = (d) => (d.income ? d.income - d.savings : d.monthly); // lo que hay para repartir
+  const target = (d) => (d.income ? d.income - d.savings + d.extra : d.monthly); // lo que hay para repartir
   const restText = (rest) => (rest > 0 ? `${eurosInt(rest)} € sin repartir` : rest < 0 ? `Te pasas ${eurosInt(-rest)} €` : "Todo repartido");
 
   // En la hoja, donde también se habla de lo gastado, se dice de qué se pasa.
@@ -110,7 +115,8 @@ export function renderPresupuesto() {
 
   function drawTotal() {
     const rest = target(st) - assignedNow();
-    q("[data-what]").textContent = !st.income ? "Para gastar en el mes" : "Tu nómina" + (st.payday ? (st.payday === 32 ? " · cobras el último día hábil" : st.payday === 31 ? " · cobras a fin de mes" : ` · cobras el día ${st.payday}`) : "");
+    const extra = st.extra ? ` · ${st.income ? "+ " : ""}${eurosInt(st.extra)} € de ${monthLabel(shiftMonth(st.month, -1)).split(" ")[0]}` : "";
+    q("[data-what]").textContent = extra ? (st.income ? "Tu nómina" : "Para gastar en el mes") + extra : !st.income ? "Para gastar en el mes" : "Tu nómina" + (st.payday ? (st.payday === 32 ? " · cobras el último día hábil" : st.payday === 31 ? " · cobras a fin de mes" : ` · cobras el día ${st.payday}`) : "");
     q("[data-monthly] > span > span").textContent = eurosInt(st.income || st.monthly);
     q("[data-monthly]").setAttribute("aria-label", `${st.income ? "Tu nómina" : "Para gastar en el mes"}: ${eurosInt(st.income || st.monthly)} €. Cambiar`);
     fitBtn.firstElementChild.textContent = restText(rest);
@@ -194,7 +200,7 @@ export function renderPresupuesto() {
   const changeSavings = () =>
     stepSheet({ name: "Tu ahorro", color: SAVED, icon: "aho" }, st.savings, {
       max: st.income,
-      note: (n) => [st.saved ? `Llevas ${eurosInt(st.saved)} € apartados` : "Se aparta al cobrar", sheetText(st.income - n - assignedNow())],
+      note: (n) => [st.saved ? `Llevas ${eurosInt(st.saved)} € apartados` : "Se aparta al cobrar", sheetText(st.income + st.extra - n - assignedNow())],
       done: (n) => (st.savings = n),
     });
 
@@ -299,6 +305,7 @@ export function renderPresupuesto() {
           income: data.incomeCents || 0,
           savings: data.savingsCents || 0,
           saved: data.savedTotalCents || 0,
+          extra: data.extraCents || 0,
           payday: data.payday,
           cats: data.categories,
           bud: new Map(data.categories.map((c) => [c.id, c.budgetCents])),
@@ -309,7 +316,7 @@ export function renderPresupuesto() {
         };
         // Un mes anterior tocado en esta visita y marcado para los siguientes: este parte de él.
         const base = [...drafts.values()].filter((x) => x.dirty && x.following && x.month < d.month).sort((a, b) => (a.month < b.month ? 1 : -1))[0];
-        if (base) Object.assign(d, { monthly: base.monthly, income: base.income, savings: base.savings, bud: new Map(base.bud) });
+        if (base) Object.assign(d, { monthly: base.monthly - base.extra + d.extra, income: base.income, savings: base.savings, bud: new Map(base.bud) });
         drafts.set(d.month, d);
       }
       st = d;

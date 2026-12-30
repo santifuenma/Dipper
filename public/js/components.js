@@ -421,6 +421,48 @@ export function planSheet(data) {
   sheet.append(box);
 }
 
+// Hoja "Te sobraron 120 € en diciembre": al ahorro, al mes que empieza o nada (left = leftover de /month; month = el actual).
+export function leftoverSheet(left, month) {
+  const name = (m) => monthLabel(m).split(" ")[0];
+  const eur = (c) => eurosInt(c) + "\u00a0€";
+  const n = left.pendingCount;
+  const { sheet, close } = openSheet(
+    `Te sobraron ${eur(left.cents)} en ${name(left.month)}`,
+    (n ? `Aún tienes ${n === 1 ? "1 pago" : n + " pagos"} de ${name(left.month)} por revisar: la cifra puede cambiar. ` : "") + "¿Qué quieres hacer con ellos?"
+  );
+  const box = html(`
+    <div>
+      <div class="error" role="alert" style="margin-top:10px"></div>
+      <button type="button" data-choice="ahorro" class="btn btn-lima" style="margin-top:16px">Guardarlos como ahorro</button>
+      <button type="button" data-choice="sumar" class="btn btn-white" style="margin-top:8px"></button>
+      <button type="button" data-choice="nada" class="link-u" style="display:block;margin:16px auto 0;font-size:15px">Dejarlo así</button>
+    </div>
+  `);
+  box.querySelector("[data-choice='sumar']").textContent = `Sumarlos a ${name(month)}`;
+  const error = box.querySelector(".error");
+  let saving = false;
+  for (const b of box.querySelectorAll("[data-choice]"))
+    b.addEventListener("click", async () => {
+      if (saving) return;
+      saving = true;
+      busy(b, true);
+      error.textContent = "";
+      try {
+        const { choice } = b.dataset;
+        const { cents } = await api("/leftover", { month: left.month, choice });
+        close();
+        changed();
+        const text = { ahorro: `${eur(cents)} guardados como ahorro`, sumar: `${eur(cents)} sumados a ${name(month)}`, nada: "No cambia nada" }[choice];
+        undoBar(text, () => api("/leftover/undo", { month: left.month }).then(changed));
+      } catch (err) {
+        error.textContent = err.message;
+        saving = false;
+        busy(b, false);
+      }
+    });
+  sheet.append(box);
+}
+
 // Hoja del ahorro: "¡Hoy cobras!" el día de cobro y "Tu ahorro de enero" después. turn: { month, cents, leftCents, today }.
 export function savingsSheet(turn) {
   const name = monthLabel(turn.month).split(" ")[0];
