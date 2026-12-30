@@ -280,7 +280,7 @@ export function renderNuevoGasto(params) {
     if (st.picked || !catsNow().some((c) => c.id === id)) return;
     st.cat = id;
     markCat();
-    q(".elegir").querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    showPicked("smooth");
   }
   function drawMatches() {
     const t = fold(merchant.value);
@@ -392,6 +392,17 @@ export function renderNuevoGasto(params) {
     }
   }
 
+  // La elegida, a la vista. Se mueve solo la lista: scrollIntoView, en el iPhone y con el teclado abierto, sube la pantalla entera
+  // y esconde el campo en el que se escribe.
+  function showPicked(behavior) {
+    const box = q(".elegir");
+    const tile = box.querySelector('[aria-pressed="true"]');
+    if (!tile) return;
+    const [b, t] = [box.getBoundingClientRect(), tile.getBoundingClientRect()];
+    const top = Math.min(0, t.top - b.top - 6) || Math.max(0, t.bottom - b.bottom + 6);
+    if (top) box.scrollBy({ top, behavior });
+  }
+
   function markCat() {
     for (const b of q(".elegir").children) if (b.dataset.id) b.setAttribute("aria-pressed", Number(b.dataset.id) === st.cat ? "true" : "false");
     q(".campos").classList.toggle("falta", !conceptOf());
@@ -401,7 +412,7 @@ export function renderNuevoGasto(params) {
       if (button.hidden !== ready) return;
       button.hidden = !ready;
       // El botón le quita sitio a las categorías: la elegida sigue a la vista.
-      if (ready) q('.elegir [aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
+      if (ready) showPicked("auto");
       return;
     }
     button.disabled = !ready;

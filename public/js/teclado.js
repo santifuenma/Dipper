@@ -1,7 +1,8 @@
 // Al escribir, lo que hace falta queda por encima del teclado sin que la pantalla de detrás se mueva.
 //   · En una hoja sube la hoja entera, con su botón; si no cabe, lo justo para ver el campo. El iPhone, por su cuenta, empujaría
 //     toda la app: se evita (ver hold).
-//   · En una pantalla, el campo queda 16 px por encima. Si el iPhone ya lo ha subido, no se toca.
+//   · En una pantalla, el campo queda 16 px por encima. Si el iPhone ya lo ha subido, no se toca; si la ha subido sin hacer falta
+//     (el campo ya se veía), vuelve a su sitio.
 // Al cerrar el teclado todo vuelve a su sitio.
 const GAP = 16;
 const TOP = 12; // hueco que se deja arriba cuando la hoja es alta
@@ -53,6 +54,7 @@ function settle() {
     return;
   }
   const top = keyboardTop();
+  if (top !== null && box.matches(".screen")) unpush(field, before);
   let lift = 0;
   if (top !== null) lift = box.matches(".sheet") ? sheetLift(box, field, top) : Math.max(0, field.getBoundingClientRect().bottom - before + GAP - top);
   if (!lift && !moved) return;
@@ -60,6 +62,14 @@ function settle() {
   box.style.transition = "translate .25s cubic-bezier(.32,.72,0,1)";
   box.style.translate = lift ? `0 ${-lift}px` : "";
   if (!lift) moved = null;
+}
+
+// La pantalla se ha movido, pero el campo cabía sin moverla: se devuelve arriba para que se vea lo que se escribe.
+function unpush(field, before) {
+  const vv = window.visualViewport;
+  if (!(window.scrollY > 0 || vv.offsetTop > 0)) return;
+  const end = field.getBoundingClientRect().bottom - before - document.querySelector("#app").getBoundingClientRect().top;
+  if (end + GAP <= vv.height) window.scrollTo(0, 0);
 }
 
 // Safari empuja la página entera si el campo va a quedar tapado. Mientras decide, se le hace creer que está arriba del todo.
@@ -72,6 +82,7 @@ export function watchKeyboard() {
   if (!window.visualViewport) return;
   const touch = matchMedia("(pointer: coarse)").matches;
   window.visualViewport.addEventListener("resize", settle);
+  window.visualViewport.addEventListener("scroll", settle);
   document.addEventListener("focusin", (e) => {
     if (touch && e.target.matches(FIELD) && e.target.closest(".sheet")) {
       hold(e.target);
