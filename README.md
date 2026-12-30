@@ -314,7 +314,21 @@ Las dos órdenes aplican primero las migraciones y después publican; si las mig
 publica. La clave que crea Cloudflare no puede tocar la base de datos: hay que añadirle el permiso
 **Account › D1 › Edit**.
 
-⚠️ Subir algo a `main` es publicarlo para todos. Si trae migraciones, haz antes una copia de la base real.
+⚠️ Subir algo a `main` es publicarlo para todos.
+
+#### Copia de la base de datos
+
+Antes de aplicar migraciones, `scripts/copia.mjs` guarda la base en `dipper-copias`, un almacén privado
+de R2, y la vuelve a descargar para comprobar que es igual. Si la copia falla, no se publica. En la app
+real solo copia si hay migraciones pendientes; en pruebas, siempre, para saber que sigue funcionando.
+Las copias se borran solas a los 30 días. Solo hay que activar R2 una vez en Cloudflare: el almacén y
+su regla de borrado los crea el script.
+
+Para recuperar la base (⚠️ se pierde lo apuntado después de esa hora):
+
+- **Últimos 7 días:** `npx wrangler d1 time-travel restore dipper --timestamp=2026-12-30T10:00:00Z`.
+- **Más atrás:** descargar la copia con `npx wrangler r2 object get dipper-copias/real/FECHA.sql --remote --file copia.sql`
+  y cargarla en una base nueva y vacía. Lleva datos personales: nunca se sube a GitHub.
 
 Para saber si se ha publicado, mira la marca junto al último commit de la rama en GitHub:
 ✅ publicada, ❌ ha fallado (el enlace lleva al registro de Cloudflare).
@@ -331,8 +345,8 @@ Los registros de cada petición (incluido un `ingest` por envío del atajo) se v
 | `npm run db:pruebas` | Aplica las migraciones a la base de datos de pruebas |
 | `npm run deploy` | Publica en el entorno real |
 | `npm run deploy:pruebas` | Publica en el entorno de pruebas |
-| `npm run publicar` | Migraciones y publicación en la app real, seguidas. Es lo que ejecuta Cloudflare |
-| `npm run publicar:pruebas` | Migraciones y publicación en pruebas, seguidas. Es lo que ejecuta Cloudflare |
+| `npm run publicar` | Copia (si hay migraciones), migraciones y publicación en la app real, seguidas. Es lo que ejecuta Cloudflare |
+| `npm run publicar:pruebas` | Copia, migraciones y publicación en pruebas, seguidas. Es lo que ejecuta Cloudflare |
 | `npm test` | Ejecuta las pruebas del servidor |
 | `npm run reset-password` | Pone una contraseña nueva a la cuenta real desde el ordenador ⚠️ cierra todas las sesiones |
 | `npm run icons` | Regenera los iconos PNG de la app |
