@@ -1,9 +1,9 @@
-// Pantalla "Pago": arriba, sobre el color de su categoría, el comercio y el importe; debajo, una fila por dato. Tocar un dato
+// Pantalla "Pago": arriba, sobre el color de su categoría, el concepto en grande (o el comercio, si no tiene), el lugar en pequeño y el importe; debajo, una fila por dato. Tocar un dato
 // abre su hoja y se guarda al elegir, con "Cambiado · Deshacer".
 import { api, changed, load, onReturn } from "../api.js";
 import { back } from "../nav.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
-import { dayKey, dayTitle, timeOf } from "../format.js";
+import { dayKey, dayTitle, nameOf, timeOf } from "../format.js";
 import { categoryIcon } from "../icons.js";
 import { amountSheet, cardSheet, categorySheet, deleteCharge, drawEuros, merchantEditor, openSheet, switchRow, undoBar } from "../components.js";
 
@@ -27,7 +27,8 @@ export function renderPago(params) {
       <div class="cab tinte">
         <i><b class="fill"></b></i>
         <div data-hero hidden>
-          <button type="button" data-name data-press aria-label="Cambiar el nombre del comercio"><span></span>${iconSize(ICON.edit, 18)}</button>
+          <button type="button" data-name data-press ><span></span>${iconSize(ICON.edit, 18)}</button>
+          <button type="button" data-place data-press aria-label="Cambiar el lugar"><span></span>${iconSize(ICON.edit, 14)}</button>
           <button type="button" data-amount data-press aria-label="Cambiar el importe"><span class="euros"><span></span><em>€</em></span>${iconSize(ICON.edit, 22)}</button>
         </div>
       </div>
@@ -100,7 +101,7 @@ export function renderPago(params) {
     let cat = null;
     sheet.append(
       merchantEditor({
-        value: c.merchant,
+        value: c.noMerchant ? "" : c.merchant,
         raw: c.source === "applepay" ? c.merchantRaw : null,
         merchants,
         categories,
@@ -111,7 +112,10 @@ export function renderPago(params) {
           close();
           const next = {};
           const body = {};
-          if (name && name !== c.merchant) next.merchant = body.merchant = name;
+          if (name && (name !== c.merchant || c.noMerchant)) {
+            body.merchant = name;
+            Object.assign(next, { merchant: name, noMerchant: 0 });
+          }
           // Al elegir uno de tus comercios, el pago pasa también a su categoría.
           if (cat && cat.name === name && cat.categoryId !== c.categoryId && c.amountCents) next.categoryId = body.categoryId = cat.categoryId;
           // Sin Deshacer: el nombre cambia en todos sus pagos, y podían tener nombres distintos.
@@ -198,7 +202,10 @@ export function renderPago(params) {
     const cat = categories.find((k) => k.id === c.categoryId);
     const card = cards.find((k) => k.id === c.cardId);
     q(".cab").style.setProperty("--color", cat ? cat.color : "var(--surface)");
-    q("[data-name] > span").textContent = c.merchant;
+    q("[data-name] > span").textContent = nameOf(c);
+    q("[data-name]").setAttribute("aria-label", c.concept ? "Cambiar el concepto" : "Cambiar el nombre del comercio");
+    q("[data-place]").hidden = !c.concept;
+    q("[data-place] > span").textContent = c.noMerchant ? "Añadir lugar" : c.merchant;
     drawEuros(q("[data-amount] > .euros"), c.amountCents);
 
     const ic = catRow.querySelector("[data-ic]");
@@ -213,7 +220,8 @@ export function renderPago(params) {
       drawDate(c.occurredAt);
       date.value = dayKey(c.occurredAt);
     }
-    conceptRow.set(c.concept || "Añadir");
+    conceptRow.hidden = !!c.concept; // ya está arriba
+    conceptRow.set("Añadir");
     refund.hidden = !c.amountCents;
     refund.set(c.amountCents < 0);
     q("[data-twin]").hidden = !c.repeatedOf;
@@ -252,7 +260,8 @@ export function renderPago(params) {
   }
   q("[data-twin-del]").addEventListener("click", (e) => remove(e.currentTarget));
   q("[data-twin-two]").addEventListener("click", () => change({ repeatedOf: null }, { notRepeated: true }, null));
-  q("[data-name]").addEventListener("click", pickName);
+  q("[data-name]").addEventListener("click", () => (c.concept ? pickConcept() : pickName()));
+  q("[data-place]").addEventListener("click", pickName);
   q("[data-amount]").addEventListener("click", pickAmount);
 
   load(`/charges/${id}`)

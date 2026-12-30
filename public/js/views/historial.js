@@ -2,8 +2,7 @@
 // tarjeta o categoría (?tarjeta= / ?categoria=, 0 = "sin") enseña solo los suyos.
 import { onReturn, swr, api } from "../api.js";
 import { queued } from "../cola.js";
-import { categoryIcon } from "../icons.js";
-import { cardSheet, drawEuros, emptyNote, monthNav, movementGroups, tabBar } from "../components.js";
+import { cardSheet, dashedList, drawEuros, emptyNote, monthNav, movementGroups, tabBar, upcomingList } from "../components.js";
 import { html, ICON, iconSize } from "../dom.js";
 import { compareText, euros, monthLabel, shiftMonth } from "../format.js";
 import { view } from "./inicio.js";
@@ -54,34 +53,27 @@ export function renderHistorial(params) {
     q("[data-note]").textContent = note;
     q("[data-sum]").hidden = false;
   }
-  function list(charges, data, how, empty, totals = true) {
-    if (!charges.length) q("[data-sum]").hidden = true; // ya lo dice la frase
+  function list(charges, data, how, empty, totals = true, upcoming = []) {
+    if (!charges.length && !upcoming.length) q("[data-sum]").hidden = true; // ya lo dice la frase
     const wait = only || (input && input.value.trim()) ? null : waiting(data);
-    q("[data-list]").replaceChildren(...(wait ? [wait] : []), charges.length ? movementGroups(charges, { cats: data.categories, cards: data.cards, mode: how, totals }) : emptyNote(empty));
+    q("[data-list]").replaceChildren(
+      ...(wait ? [wait] : []),
+      ...(upcoming.length ? [upcomingList(upcoming, data.categories)] : []),
+      ...(charges.length ? [movementGroups(charges, { cats: data.categories, cards: data.cards, mode: how, totals })] : upcoming.length ? [] : [emptyNote(empty)])
+    );
   }
 
   // Apuntados sin conexión: arriba, hasta que salgan. Al tocar uno se puede corregir o borrar.
   function waiting(data) {
     const items = queued();
     if (!items.length) return null;
-    const box = html(`<div style="margin-top:10px"><div class="label" style="margin-bottom:6px">Pendiente de enviar</div><div data-rows class="card-box grupo" style="border-style:dashed;border-color:var(--line-dash);border-radius:20px"></div></div>`);
-    box.querySelector("[data-rows]").append(
-      ...items.map(({ key, body, error }) => {
+    return dashedList(
+      "Pendiente de enviar",
+      items.map(({ key, body, error }) => {
         const cat = data.categories.find((c) => c.id === body.categoryId);
-        const a = html(`<a data-press><span data-ic class="ic-circle"></span><span style="flex:1;min-width:0"><span data-n style="display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><span data-s style="display:block;font-size:13px;font-weight:500;color:var(--muted)"></span></span><span data-a style="font-size:17px;font-weight:800;white-space:nowrap"></span></a>`);
-        a.href = "#/nuevo-gasto?cola=" + key;
-        if (cat) {
-          a.querySelector("[data-ic]").style.background = cat.color;
-          a.querySelector("[data-ic]").innerHTML = categoryIcon(cat.icon, 20);
-        } else a.querySelector("[data-ic]").innerHTML = ICON.alert;
-        a.querySelector("[data-n]").textContent = body.merchant || (cat ? cat.name : "Gasto");
-        a.querySelector("[data-s]").textContent = error || "Se enviará al volver la conexión";
-        if (error) a.querySelector("[data-s]").style.color = "var(--danger)";
-        a.querySelector("[data-a]").textContent = euros(body.amountCents);
-        return a;
+        return { href: "#/nuevo-gasto?cola=" + key, cat, name: body.concept || body.merchant || (cat ? cat.name : "Gasto"), sub: "Se enviará al volver la conexión", error, cents: body.amountCents };
       })
     );
-    return box;
   }
 
   // Dos filtros: una tarjeta (se elige en una hoja) y los que están sin categoría. Se usa uno u otro.
@@ -134,8 +126,12 @@ export function renderHistorial(params) {
         month.draw(data.month, latest);
         filters(data);
       }
-      sum(data.chargesTotalCents, (only ? monthLabel(data.month) + " · " : "") + count(data.charges.length), filter ? "" : compareText(data));
-      list(data.charges, data, oneCategory ? "card" : "category", `No hay pagos en ${monthLabel(data.month)}.`);
+      // Lo que falta por cobrarse va aparte: no está en el total.
+      const upcoming = data.upcoming || [];
+      const left = upcoming.length ? `Faltan por cobrarse ${euros(data.upcomingTotalCents)}` : "";
+      const n = data.charges.length;
+      sum(data.chargesTotalCents, (only ? monthLabel(data.month) + " · " : "") + (n || !left ? count(n) : left), [n ? left : "", filter ? "" : compareText(data)].filter(Boolean).join("\n"));
+      list(data.charges, data, oneCategory ? "card" : "category", `No hay pagos en ${monthLabel(data.month)}.`, true, upcoming);
     });
   }
 

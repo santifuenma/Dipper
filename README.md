@@ -62,7 +62,7 @@ tarjeta y por categoría.
 | **Historial** | Todos los pagos, por mes o todos seguidos según llegaron. Buscador en todos los meses, filtros por tarjeta, sin tarjeta y por revisar que siempre suman el total, y comparación con el mes anterior a estas alturas. Marca los pagos que parecen repetidos y deja deshacer un borrado. |
 | **Pago** | Cambiar categoría, tarjeta o nombre del comercio (se aplica a todos sus pagos), o borrar el pago. |
 | **Nuevo gasto** | Gastos y devoluciones a mano (efectivo, Bizum, recibos). Reconoce tus comercios al escribir, propone la categoría y recuerda la última tarjeta. |
-| **Gastos fijos** | Alquiler, recibos o suscripciones: se apuntan solos cada mes en su día. |
+| **Gastos fijos** | Alquiler, recibos o suscripciones: se apuntan solos cada mes en su día, sin límite o hasta el mes que se elija. Hasta entonces salen como "Todavía no cobrado", sin sumar. |
 | **Presupuesto** | Total mensual y reparto por categoría, distinto cada mes si se quiere. Si una categoría se pasa, Dipper recorta el resto del mes y lo avisa en el Inicio y en la notificación. |
 | **Comparar** | Una barra redonda por mes con su media; la elegida se abre por categorías y enseña, con dos barras por categoría, qué ha subido y qué ha bajado. |
 | **Tarjetas y categorías** | Crear, editar y borrar. En las listas de Ajustes, deslizar una fila a la izquierda muestra Editar y Borrar. Seis categorías de partida, todas editables. |
@@ -155,7 +155,7 @@ flowchart TB
 | `categories` | Categorías con icono, color, presupuesto y orden |
 | `notices` | Avisos que salen solos ya enviados: pagos parados y resumen semanal |
 | `budgets` | Nómina, presupuesto total y por categoría, desde cada mes |
-| `fixed_expenses` | Gastos fijos: importe, día del mes, categoría, tarjeta y último mes apuntado |
+| `fixed_expenses` | Gastos fijos: importe, día del mes, categoría, tarjeta, último mes apuntado y último en que se cobra |
 | `push_subscriptions` | Dispositivos con los avisos activados |
 | `ingest_log` | Resultado de cada envío del atajo, sin importes ni comercios (60 días) |
 | `charges` | Pagos: importe en céntimos, comercio original y normalizado, tarjeta, categoría, estado |
@@ -326,6 +326,7 @@ y una base D1 local que se crea con las migraciones y se vacía antes de cada pr
 | [`test/arreglos.test.js`](test/arreglos.test.js) | 24 | Fallos corregidos, para que no vuelvan: importes ilegibles y en otra moneda, presupuesto por meses, fechas y comercios |
 | [`test/avisos.test.js`](test/avisos.test.js) | 9 | Avisos que salen solos: cuándo se consideran parados los pagos, la semana y la tarea de cada mañana |
 | [`test/mejoras.test.js`](test/mejoras.test.js) | 21 | Estado de Apple Pay, código de recuperación, búsqueda, comparación, historial, CSV, comercios recordados, gastos fijos, devoluciones avisos de presupuesto, presupuesto de un solo mes, recorte y comparar meses |
+| [`test/fijos-pendientes.test.js`](test/fijos-pendientes.test.js) | 6 | Lo que aún no se ha cobrado no suma, avanzar un mes y gastos fijos con límite |
 
 Cubren las reglas de [`docs/flujos.md`](docs/flujos.md) que viven en el servidor: si un cambio para la
 app nativa rompe alguna, salta una prueba.

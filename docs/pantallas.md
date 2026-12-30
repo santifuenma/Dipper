@@ -121,7 +121,7 @@ Historial y Presupuesto.
   6. *Barra de secciones*.
 - **Acciones**: cambiar de mes; tocar tarjeta (despliega / abre Ver tarjeta); tocar categoría →
   Ver categoría; **mantener pulsada una categoría y arrastrarla** la cambia de sitio (cuadrícula
-  ordenable) y ese orden se usa en toda la app; Por revisar; Ajustes. Recuadro "Falta …" bajo las tarjetas y guía de globos (cuentas nuevas, ver [Bienvenida](#bienvenida)). El mes se puede avanzar hasta el último que tenga pagos (`latest`, puede ser futuro).
+  ordenable) y ese orden se usa en toda la app; Por revisar; Ajustes. Recuadro "Falta …" bajo las tarjetas y guía de globos (cuentas nuevas, ver [Bienvenida](#bienvenida)). El mes se puede avanzar siempre hasta el que viene, o hasta el último que tenga pagos (`latest`).
 - **Una sola vez tras entrar con contraseña**: hoja "¿Entrar con Face ID la próxima vez?" con
   **Activar** y **Ahora no** (no se vuelve a preguntar).
 - **API**: `GET /api/month?month=AAAA-MM`.
@@ -149,15 +149,15 @@ Historial y Presupuesto.
 ## Pago
 
 - **Barra**: volver, "Pago" y la papelera.
-- **Recuadro**: con el líquido de la categoría, como en Inicio (sin líquido si no tiene). Dentro, el comercio 27/800 justo encima del
-  importe 74/800, los dos con un lápiz pequeño: tocarlos los cambia. El color no llega al borde de arriba porque en la app instalada
+- **Recuadro**: con el líquido de la categoría, como en Inicio (sin líquido si no tiene). Dentro, el concepto 27/800, el lugar en pequeño
+  (15/600, o "Añadir lugar") y el importe 74/800, con un lápiz pequeño: tocarlos los cambia. Sin concepto (los de Apple Pay), en grande va el comercio. El color no llega al borde de arriba porque en la app instalada
   la franja del reloj la pinta iOS y lo cortaría.
 - **Papelera** con confirmación (aviso "Toca otra vez la papelera para borrar este pago."). Al borrar vuelve atrás y queda 6 s la
   franja **"Pago borrado · Deshacer"**.
 - **Repetido**: si hay otro igual (mismo comercio, importe y tarjeta en 10 minutos), recuadro punteado "Hay otro igual a las
   21:01. ¿Está repetido?" con **Borrar uno** y **No, son distintos** (no se vuelve a preguntar).
 - **Filas**: **Categoría**, **Pagado con**, **Fecha** (con la hora, que se conserva; vale cualquier día, también de meses futuros),
-  **Concepto** (nota propia, hasta 80 caracteres) y el interruptor **Es una devolución**, que pone o quita el menos.
+  **Concepto** (solo si no tiene: con él, ya está arriba; hasta 80 caracteres) y el interruptor **Es una devolución**, que pone o quita el menos.
 - **Guardado**: no hay botón. Cada cambio se guarda al elegirlo y deja 6 s la franja **"Cambiado · Deshacer"**. Si falla, el dato
   vuelve a lo que había y se dice por qué. Los cambios se mandan en orden, de uno en uno.
 - **Hojas**: "¿De qué categoría es?" (recuadros y **Nueva**), "¿Con qué has pagado?", "¿Cuánto ha sido?" (el teclado de Nuevo gasto,
@@ -206,6 +206,8 @@ Historial y Presupuesto.
 - **Lista** por días, según la fecha del pago. Junto al día, lo gastado en él si hubo más de un pago.
 - **Marcas**: "¿repetido?" punteado bajo el importe si parece apuntado dos veces. Los gastos sin enviar van arriba, en "Pendiente de
   enviar".
+- **Todavía no cobrado**: antes de los pagos, en una caja punteada, los que aún no han llegado a su día ("Se cobra el 5 de enero"), y
+  arriba "Faltan por cobrarse 729,00 €". No están en el total. Tocar uno abre el pago o, si aún no está apuntado, su gasto fijo.
 - **Buscar**: la lupa cambia el mes por el campo "Buscar en cualquier mes"; la lista pasa a ser la de todos los meses, con su total.
   **Quitar** vuelve a lo de antes.
 - **Con filtro** (`?tarjeta=` o `?categoria=`, `0` = sin): se abre desde una tarjeta, una categoría o Comparar como pantalla
@@ -247,23 +249,26 @@ Un pago cada vez: se toca la categoría y se pasa al siguiente. No hay botón de
 
 - **Sube desde abajo**; se cierra con ✕. Va en **dos pasos**, y cada uno pregunta una sola cosa.
 - **1. El importe**: la cifra muy grande y centrada; debajo, una línea con cuatro fichas (icono y nombre): **fecha** (Hoy) y **con qué se
-  paga** (la del último gasto a mano), ya rellenas; una raya muy suave; y **Cada mes** y **Devolución**, que se encienden con un toque. La fecha abre la
+  paga** (la del último gasto a mano), ya rellenas; una raya muy suave; y **Cada mes** y **Devolución**, que se encienden con un toque. **Cada mes** pregunta además
+  "¿Hasta cuándo?": − y + de mes en mes con el día del último cobro, **Durante 3 meses** o **Sin límite**; tocarla otra vez permite
+  cambiarlo o **No repetir**. La fecha abre la
   hoja "¿Cuándo?" (Hoy, Ayer, Otra fecha) y la tarjeta, "¿Con qué has pagado?". Teclado redondo con **÷ × − +** a la derecha: el
   total sale en grande mientras se escribe y la cuenta, en pequeño encima ("27 × 25 ÷ 30" → 22,50). Se guarda solo el resultado.
   El botón dice lo que falta: "Escribe el importe" o **Elegir categoría**.
-- **2. La categoría**: arriba el importe y ‹ para volver a él; campo "¿Dónde? Mercadona…" con los *comercios que coinciden* y
-  **+ Concepto**; "¿En qué lo has gastado?" y las categorías en recuadros con su líquido, las más usadas de los últimos 90 días
+- **2. La categoría**: arriba el importe y ‹ para volver a él; campo **Concepto**, obligatorio, y **+ Lugar**, opcional, con los
+  *comercios que coinciden*; "¿En qué lo has gastado?" y las categorías en recuadros con su líquido, las más usadas de los últimos 90 días
   primero, cada una **como quedaría con este gasto**: "te quedarán 147 €", "te pasarás 48 €" o, sin presupuesto, "habrás gastado
-  63 €" (del mes de la fecha elegida). **Tocar una guarda el gasto.** Al escribir un comercio conocido se marca la suya con un
+  63 €" (del mes de la fecha elegida). **Tocar una guarda el gasto**; sin concepto no guarda: dice
+  "Escribe antes el concepto" y lleva al campo. Al escribir un comercio conocido se marca la suya con un
   anillo. Al final, **+ Nueva**. Con más de 7 categorías los recuadros se deslizan.
 - **Sin conexión** (o sin respuesta en 10 s): el gasto se guarda en el móvil y la pantalla de éxito dice "Pendiente de enviar". Sale
   solo al volver la red. Mientras, está arriba en Historial; al tocarlo (`?cola=CLAVE`) se corrige o se borra.
 - **Tras guardar**: las olas de la categoría llenan la pantalla y se queda de su color: check, "Guardado en Súper", "12,50 € · Visa ·
-  hoy" (o "cada mes"), pastilla "quedan 20 €" / "te has pasado 20 €" si tiene presupuesto, **Añadir otro**, **Deshacer** y **Listo**.
+  hoy" (o "cada mes"), pastilla "quedan 20 €" / "te has pasado 20 €" si tiene presupuesto (con fecha futura, "Contará desde el 5 de enero"), **Añadir otro**, **Deshacer** y **Listo**.
   Deshacer borra lo apuntado (con "Cada mes", también el gasto fijo) y vuelve al paso 2 con todo como estaba.
 - **Editar un gasto fijo** (`?fijo=ID`) o uno **pendiente de enviar** (`?cola=CLAVE`): los mismos dos pasos, rellenos, con papelera.
-  Tocar una categoría solo la elige; se guarda abajo con **Guardar cambios** / **Guardar gasto**. En el fijo, la ficha de la fecha es
-  el día del mes. Con `?repetir=1` se abre con "Cada mes" puesto.
+  Tocar una categoría solo la elige; se guarda abajo con **Guardar cambios** / **Guardar gasto** ("Escribe el concepto" si falta). En el fijo, la ficha de la fecha es
+  el día del mes, y la de repetir dice "Sin límite" o "Hasta mar" y lo cambia. Con `?repetir=1` se abre con "Cada mes" puesto.
 - **API**: `GET /api/charges/new`, `GET /api/suggest?comercio=`, `POST /api/charges`, `POST /api/charges/:id/delete` (`undo`), `GET /api/month`, `GET` y `POST /api/fixed/:id`.
 
 ## Presupuesto
@@ -342,11 +347,11 @@ Un pago cada vez: se toca la categoría y se pasa al siguiente. No hay botón de
 - **Calendario** del mes de ahora: los días en que se cobra algo van en un círculo del color de su categoría (punteado si no
   tiene; si coinciden varios, el del primero con categoría) y hoy lleva un borde. Tocar un día señala abajo lo que se cobra ese día.
   El 29, 30 o 31 sale en el último día de los meses más cortos.
-- **Lista** por día: icono de su categoría, nombre, "El día 28" e importe. Es lo único que se desplaza.
+- **Lista** por día: icono de su categoría, concepto (o lugar), "El día 28" ("· hasta marzo" si tiene límite) e importe. Es lo único que se desplaza.
 - **Botón** **Añadir gasto fijo** → Nuevo gasto con "Cada mes" puesto.
 - **Acciones**: tocar una fila → editarlo en Nuevo gasto; deslizar → Editar / Borrar (lo ya apuntado se queda).
 - **Vacía**: "Alquiler, recibos, gimnasio… Se apuntan solos cada mes en su día.", sin total ni calendario.
-- **API**: `GET /api/fixed` (`calendar`: mes, días que tiene, en qué día de la semana empieza y hoy; `monthDay` de cada uno), `POST /api/fixed/:id`, `POST /api/fixed/:id/delete`.
+- **API**: `GET /api/fixed` (`calendar`: mes, días que tiene, en qué día de la semana empieza y hoy; `monthDay`, `nextMonth` y `endMonth` de cada uno), `POST /api/fixed/:id`, `POST /api/fixed/:id/delete`.
 
 ## Comercios recordados
 

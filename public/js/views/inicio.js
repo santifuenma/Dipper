@@ -380,7 +380,7 @@ export function renderInicio() {
   function draw() {
     const m = view.month || (data && data.current);
     if (!m) return;
-    // Se puede avanzar hasta el último mes con pagos (los hay de meses futuros).
+    // Se puede avanzar hasta el mes que viene, o hasta el último con pagos si es más tarde.
     month.draw(m, data && data.latest);
     if (!data) return;
 
@@ -388,7 +388,7 @@ export function renderInicio() {
     // La cifra grande responde a "¿cuánto me queda?". Sin presupuesto no hay de qué: entonces, lo gastado.
     const budget = data.monthlyBudgetCents;
     const left = leftShown(budget, data.totalCents);
-    const now = m === data.current;
+    const now = m >= data.current; // de un mes que no ha llegado también se dice lo que queda
     q("[data-label]").textContent = (!(budget > 0) ? "gastado en " : left < 0 ? (now ? "te has pasado en " : "te pasaste en ") : now ? "te quedan en " : "te quedaron en ") + monthLabel(m);
     const big = q("[data-total]");
     const value = budget > 0 ? Math.abs(left) : data.totalCents;

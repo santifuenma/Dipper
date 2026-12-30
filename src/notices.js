@@ -11,7 +11,7 @@ import { purgeDeletedStmt } from "./charges.js";
 import { savedStmt, savingsTurn } from "./savings.js";
 import { connection } from "./payments.js";
 import { notifyUser } from "./push.js";
-import { dateKey, monthKey } from "./util.js";
+import { dateKey, isFuture, monthKey } from "./util.js";
 
 const HOUR = 10;
 const DAY = 86400000;
@@ -68,7 +68,7 @@ export async function weekNotice(env, userId, now) {
   const rows = rowsRes.results;
   const w = weekTotals(rows, dateKey(now));
   if (w.cents <= 0) return null; // una semana sin gastos no tiene nada que contar
-  const spent = rows.filter((r) => monthKey(r.at) === month).reduce((a, r) => a + r.cents, 0);
+  const spent = rows.filter((r) => monthKey(r.at) === month && !isFuture(r.at, now)).reduce((a, r) => a + r.cents, 0);
   const { monthly } = applyBudgets(budgetsRes.results, catsRes.results, userRes.results[0].b, month);
   return { kind: "semana", ref: w.start, ...weekText(w, leftShown(monthly, spent), month) };
 }

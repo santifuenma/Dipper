@@ -107,6 +107,7 @@ export function renderVerCategoria(params) {
         ? movementGroups(mine, { cats: data.categories, cards: data.cards, mode: "card" })
         : emptyNote("Todavía no hay pagos en esta categoría este mes.");
       const head = movementsHead(`#/historial?categoria=${id}`);
+      if (data.upcoming && data.upcoming.length) head.querySelector("[data-all]").hidden = false; // en Historial están los que faltan por cobrarse
       body.replaceChildren(top, head, groups);
       if (mine.length) fitMovements(el, groups, head.querySelector("[data-all]"));
     })

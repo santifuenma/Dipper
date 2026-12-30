@@ -1,16 +1,19 @@
-// Pantalla "Nuevo gasto", en dos pasos: el importe (con cuentas) y la categoría, que guarda al tocarla. Sube desde abajo; se cierra con la ✕.
+// Pantalla "Nuevo gasto", en dos pasos: el importe (con cuentas) y, con el concepto escrito, la categoría, que guarda al tocarla. Sube desde abajo; se cierra con la ✕.
 import { api, swr } from "../api.js";
 import { dequeue, enqueue, queuedOne } from "../cola.js";
 import { calcCents, isSum, sumShown } from "../cuentas.js";
 import { back } from "../nav.js";
 import { waves } from "../olas.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
-import { dayKey, dayLabel, dayTitle, euros, eurosInt, leftShown, monthKey, typedAmount } from "../format.js";
+import { dateText, dayKey, dayLabel, dayTitle, euros, eurosInt, leftShown, monthKey, monthLabel, shiftMonth, typedAmount } from "../format.js";
 import { categoryIcon } from "../icons.js";
-import { cardSheet, keypad, newCategorySheet, openSheet } from "../components.js";
+import { cardSheet, keypad, limitSheet, newCategorySheet, openSheet } from "../components.js";
 
 const MAX = 100000000; // 1.000.000 €, como en el servidor
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Cuántos meses hay de uno a otro, contando los dos.
+const monthsFrom = (a, b) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5)) - Number(a.slice(5)) + 1;
 
 // Con ?cola=CLAVE corrige un gasto apuntado sin conexión que aún no se ha enviado (ver cola.js).
 // Con ?fijo=ID edita un gasto fijo: lo mismo, con el día del mes en lugar de la fecha.
@@ -21,7 +24,7 @@ export function renderNuevoGasto(params) {
   const editing = !!(fixedId || wait);
   const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
   let clientKey = wait ? wait.key : newKey(); // la misma mientras se reintenta: no se apunta dos veces
-  const clean = () => ({ refund: false, repeat: false, picked: false, amount: "", cat: null, date: "hoy", other: null });
+  const clean = () => ({ refund: false, repeat: false, months: null, picked: false, amount: "", cat: null, date: "hoy", other: null });
   const st = { ...clean(), repeat: params.get("repetir") === "1", merchants: [], card: null, cats: [], cards: [], month: null, saving: false };
 
   const el = html(`
@@ -49,20 +52,22 @@ export function renderNuevoGasto(params) {
           <span style="width:44px"></span>
         </div>
         <div class="campos card-box">
-          <div style="min-width:0;position:relative;z-index:3;display:flex">
-            <label style="flex:1;min-width:0">
-              <span style="display:flex;color:var(--muted)">${ICON.store}</span>
-              <input name="merchant" class="en-fila" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Comercio o nota" placeholder="¿Dónde? Mercadona…">
+          <div style="display:flex">
+            <label>
+              <span style="display:flex;color:var(--muted)">${ICON.edit}</span>
+              <input name="concept" class="en-fila" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" required aria-label="Concepto" placeholder="Concepto">
             </label>
-            <button type="button" data-more class="toggle mas-concepto">+ Concepto</button>
-            <div data-matches class="card-box" style="position:absolute;top:50px;left:0;right:0;border-radius:16px;overflow:hidden;box-shadow:0 14px 30px rgba(27,27,31,.18)" hidden></div>
+            <button type="button" data-more class="toggle mas-lugar">+ Lugar</button>
           </div>
-          <label data-concept hidden style="min-width:0">
-            <span style="display:flex;color:var(--muted)">${ICON.edit}</span>
-            <input name="concept" class="en-fila" type="text" maxlength="80" autocomplete="off" aria-label="Concepto" placeholder="Concepto">
-          </label>
+          <div data-place hidden style="position:relative;z-index:3">
+            <label>
+              <span style="display:flex;color:var(--muted)">${ICON.store}</span>
+              <input name="merchant" class="en-fila" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Lugar" placeholder="Lugar">
+            </label>
+            <div data-matches class="card-box" style="position:absolute;top:50px;right:0;width:max(100%,240px);border-radius:16px;overflow:hidden;box-shadow:0 14px 30px rgba(27,27,31,.18)" hidden></div>
+          </div>
         </div>
-        <div data-ask style="flex:none;font-size:22px;font-weight:800;letter-spacing:-.6px;line-height:1.1"></div>
+        <div data-ask aria-live="polite" style="flex:none;font-size:22px;font-weight:800;letter-spacing:-.6px;line-height:1.1"></div>
         <div class="elegir noscroll"></div>
         <div class="error" role="alert"></div>
         ${editing ? `<button type="button" data-save class="btn btn-lima" disabled>${fixedId ? "Guardar cambios" : "Guardar gasto"}</button>` : ""}
@@ -192,7 +197,38 @@ export function renderNuevoGasto(params) {
     });
     return b;
   };
-  const toggles = [fixedId ? null : toggle("repeat", ICON.repeat, "Cada mes", "#CDB6FF"), toggle("refund", ICON.refund, "Devolución", "#98EBC6")].filter(Boolean);
+  // Cada mes: al tocarla se enciende y pregunta hasta cuándo. En un gasto fijo ya guardado solo se cambia el límite.
+  const dayNow = () => (fixedId ? dayOf() : Number(dayKey(when()).slice(8)));
+  const firstMonth = () => (fixedId ? st.next : monthKey(when()));
+  const endMonth = () => (st.months ? shiftMonth(firstMonth(), st.months - 1) : null);
+  const repeatChip = html(`<button type="button" class="chip">${ICON.repeat}<span></span></button>`);
+  repeatChip.paint = () => {
+    const on = fixedId ? !!st.months : st.repeat;
+    repeatChip.classList.toggle("on", on);
+    repeatChip.style.background = on ? "#CDB6FF" : "";
+    if (!fixedId) repeatChip.setAttribute("aria-pressed", on ? "true" : "false");
+    repeatChip.lastElementChild.textContent = fixedId ? (st.months ? "Hasta " + monthLabel(endMonth()).slice(0, 3) : "Sin límite") : st.repeat && st.months ? `${st.months} meses` : "Cada mes";
+  };
+  repeatChip.addEventListener("click", () => {
+    if (fixedId && !st.next) return; // aún no ha cargado
+    const was = st.repeat;
+    st.repeat = !fixedId;
+    repeatChip.paint();
+    limitSheet(
+      { day: dayNow(), from: firstMonth(), months: st.months, min: fixedId ? 1 : 2, more: !!fixedId },
+      (n) => {
+        st.months = n;
+        repeatChip.paint();
+      },
+      !fixedId && was
+        ? () => {
+            Object.assign(st, { repeat: false, months: null });
+            repeatChip.paint();
+          }
+        : null
+    );
+  });
+  const toggles = [repeatChip, toggle("refund", ICON.refund, "Devolución", "#98EBC6")];
   q("[data-tipo]").append(...toggles);
 
   // ---------- De un paso a otro ----------
@@ -206,7 +242,7 @@ export function renderNuevoGasto(params) {
     to.hidden = false;
     if (n === 2) {
       q("[data-total]").textContent = euros(cents());
-      q("[data-ask]").textContent = st.refund ? "¿De qué categoría es?" : fixedId ? "¿En qué categoría va?" : "¿En qué lo has gastado?";
+      ask();
       loadMonth();
       drawCats();
     }
@@ -216,14 +252,27 @@ export function renderNuevoGasto(params) {
   q("[data-prev]").addEventListener("click", () => !st.saving && step(1));
 
   // ---------- Paso 2: la categoría ----------
-  // El concepto se usa poco: ocupa sitio solo cuando se pide (o si ya lo tiene).
-  function showConcept(focus) {
-    q("[data-concept]").hidden = false;
-    q("[data-more]").hidden = true;
-    merchant.placeholder = "¿Dónde?"; // los dos campos comparten fila
-    if (focus) q("[name=concept]").focus();
+  // Sin concepto no se guarda: la pregunta de encima de las categorías lo pide.
+  const concept = q("[name=concept]");
+  const conceptOf = () => concept.value.trim();
+  function ask(missing = false) {
+    const box = q("[data-ask]");
+    box.textContent = missing ? "Escribe antes el concepto" : st.refund ? "¿De qué categoría es?" : fixedId ? "¿En qué categoría va?" : "¿En qué lo has gastado?";
+    box.style.color = missing ? "var(--danger)" : "";
   }
-  q("[data-more]").addEventListener("click", () => showConcept(true));
+  concept.addEventListener("input", () => {
+    ask();
+    markCat();
+  });
+  concept.addEventListener("keydown", (e) => e.key === "Enter" && concept.blur());
+
+  // El lugar es opcional: ocupa sitio solo cuando se pide (o si ya lo tiene).
+  function showPlace(focus) {
+    q("[data-place]").hidden = false;
+    q("[data-more]").hidden = true;
+    if (focus) merchant.focus();
+  }
+  q("[data-more]").addEventListener("click", () => showPlace(true));
 
   // Al escribir el comercio: los tuyos que coinciden y, si aún no has elegido categoría, se marca la que le toca.
   const merchant = q("[name=merchant]");
@@ -343,11 +392,17 @@ export function renderNuevoGasto(params) {
 
   function markCat() {
     for (const b of q(".elegir").children) if (b.dataset.id) b.setAttribute("aria-pressed", Number(b.dataset.id) === st.cat ? "true" : "false");
-    if (editing) q("[data-save]").disabled = st.cat === null;
+    if (!editing) return;
+    q("[data-save]").disabled = st.cat === null || !conceptOf();
+    q("[data-save]").textContent = !conceptOf() ? "Escribe el concepto" : fixedId ? "Guardar cambios" : "Guardar gasto";
   }
 
   function pick(id) {
     if (st.saving) return;
+    if (!editing && !conceptOf()) {
+      ask(true);
+      return concept.focus();
+    }
     st.cat = id;
     st.picked = true;
     markCat();
@@ -383,12 +438,17 @@ export function renderNuevoGasto(params) {
     done.style.setProperty("--color", cat.color);
     done.querySelector(".ic-circle").style.background = cat.color;
     done.querySelector("[data-title]").textContent = "Guardado en " + cat.name;
-    done.querySelector("[data-sub]").textContent = `${euros(body.amountCents)} · ${card ? card.name : "Efectivo"} · ${body.repeat ? "cada mes" : dayLabel(body.date)}`;
+    done.querySelector("[data-sub]").textContent = `${euros(body.amountCents)} · ${card ? card.name : "Efectivo"} · ${body.repeat ? "cada mes" + (body.endMonth ? " hasta " + monthLabel(body.endMonth) : "") : dayLabel(body.date)}`;
     const left = done.querySelector("[data-left]");
     if (offline) {
       left.textContent = "Pendiente de enviar";
       left.style.visibility = "visible";
       left.insertAdjacentHTML("afterend", `<span style="font-size:14px;font-weight:600;line-height:1.35">Guardado en este móvil. Se enviará solo al volver la conexión.</span>`);
+    }
+    // Con fecha futura aún no cuenta en la categoría.
+    else if (dayKey(body.date) > dayKey(Date.now())) {
+      left.textContent = "Contará desde el " + dateText(body.date);
+      left.style.visibility = "visible";
     }
     // Cómo queda la categoría tras apuntarlo (solo si tiene presupuesto).
     else api("/month?month=" + monthKey(body.date))
@@ -402,10 +462,9 @@ export function renderNuevoGasto(params) {
       .catch(() => {});
     done.querySelector("[data-again]").addEventListener("click", () => {
       Object.assign(st, clean());
-      merchant.value = q("[name=concept]").value = "";
-      q("[data-concept]").hidden = true;
+      merchant.value = concept.value = "";
+      q("[data-place]").hidden = true;
       q("[data-more]").hidden = false;
-      merchant.placeholder = "¿Dónde? Mercadona…";
       clientKey = newKey();
       keys.setValue("");
       drawData();
@@ -446,7 +505,7 @@ export function renderNuevoGasto(params) {
   }
 
   async function save() {
-    if (!valid() || st.cat === null || st.saving) return;
+    if (!valid() || st.cat === null || !conceptOf() || st.saving) return;
     st.saving = true;
     fail("");
     el.classList.add("guardando");
@@ -457,16 +516,16 @@ export function renderNuevoGasto(params) {
       const body = {
         amountCents: cents(),
         merchant: merchant.value.trim(),
-        concept: q("[name=concept]").value.trim(),
+        concept: conceptOf(),
         categoryId: st.cat,
         cardId: st.card,
       };
       if (fixedId) {
-        await api("/fixed/" + fixedId, { ...body, day: dayOf() });
+        await api("/fixed/" + fixedId, { ...body, day: dayOf(), endMonth: endMonth() });
         return back("/fijos");
       }
       if (wait && !queuedOne(wait.key)) throw new Error("Este gasto ya se ha enviado. Corrígelo desde Historial.");
-      Object.assign(body, { date: when(), repeat: st.repeat, clientKey });
+      Object.assign(body, { date: when(), repeat: st.repeat, endMonth: st.repeat ? endMonth() : null, clientKey });
       try {
         const res = await api("/charges", body);
         if (wait) {
@@ -533,9 +592,11 @@ export function renderNuevoGasto(params) {
         Object.assign(st, { cats: data.categories, cards: data.cards, cat: f.categoryId, card: f.cardId, picked: true, refund: f.amountCents < 0, date: "otra" });
         // El 31 se conserva aunque el próximo mes sea más corto.
         st.other = new Date(2026, 0, f.day, 12).getTime();
+        st.next = f.nextMonth;
+        st.months = f.endMonth ? monthsFrom(f.nextMonth, f.endMonth) : null;
         merchant.value = cat && cat.name === f.name ? "" : f.name;
-        q("[name=concept]").value = f.concept || "";
-        if (f.concept) showConcept();
+        concept.value = f.concept || "";
+        if (merchant.value) showPlace();
         st.firstCard = f.cardId;
         keys.setValue(typed(f.amountCents));
         drawData();
@@ -552,10 +613,10 @@ export function renderNuevoGasto(params) {
       st.firstCard = st.card = data.cardId; // la del último gasto a mano
       if (wait) {
         const w = wait.body;
-        Object.assign(st, { cat: st.cats.some((c) => c.id === w.categoryId) ? w.categoryId : null, card: w.cardId, picked: true, refund: w.amountCents < 0, repeat: !!w.repeat, date: { hoy: "hoy", ayer: "ayer" }[dayLabel(w.date)] || "otra", other: w.date });
+        Object.assign(st, { cat: st.cats.some((c) => c.id === w.categoryId) ? w.categoryId : null, card: w.cardId, picked: true, refund: w.amountCents < 0, repeat: !!w.repeat, months: w.endMonth ? monthsFrom(monthKey(w.date), w.endMonth) : null, date: { hoy: "hoy", ayer: "ayer" }[dayLabel(w.date)] || "otra", other: w.date });
         merchant.value = w.merchant || "";
-        q("[name=concept]").value = w.concept || "";
-        if (w.concept) showConcept();
+        concept.value = w.concept || "";
+        if (merchant.value) showPlace();
         keys.setValue(typed(w.amountCents));
       }
       drawData();

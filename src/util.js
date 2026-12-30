@@ -50,6 +50,9 @@ export const monthKey = (ts) => monthKeyFmt.format(ts).slice(0, 7); // "2026-10"
 const dateKeyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" });
 export const dateKey = (ts) => dateKeyFmt.format(ts);
 
+// Los días que aún no han llegado no cuentan como gastados.
+export const isFuture = (ts, now = Date.now()) => dateKey(ts) > dateKey(now);
+
 // Mes n meses después (o antes, si es negativo): "2026-12", 1 → "2027-01"
 export function shiftMonth(month, n) {
   const [y, m] = month.split("-").map(Number);

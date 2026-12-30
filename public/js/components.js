@@ -2,7 +2,7 @@
 import { api, changed, prefetch } from "./api.js";
 import { busy, html, ICON, iconSize } from "./dom.js";
 import { calcCents, isSum, pressKey, sumShown } from "./cuentas.js";
-import { dayKey, dayTitle, euros, eurosInt, leftShown, monthKey, monthLabel, shiftMonth, timeOf, typedAmount } from "./format.js";
+import { dateText, dayKey, dayOfMonth, dayTitle, euros, eurosInt, leftShown, monthKey, monthLabel, nameOf, placeOf, shiftMonth, timeOf, typedAmount } from "./format.js";
 import { CATEGORY_COLORS, CATEGORY_ICONS, categoryIcon, paintCard } from "./icons.js";
 
 // Agrupa pagos (ya ordenados del más reciente al más antiguo) por día.
@@ -124,11 +124,11 @@ export function movementGroups(charges, { cats, cards, mode = "category", totals
         txt.textContent = timeOf(c.occurredAt) + (card ? " · ···· " + card.last4 : c.walletCard ? " · " + c.walletCard : "");
         sub.append(dot, txt);
       }
-      row.querySelector("[data-merchant]").textContent = c.merchant;
-      if (c.concept) {
+      row.querySelector("[data-merchant]").textContent = nameOf(c);
+      if (placeOf(c)) {
         const note = document.createElement("span");
-        note.style.cssText = "display:block;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
-        note.textContent = c.concept;
+        note.style.cssText = "display:block;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+        note.textContent = placeOf(c);
         row.querySelector("[data-merchant]").after(note);
       }
       row.querySelector("[data-amount]").textContent = euros(c.amountCents);
@@ -138,6 +138,89 @@ export function movementGroups(charges, { cats, cards, mode = "category", totals
     wrap.append(group);
   }
   return wrap;
+}
+
+// Caja de borde punteado: lo que aún no cuenta (sin cobrar, sin enviar). rows: { href, cat, name, sub, error, cents }.
+export function dashedList(title, rows) {
+  const box = html(`<div style="margin-top:10px"><div class="label" style="margin-bottom:6px"></div><div data-rows class="card-box grupo" style="border-style:dashed;border-color:var(--line-dash);border-radius:20px"></div></div>`);
+  box.querySelector(".label").textContent = title;
+  box.querySelector("[data-rows]").append(
+    ...rows.map(({ href, cat, name, sub, error, cents }) => {
+      const a = html(`<a data-press><span data-ic class="ic-circle"></span><span style="flex:1;min-width:0"><span data-n style="display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><span data-s style="display:block;font-size:13px;font-weight:500;color:var(--muted)"></span></span><span data-a style="font-size:17px;font-weight:800;white-space:nowrap;color:var(--muted)"></span></a>`);
+      a.href = href;
+      if (cat) {
+        a.querySelector("[data-ic]").style.background = cat.color;
+        a.querySelector("[data-ic]").innerHTML = categoryIcon(cat.icon, 20);
+      } else a.querySelector("[data-ic]").innerHTML = ICON.alert;
+      a.querySelector("[data-n]").textContent = name;
+      a.querySelector("[data-s]").textContent = error || sub;
+      if (error) a.querySelector("[data-s]").style.color = "var(--danger)";
+      a.querySelector("[data-a]").textContent = euros(cents);
+      return a;
+    })
+  );
+  return box;
+}
+
+// Lo que ya se sabe que se va a cobrar ese mes, pero cuyo día no ha llegado. No suma en ninguna cifra.
+export const upcomingList = (charges, cats) =>
+  dashedList(
+    "Todavía no cobrado",
+    charges.map((c) => ({
+      href: c.id ? "#/pago?id=" + c.id : "#/nuevo-gasto?fijo=" + c.fixedId,
+      cat: cats.find((k) => k.id === c.categoryId),
+      name: nameOf(c),
+      sub: (c.amountCents < 0 ? "Llega el " : "Se cobra el ") + dateText(c.occurredAt),
+      cents: c.amountCents,
+    }))
+  );
+
+// Hoja "¿Hasta cuándo?" de un gasto de cada mes. from: mes del primer cobro que cuenta; months: los que hay puestos (null = sin
+// límite). onDone recibe los meses o null; onOff, si se puede, lo deja de repetir.
+export function limitSheet({ day, from, months, min = 2, more = false }, onDone, onOff) {
+  const { sheet, close } = openSheet("¿Hasta cuándo?", `Elige cuántos meses ${more ? "más " : ""}se cobra. Después, Dipper deja de apuntarlo.`);
+  const MAX = 60;
+  let n = Math.max(min, Math.min(MAX, months || 3));
+  const box = html(`
+    <div class="pasos">
+      <div>
+        <button type="button" class="round-btn" data-press aria-label="Un mes menos">${iconSize(ICON.minus, 24)}</button>
+        <span data-n style="font-size:min(42px,10.5vw);cursor:default" aria-live="polite"></span>
+        <button type="button" class="round-btn" data-press aria-label="Un mes más">${iconSize(ICON.plus, 24)}</button>
+      </div>
+      <p aria-live="polite"><span>Último cobro</span><b></b></p>
+      <button type="button" data-ok class="btn btn-lima"></button>
+      <button type="button" data-none class="btn btn-white" style="margin-top:8px">Sin límite</button>
+      <button type="button" data-off class="link-u" style="display:block;margin:16px auto 0;font-size:15px" hidden>No repetir</button>
+    </div>
+  `);
+  const [down, num, up] = box.firstElementChild.children;
+  const draw = () => {
+    const text = n === 1 ? "1 mes" : n + " meses";
+    const last = shiftMonth(from, n - 1);
+    num.textContent = text;
+    box.querySelector("b").textContent = dayOfMonth(day, last) + (last.slice(0, 4) === monthKey(Date.now()).slice(0, 4) ? "" : " de " + last.slice(0, 4));
+    box.querySelector("[data-ok]").textContent = more ? text + " más" : "Durante " + text;
+    down.disabled = n <= min;
+    up.disabled = n >= MAX;
+  };
+  const step = (d) => () => {
+    n += d;
+    draw();
+  };
+  down.addEventListener("click", step(-1));
+  up.addEventListener("click", step(1));
+  const end = (fn) => () => {
+    close();
+    fn();
+  };
+  box.querySelector("[data-ok]").addEventListener("click", end(() => onDone(n)));
+  box.querySelector("[data-none]").addEventListener("click", end(() => onDone(null)));
+  const off = box.querySelector("[data-off]");
+  off.hidden = !onOff;
+  if (onOff) off.addEventListener("click", end(onOff));
+  draw();
+  sheet.append(box);
 }
 
 // Fichas de tarjeta (estilo de Nuevo gasto): tus tarjetas y al final "Efectivo / Otros" (id null).

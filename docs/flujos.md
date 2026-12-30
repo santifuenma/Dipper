@@ -18,6 +18,7 @@ pantalla, se indica con 📱 (ver [`auditoria.md`](auditoria.md)).
 - [Editar un pago](#editar-un-pago)
 - [Gasto a mano](#gasto-a-mano)
 - [Gastos fijos](#gastos-fijos)
+- [Todavía no cobrado](#todavía-no-cobrado)
 - [Buscar, comparar y descargar](#buscar-comparar-y-descargar)
 - [Tarjetas y categorías](#tarjetas-y-categorías)
 - [Mes y presupuesto](#mes-y-presupuesto)
@@ -180,7 +181,7 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 
 | Regla | Detalle |
 |---|---|
-| Datos | Importe distinto de 0 (hasta 1.000.000 €; con "Devolución" se guarda en negativo y resta), categoría obligatoria, tarjeta opcional (Efectivo), comercio opcional (si falta, el nombre de la categoría), fecha Hoy / Ayer / Otra. |
+| Datos | Importe distinto de 0 (hasta 1.000.000 €; con "Devolución" se guarda en negativo y resta), concepto y categoría obligatorios (el concepto lo pide la web; la API lo admite vacío, para la app de iPhone), tarjeta opcional (Efectivo), lugar opcional (si falta, el nombre de la categoría), fecha Hoy / Ayer / Otra. |
 | Fecha | Entre 400 días atrás y un año por delante; si no, error (nunca se guarda con otra fecha). "Otra fecha" se guarda a las 12:00. |
 | Estado | Entra ya resuelto. |
 | De partida | La tarjeta del último gasto a mano (`GET /api/charges/new`). |
@@ -192,12 +193,22 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 
 | Regla | Detalle |
 |---|---|
-| Crear | Nuevo gasto con **Cada mes**: se guarda el gasto y además se repite desde el mes siguiente, el mismo día. Si la fecha es de un mes anterior, también se apunta el actual cuando toque. |
+| Crear | Nuevo gasto con **Cada mes**: se guarda el gasto y además se repite desde el mes siguiente, el mismo día, sin límite o hasta un último mes. Si la fecha es de un mes anterior, también se apunta el actual cuando toque. |
 | Cuándo se apuntan | Al pedir un mes (`GET /api/month`) se apuntan los que ya tocaban. No hay tarea programada. Si no se abre la app en más de un año, solo los últimos 12 meses. |
 | Día | El 29, 30 o 31 cae en el último día de los meses más cortos. |
 | Sin duplicados | Cada uno lleva la clave `fijo:id:mes`: dos dispositivos a la vez no lo apuntan dos veces y, si se borra el de un mes, no vuelve a aparecer. |
-| Cambiar o borrar | Vale para los próximos meses; lo ya apuntado se queda. |
+| Límite | `end_month` es el último mes en que se cobra (`endMonth` en la API; `null` = sin límite), contando el primero: 3 meses son 3 cobros. Tras el último, deja de apuntarse y sale de la lista; sus pagos se quedan. Si no se manda al cambiarlo (app de iPhone), no se toca. |
+| Cambiar o borrar | Vale para los próximos cobros; lo ya cobrado se queda. Si el primero está apuntado con fecha futura, se cambia o se borra con él. |
 | Categoría borrada | El gasto fijo sigue, sin categoría: los siguientes entran en Por revisar. Si se borra la tarjeta, sigue sin tarjeta. |
+
+## Todavía no cobrado
+
+| Regla | Detalle |
+|---|---|
+| Qué es | Un pago (fijo o no) con fecha posterior a hoy en hora de Madrid, y los gastos fijos que tocan en un mes que no ha llegado o en un día de este que falta. |
+| No suma | Ni en el total, ni en tarjetas, categorías, comparación, buscador ni avisos. Al llegar su día cuenta solo, sin hacer nada. |
+| Dónde sale | `GET /api/month` los da aparte: `upcoming` (los de `id: null` aún no están apuntados y llevan `fixedId`) y `upcomingTotalCents`. Se ven en Historial. |
+| Avanzar de mes | Siempre se puede pasar al mes que viene, aunque esté vacío, y hasta el último con pagos si es más tarde (`latest`). |
 
 ## Buscar, comparar y descargar
 

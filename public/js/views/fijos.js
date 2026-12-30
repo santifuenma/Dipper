@@ -3,7 +3,7 @@
 import { api } from "../api.js";
 import { drawEuros, emptyNote, swipeList, swipeRow } from "../components.js";
 import { html, ICON } from "../dom.js";
-import { euros, monthLabel } from "../format.js";
+import { euros, monthLabel, nameOf } from "../format.js";
 import { categoryIcon } from "../icons.js";
 
 export function renderFijos() {
@@ -32,6 +32,7 @@ export function renderFijos() {
   let items = [];
   let picked = null; // día tocado en el calendario
 
+  const title = (f) => nameOf({ concept: f.concept, merchant: f.name });
   const cat = (f) => data.categories.find((c) => c.id === f.categoryId);
 
   function draw() {
@@ -58,7 +59,7 @@ export function renderFijos() {
         cell.type = "button";
         cell.classList.add(color ? "papel" : "sin");
         if (color) cell.style.background = color;
-        cell.setAttribute("aria-label", `Día ${d}, ${mine.map((f) => f.name).join(" y ")}`);
+        cell.setAttribute("aria-label", `Día ${d}, ${mine.map((f) => title(f)).join(" y ")}`);
         cell.setAttribute("aria-pressed", picked === d ? "true" : "false");
         cell.addEventListener("click", () => pick(picked === d ? null : d));
       }
@@ -93,8 +94,8 @@ export function renderFijos() {
     if (c) ic.style.background = c.color;
     else ic.classList.add("sin");
     ic.innerHTML = c ? categoryIcon(c.icon, 20) : ICON.alert;
-    a.querySelector("b").textContent = f.name;
-    a.querySelector("small").textContent = "El día " + f.day;
+    a.querySelector("b").textContent = title(f);
+    a.querySelector("small").textContent = "El día " + f.day + (f.endMonth ? " · hasta " + monthLabel(f.endMonth) : "");
     a.querySelector("strong").textContent = euros(f.amountCents);
     const r = swipeRow(a, {
       editHref: a.href,

@@ -52,6 +52,10 @@ export const dayTitle = (ts) => {
 // "hoy · 18:42"
 export const when = (ts) => dayLabel(ts) + " · " + timeOf(ts);
 
+// Lo que nombra un gasto: su concepto y, si no tiene, el comercio. placeOf: el comercio, cuando va aparte y se ha puesto.
+export const nameOf = (c) => c.concept || c.merchant;
+export const placeOf = (c) => (c.concept && !c.noMerchant ? c.merchant : "");
+
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 // "2026-10" -> "octubre" (o "octubre 2025" si no es este año)
@@ -60,6 +64,13 @@ export function monthLabel(m) {
   const thisYear = Number(monthKey(Date.now()).slice(0, 4));
   return MONTHS[mo - 1] + (y === thisYear ? "" : " " + y);
 }
+
+// "5 de marzo". Con un día que ese mes no tiene, el último.
+export const dayOfMonth = (day, month) => {
+  const [y, m] = month.split("-").map(Number);
+  return `${Math.min(day, new Date(Date.UTC(y, m, 0)).getUTCDate())} de ${MONTHS[m - 1]}`;
+};
+export const dateText = (ts) => dayOfMonth(Number(dayKey(ts).slice(8)), monthKey(ts));
 
 // "120 € menos que en noviembre a estas alturas"; vacío si no hay mes anterior con el que comparar.
 export function compareText(data, short = false) {

@@ -2,8 +2,9 @@
 // No hace falta ninguna tarea programada: al pedir un mes se apuntan los que ya tocaban.
 import { activeIn, categoriesStmt } from "./categories.js";
 import { normalize } from "./merchants.js";
-import { dateKey, json, monthKey, readJson, shiftMonth } from "./util.js";
+import { dateKey, isFuture, json, monthKey, readJson, shiftMonth } from "./util.js";
 
+const MAX_MONTHS = 120; // lo más lejos que se puede poner el último cobro
 const MAX_BACK = 12; // si no se abre la app en más de un año, no se apuntan los más antiguos
 
 // El día del mes en que toca; el 31 cae en el último día de los meses más cortos. A mediodía, para que sea ese día en Madrid.
@@ -12,19 +13,61 @@ export function dueDate(month, day) {
   return Date.UTC(y, m - 1, Math.min(day, new Date(Date.UTC(y, m, 0)).getUTCDate()), 11);
 }
 
-// Meses que ya tocaban y no se han apuntado.
-export function dueMonths(lastMonth, day, now = Date.now()) {
+// Meses que ya tocaban y no se han apuntado, sin pasar del último en que se cobra (null = sin límite).
+export function dueMonths(lastMonth, day, now = Date.now(), endMonth = null) {
   const current = monthKey(now);
   const today = dateKey(now);
   const out = [];
-  for (let m = shiftMonth(lastMonth, 1); m <= current; m = shiftMonth(m, 1)) {
+  const stop = endMonth && endMonth < current ? endMonth : current;
+  for (let m = shiftMonth(lastMonth, 1); m <= stop; m = shiftMonth(m, 1)) {
     if (dateKey(dueDate(m, day)) <= today) out.push(m);
   }
   return out.slice(-MAX_BACK);
 }
 
 export const dueStmt = (env, userId) =>
-  env.DB.prepare("SELECT * FROM fixed_expenses WHERE user_id = ? AND last_month < ?").bind(userId, monthKey(Date.now()));
+  env.DB.prepare("SELECT * FROM fixed_expenses WHERE user_id = ? AND last_month < ? AND (end_month IS NULL OR end_month > last_month)").bind(userId, monthKey(Date.now()));
+
+// Los que siguen en marcha: ni borrados ni con el último cobro ya apuntado.
+export const activeStmt = (env, userId) =>
+  env.DB.prepare("SELECT * FROM fixed_expenses WHERE user_id = ? AND (end_month IS NULL OR end_month > last_month) ORDER BY day, id").bind(userId);
+
+// Los de ese mes que aún no se han cobrado, con la forma de un pago pero sin id: no están apuntados, solo se enseñan.
+export function upcomingFixed(rows, month, categories, now = Date.now()) {
+  return rows
+    .filter((f) => f.last_month < month && (!f.end_month || month <= f.end_month) && isFuture(dueDate(month, f.day), now))
+    .map((f) => {
+      const cat = categories.find((c) => c.id === f.category_id && activeIn(c, month));
+      return {
+        id: null,
+        fixedId: f.id,
+        amountCents: f.amount_cents,
+        merchant: f.name,
+        noMerchant: f.merchant_key === "" ? 1 : 0,
+        concept: f.concept,
+        cardId: f.card_id,
+        categoryId: cat ? cat.id : null,
+        status: cat ? "done" : "pending",
+        occurredAt: dueDate(month, f.day),
+        fixed: 1,
+      };
+    });
+}
+
+// El primer cobro de uno creado con fecha futura ya está apuntado, pero aún no ha llegado su día. Por gasto fijo: su mes.
+async function waitingMonths(env, userId) {
+  const { results } = await env.DB.prepare("SELECT ingest_key AS k, occurred_at AS at FROM charges WHERE user_id = ? AND ingest_key LIKE 'fijo:%' AND occurred_at > ?").bind(userId, Date.now()).all();
+  const out = new Map();
+  for (const r of results) {
+    const [, id, month] = r.k.split(":");
+    if (isFuture(r.at) && !(out.get(Number(id)) <= month)) out.set(Number(id), month);
+  }
+  return out;
+}
+const dropWaiting = (env, userId, id, month) => env.DB.prepare("DELETE FROM charges WHERE user_id = ? AND ingest_key = ?").bind(userId, `fijo:${id}:${month}`);
+
+// Último mes en que se cobra: null = sin límite. Devuelve si vale, contando desde el mes del próximo cobro.
+export const validEnd = (end, from) => end === null || (typeof end === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(end) && end >= from && end <= shiftMonth(from, MAX_MONTHS));
 
 // Apunta los que tocan. La clave "fijo:id:mes" es única: dos dispositivos a la vez no lo apuntan dos veces, y si se borra
 // un mes no vuelve a aparecer. Devuelve si ha apuntado algo.
@@ -34,7 +77,7 @@ export async function applyFixed(env, userId, rows) {
   const cats = rows.length ? (await categoriesStmt(env, userId).all()).results : [];
   const catIn = (f, m) => (cats.some((c) => c.id === f.category_id && activeIn(c, m)) ? f.category_id : null);
   for (const f of rows) {
-    const months = dueMonths(f.last_month, f.day);
+    const months = dueMonths(f.last_month, f.day, Date.now(), f.end_month);
     if (!months.length) continue;
     for (const m of months) {
       stmts.push(
@@ -55,10 +98,10 @@ export async function createFixed(env, userId, c) {
   const before = shiftMonth(monthKey(Date.now()), -1);
   const month = monthKey(c.when);
   const res = await env.DB.prepare(
-    `INSERT INTO fixed_expenses (user_id, name, merchant_key, concept, amount_cents, category_id, card_id, day, last_month, created_at, client_key)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO fixed_expenses (user_id, name, merchant_key, concept, amount_cents, category_id, card_id, day, last_month, created_at, client_key, end_month)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
-    .bind(userId, c.name, c.key, c.concept, c.amount, c.categoryId, c.cardId, Number(dateKey(c.when).slice(8)), month > before ? month : before, Date.now(), c.clientKey)
+    .bind(userId, c.name, c.key, c.concept, c.amount, c.categoryId, c.cardId, Number(dateKey(c.when).slice(8)), month > before ? month : before, Date.now(), c.clientKey, c.endMonth)
     .run();
   return res.meta.last_row_id;
 }
@@ -78,19 +121,24 @@ export function calendarOf(now) {
 async function list(env, user) {
   const [rowsRes, catsRes, cardsRes] = await env.DB.batch([
     env.DB.prepare(
-      `SELECT id, name, concept, amount_cents AS amountCents, category_id AS categoryId, card_id AS cardId, day, last_month AS lastMonth
-       FROM fixed_expenses WHERE user_id = ? ORDER BY day, id`
+      `SELECT id, name, merchant_key = '' AS noMerchant, concept, amount_cents AS amountCents, category_id AS categoryId, card_id AS cardId, day, last_month AS lastMonth, end_month AS endMonth
+       FROM fixed_expenses WHERE user_id = ? AND (end_month IS NULL OR end_month > last_month) ORDER BY day, id`
     ).bind(user.id),
     categoriesStmt(env, user.id),
     env.DB.prepare("SELECT id, name, last4, color FROM cards WHERE user_id = ? ORDER BY id").bind(user.id),
   ]);
   const calendar = calendarOf(Date.now());
+  const waiting = await waitingMonths(env, user.id);
   // monthDay: el día en que cae este mes (el 31 puede ser el 30 o el 28).
-  const items = rowsRes.results.map(({ lastMonth, ...f }) => ({ ...f, monthDay: Math.min(f.day, calendar.days), nextAt: dueDate(shiftMonth(lastMonth, 1), f.day) }));
+  // nextMonth: el del próximo cobro; endMonth: el del último, o null si no tiene límite.
+  const items = rowsRes.results.map(({ lastMonth, ...f }) => {
+    const nextMonth = waiting.get(f.id) || shiftMonth(lastMonth, 1);
+    return { ...f, monthDay: Math.min(f.day, calendar.days), nextMonth, nextAt: dueDate(nextMonth, f.day) };
+  });
   return json({ items, calendar, totalCents: items.reduce((a, f) => a + f.amountCents, 0), categories: catsRes.results, cards: cardsRes.results });
 }
 
-// Cambiar uno vale para los próximos meses; lo ya apuntado no se toca.
+// Cambiar uno vale para los próximos cobros; lo ya cobrado no se toca. Sin endMonth en lo que llega, el límite se queda igual.
 async function update(request, env, user, id) {
   const b = await readJson(request);
   const amount = Math.round(Number(b.amountCents));
@@ -106,16 +154,27 @@ async function update(request, env, user, id) {
   }
   const typed = String(b.merchant || "").trim().slice(0, 80);
   const concept = String(b.concept || "").trim().slice(0, 80) || null;
-  const res = await env.DB.prepare(
-    "UPDATE fixed_expenses SET name = ?, merchant_key = ?, concept = ?, amount_cents = ?, category_id = ?, card_id = ?, day = ? WHERE id = ? AND user_id = ?"
-  )
-    .bind(typed || cat.name, normalize(typed), concept, amount, cat.id, cardId, b.day, id, user.id)
-    .run();
-  return res.meta.changes ? json({ ok: true }) : json({ error: "Ese gasto fijo ya no existe." }, 404);
+  const old = await env.DB.prepare("SELECT last_month, end_month FROM fixed_expenses WHERE id = ? AND user_id = ?").bind(id, user.id).first();
+  if (!old) return json({ error: "Ese gasto fijo ya no existe." }, 404);
+  const wait = (await waitingMonths(env, user.id)).get(id);
+  const last = wait ? shiftMonth(wait, -1) : old.last_month;
+  const end = b.endMonth === undefined ? old.end_month : b.endMonth;
+  if (b.endMonth !== undefined && !validEnd(end, shiftMonth(last, 1))) return json({ error: "Elige hasta qué mes se cobra." }, 400);
+  await env.DB.batch([
+    // El que esperaba a su día se quita y vuelve a salir con los datos nuevos.
+    ...(wait ? [dropWaiting(env, user.id, id, wait)] : []),
+    env.DB.prepare(
+      "UPDATE fixed_expenses SET name = ?, merchant_key = ?, concept = ?, amount_cents = ?, category_id = ?, card_id = ?, day = ?, last_month = ?, end_month = ? WHERE id = ? AND user_id = ?"
+    ).bind(typed || cat.name, normalize(typed), concept, amount, cat.id, cardId, b.day, last, end, id, user.id),
+  ]);
+  return json({ ok: true });
 }
 
+// Lo ya cobrado se queda; el que esperaba a su día se va con él.
 async function remove(env, user, id) {
+  const wait = (await waitingMonths(env, user.id)).get(id);
   const res = await env.DB.prepare("DELETE FROM fixed_expenses WHERE id = ? AND user_id = ?").bind(id, user.id).run();
+  if (res.meta.changes && wait) await dropWaiting(env, user.id, id, wait).run();
   return res.meta.changes ? json({ ok: true }) : json({ error: "Ese gasto fijo ya no existe." }, 404);
 }
 
