@@ -2,6 +2,7 @@
 // siguientes. Un mes sin tocar copia el último anterior; los pasados conservan el que tenían.
 // Todo parte del dinero para el mes (sueldo, paga o lo que se quiera gastar): menos el ahorro, es lo que se reparte.
 import { activeIn, categoriesStmt } from "./categories.js";
+import { activeStmt } from "./fixed.js";
 import { LAST_WORKDAY } from "./payday.js";
 import { json, justStarted, monthKey, readJson, shiftMonth } from "./util.js";
 
@@ -41,16 +42,26 @@ export function applyBudgets(rows, categories, monthly, month) {
 }
 
 // Lleva el reparto a un total, en proporción a lo que tiene cada categoría y en euros enteros que suman justo.
-// Las que están a 0 siguen a 0; si todas lo están, a partes iguales.
-export function fitBudget(categories, targetCents) {
+// Las que están a 0 siguen a 0; si todas lo están, a partes iguales. minCents: lo que ya tiene comprometido una categoría (sus
+// gastos fijos), de lo que no baja mientras quepa. step: de cuántos en cuántos euros se redondea.
+export function fitBudget(categories, targetCents, step = 1) {
   const target = Math.max(0, Math.floor(targetCents / 100));
-  const now = sum(categories, (c) => c.budgetCents);
-  const weight = (c) => (now ? c.budgetCents / now : 1 / categories.length);
-  const parts = categories.map((c) => ({ id: c.id, exact: target * weight(c), euros: Math.floor(target * weight(c) + 1e-6) }));
-  let loose = target - sum(parts, (p) => p.euros);
-  // Los euros sueltos del redondeo, a las que más decimales perdieron.
-  for (const p of [...parts].filter((x) => x.exact > 0).sort((a, b) => b.exact - b.euros - (a.exact - a.euros))) if (loose > 0) (p.euros++, loose--);
-  return parts.map((p) => ({ id: p.id, budgetCents: p.euros * 100 }));
+  let rest = target;
+  const base = categories.map((c) => {
+    const min = Math.min(rest, Math.ceil((c.minCents || 0) / 100 / step) * step);
+    rest -= min;
+    return { id: c.id, min, over: Math.max(0, c.budgetCents / 100 - min), now: c.budgetCents };
+  });
+  const over = sum(base, (b) => b.over);
+  const now = sum(base, (b) => b.now);
+  const weight = (b) => (over ? b.over / over : now ? b.now / now : 1 / base.length);
+  const parts = base.map((b) => ({ ...b, exact: rest * weight(b), euros: Math.floor((rest * weight(b)) / step + 1e-6) * step }));
+  let loose = rest - sum(parts, (p) => p.euros);
+  // Los euros sueltos del redondeo, a las que más perdieron; si no llega a un paso entero, a la más grande.
+  const live = parts.filter((x) => x.exact > 0);
+  for (const p of [...live].sort((a, b) => b.exact - b.euros - (a.exact - a.euros))) if (loose >= step) ((p.euros += step), (loose -= step));
+  if (loose && live.length) live.reduce((a, b) => (b.exact > a.exact ? b : a)).euros += loose;
+  return parts.map((p) => ({ id: p.id, budgetCents: (p.min + p.euros) * 100 }));
 }
 
 // Suma a un mes lo que sobró del anterior (0 = nada). El siguiente vuelve a 0: no se arrastra.
@@ -76,13 +87,17 @@ async function sameMonth(request, env, user) {
   return json({ ok: true });
 }
 
-async function fit(request) {
-  const { categories, targetCents } = await readJson(request);
+// start: el reparto de la bienvenida, en decenas y sin bajar a ninguna de lo que suman sus gastos fijos.
+async function fit(request, env, user) {
+  const { categories, targetCents, start } = await readJson(request);
   const ok = (n) => Number.isFinite(n) && n >= 0 && n <= MAX;
   if (!Array.isArray(categories) || !categories.length || categories.length > 200 || !ok(targetCents) || !categories.every((c) => c && Number.isInteger(c.id) && ok(c.budgetCents))) {
     return json({ error: "Algún importe no es válido." }, 400);
   }
-  return json({ categories: fitBudget(categories, targetCents) });
+  if (start !== true) return json({ categories: fitBudget(categories.map(({ id, budgetCents }) => ({ id, budgetCents })), targetCents) });
+  const { results } = await activeStmt(env, user.id).all();
+  const fixed = (id) => Math.max(0, sum(results.filter((f) => f.category_id === id), (f) => f.amount_cents));
+  return json({ categories: fitBudget(categories.map((c) => ({ id: c.id, budgetCents: c.budgetCents, minCents: fixed(c.id) })), targetCents, 10) });
 }
 
 async function save(request, env, user) {
@@ -231,7 +246,7 @@ export function cutPlan(categories, monthlyCents, pendingCents = 0, unsavedCents
 }
 
 export async function handleBudget(request, env, url, user) {
-  if (url.pathname === "/api/budget/fit" && request.method === "POST") return fit(request);
+  if (url.pathname === "/api/budget/fit" && request.method === "POST") return fit(request, env, user);
   if (url.pathname === "/api/month/same" && request.method === "POST") return sameMonth(request, env, user);
   if (url.pathname === "/api/budget" && request.method === "POST") return save(request, env, user);
   return null;

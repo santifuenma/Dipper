@@ -172,27 +172,35 @@ Historial y Presupuesto.
 
 ## Bienvenida
 
-- **Para qué**: guiar a las cuentas nuevas en lo que tienen que aprender y definir. El Inicio manda
-  aquí mientras el paso guardado sea < 8; el servidor recuerda el paso (se retoma al reabrir la app, en
-  otro dispositivo, o al volver de Tarjeta y Apple Pay).
-- **Barra**: atrás (desde el paso 2), 8 segmentos de progreso (el actual y los anteriores en `--ink`) y
-  **Saltar** (no en el primero ni en el último).
-- **Pasos** (título 32/800, subtítulo 15/500 `--muted`, botón lima abajo; ninguno hace scroll a 402×778 ni
-  a 375×667):
-  1. **Bienvenida** — "Hola, Nombre" y 3 *pasos numerados*: tus pagos llegan solos, tú eliges la categoría, ves cuánto te queda. Nota punteada "Son unos 2 minutos…". **Empezar**.
-  2. **Dinero** — "¿Cuánto dinero tienes para el mes?" ("Tu sueldo, tu paga o lo que quieras gastar.") y la ficha "¿Qué día cobras?", que no es obligatoria. Importe 64/800 con − y + (de 50 en 50 €) y hoja de teclado al tocarlo (`askAmount`). **Continuar** guarda.
-  3. **Categorías** — "Reparte tu dinero": arriba, cómo cuadra (*Cuadre del reparto*: Ahorro, "sin repartir · Repartir" o "Te pasas · Ajustar"), y una fila por categoría (`budgetRow`, sin "gastado"). **Continuar** guarda total y categorías.
-  4. **Tarjetas** — lista de las que ya hay (mini tarjeta de color, nombre, ···· 1234) y recuadro punteado **Añadir tarjeta** → Nueva tarjeta (al guardar vuelve aquí).
-  5. **Apple Pay** — la *guía del atajo* de 8 pasos ahí mismo (la misma de Conectar Apple Pay), un paso por pantalla: **Siguiente** avanza, ‹ retrocede dentro de la guía y, en el último, el botón pasa a **Continuar**. **Lo haré luego** salta el paso.
-  6. **Avisos** — si el servidor no tiene claves VAPID, se salta. Sin la app instalada en la pantalla de inicio: 3 pasos para instalarla. Con ella: **Activar avisos** (pide el permiso) o **Ahora no**.
-  7. **Face ID** — se salta si el iPhone no lo admite o ya está activado. **Activar Face ID** o **Ahora no**.
-  8. **Todo listo** — 3 pasos numerados (revisar pagos, añadir a mano, historial). **Ir al inicio** marca la bienvenida como terminada.
+- **Para qué**: preparar el primer mes de las cuentas nuevas con sus números reales y enseñar el gesto de elegir categoría. El
+  Inicio manda aquí mientras el paso guardado sea < 8; el servidor recuerda el paso (se retoma al reabrir la app, en otro
+  dispositivo o al volver de Conectar Apple Pay).
+- **Barra**: atrás (desde el paso 2), 9 segmentos de progreso (el actual y los anteriores en `--ink`) y **Saltar** (no en el
+  primero, en Apple Pay ni en el último). Saltar no guarda lo tocado en ese paso.
+- **Pasos** (título 32/800, 28 en pantallas bajas; subtítulo 15/500 `--muted`; botón lima abajo; solo se desliza la lista de gastos fijos
+  y la de categorías):
+  1. **Hola, Nombre** — un pago de muestra cae en Súper, el líquido sube y lo que queda baja. **Empezar**.
+  2. **¿Cuánto dinero tienes para el mes?** — cifra 64/800 con − y + (de 50 en 50 €); tocarla la escribe (`askAmount`). Debajo, la ficha
+     "¿Qué día cobras?", que no es obligatoria.
+  3. **¿Quieres ahorrar algo?** — barra Ahorro / Para gastar y fichas Nada, 5 %, 10 %, 20 % y Otra cantidad; tocar la cifra también la escribe.
+  4. **¿Qué pagas todos los meses?** — Alquiler, Luz, Internet y móvil, Netflix (sin importe: lo pone cada uno) y los gastos fijos que ya
+     tenga. Tocar uno abre la *hoja de importe* con la ficha "Se paga el día 1"; el círculo de la derecha lo quita. **Otro gasto fijo**
+     pide nombre y categoría. Si hace falta, se crea la categoría Casa y va la primera.
+  5. **Así queda tu mes** — ya repartido, con los gastos fijos dentro. Pastilla "Todo repartido", "Quedan 40 € · Repartir" o "Te pasas
+     40 € · Ajustar" y una *fila de presupuesto* por categoría. Tocarla escribe el importe o la quita (no si tiene pagos o gastos fijos).
+     **Añadir categoría** ofrece diez y **Nueva**.
+  6. **Prueba tu primer pago** — 12 € en Bar Manolo: hay que tocar una categoría. Es de mentira, no se guarda.
+  7. **Que los pagos lleguen solos** — qué hace y **Conectar Apple Pay**, que abre su pantalla, o **Lo haré luego**. Si ya ha llegado algo del
+     atajo, el botón pasa a **Continuar**.
+  8. **Dos cosas más** — interruptores de Avisos y Face ID. Sin la app en la pantalla de inicio, en lugar de Avisos se explica cómo
+     añadirla. Se salta si no hay nada que ofrecer.
+  9. **Listo, Nombre** — lo que queda y los recuadros del mes, con las cifras de Inicio. Al llegar aquí la bienvenida ya está terminada.
 - **Después**: en el Inicio, la primera vez, una *guía de 3 globos* (categorías, Historial, +). Luego, mientras
   falte algo (tarjeta, Apple Pay, avisos, Face ID), un recuadro punteado "Falta conectar Apple Pay" con ✕ para
   quitarlo; si todo está hecho se quita solo.
-- **Repetir**: Ajustes → **Guía de bienvenida** vuelve al paso 1 y a enseñar los globos.
+- **Repetir**: Ajustes → **Guía de bienvenida** vuelve al paso 1 y a enseñar los globos. Se ve lo que ya hay y solo se guarda lo que cambie.
 - **API**: `GET /api/onboarding` (paso, guía, recordatorio y `checklist` de lo configurado),
-  `POST /api/onboarding` (`step` | `tourSeen` | `reminderOff` | `restart`); además `user.onboarding` en
+  `POST /api/onboarding` (`step` | `tourSeen` | `reminderOff` | `restart`), `POST /api/budget`, `POST /api/budget/fit` (`start`), `POST /api/fixed`, `POST /api/categories`; además `user.onboarding` en
   `/api/auth/me`, login y registro.
 
 ## Historial

@@ -225,7 +225,7 @@ exigen sesión.
 | `GET` | `/api/export` | Todos los pagos en CSV |
 | `GET` · `POST` | `/api/remembered` | Comercios recordados: listar, cambiar la categoría u olvidar |
 | `GET` | `/api/charges/new` · `/api/suggest?comercio=` | Lo que necesita Nuevo gasto y la categoría que le toca a un comercio |
-| `GET` · `POST` | `/api/fixed` · `/api/fixed/:id` · `/delete` | Listar, cambiar y borrar gastos fijos (se crean con `repeat` en `/api/charges`) |
+| `GET` · `POST` | `/api/fixed` · `/api/fixed/:id` · `/delete` | Listar, crear, cambiar y borrar gastos fijos (también se crean con `repeat` en `/api/charges`) |
 | `POST` | `/api/charges` · `/api/charges/:id/delete` · `/restore` | Añadir un gasto o devolución a mano (con `repeat`, cada mes) borrar un pago o deshacerlo (30 días) |
 | `GET` · `POST` | `/api/cards` · `/api/cards/:id` · `/delete` | Listar, crear, editar y borrar tarjetas |
 | `GET` · `POST` | `/api/categories` · `/api/categories/:id` · `/delete` | Listar, crear, editar y borrar categorías |
