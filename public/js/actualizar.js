@@ -8,6 +8,7 @@ import { dots } from "./components.js";
 import { html } from "./dom.js";
 
 const SLOW = 30000; // más que esto es que algo va mal
+const AGAIN = 5000; // si falla, se reintenta solo hasta SLOW: puede ser que se esté publicando en ese momento
 const SEEN = 900; // lo mínimo que se ve la pantalla, para que se pueda leer
 const LAST = "dipper_actualizada";
 // Pantallas en las que solo se mira. En las demás se espera: puede haber algo a medias.
@@ -41,10 +42,16 @@ export function watchUpdates(reg) {
 
   function follow(worker) {
     if (!worker || justDone()) return;
-    state = "bajando";
-    clearTimeout(slow);
-    slow = setTimeout(fail, SLOW);
-    worker.addEventListener("statechange", () => worker.state === "redundant" && state === "bajando" && fail());
+    if (state !== "bajando") {
+      state = "bajando";
+      clearTimeout(slow);
+      slow = setTimeout(fail, SLOW);
+    }
+    worker.addEventListener("statechange", () => {
+      if (worker.state !== "redundant" || state !== "bajando") return;
+      if (navigator.onLine) setTimeout(() => state === "bajando" && check(), AGAIN);
+      else fail();
+    });
     look();
   }
 

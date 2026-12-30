@@ -6,19 +6,29 @@
 // La API (/api/) nunca se guarda: los datos siempre vienen del servidor.
 
 const VERSION = "__VERSION__";
-const ASSETS = __ASSETS__;
+const ASSETS = __ASSETS__; // archivo: huella de su contenido
 const CACHE = "dipper-app-" + VERSION;
 const FONTS = "dipper-fuentes";
 
 self.addEventListener("install", (e) => {
-  // "reload": se baja de la red, no de la caché del navegador, para guardar la versión nueva de verdad.
   e.waitUntil(
     caches
       .open(CACHE)
-      .then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: "reload" }))))
+      .then((c) => Promise.all(Object.entries(ASSETS).map(([url, hash]) => save(c, url, hash))))
       .then(() => self.skipWaiting())
   );
 });
+
+// Mientras se publica, el servidor mezcla unos segundos archivos nuevos y viejos: si alguno no es el de esta versión, no se
+// instala y la app lo vuelve a intentar. "reload": se baja de la red, no de la caché del navegador.
+async function save(cache, url, hash) {
+  const res = await fetch(new Request(url, { cache: "reload" }));
+  if (!res.ok) throw new Error(url + " " + res.status);
+  const sum = await crypto.subtle.digest("SHA-256", await res.clone().arrayBuffer());
+  const hex = [...new Uint8Array(sum)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  if (!hex.startsWith(hash)) throw new Error(url + " es de otra versión");
+  await cache.put(url, res);
+}
 
 self.addEventListener("activate", (e) =>
   e.waitUntil(

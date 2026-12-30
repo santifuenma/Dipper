@@ -28,10 +28,11 @@ for (const f of files) hash.update(f).update(readFileSync(join(pub, f)));
 const version = hash.digest("hex").slice(0, 10);
 
 // La página se sirve en "/" (no en /index.html).
-const assets = ["/", ...files.filter((f) => f !== "index.html").map((f) => "/" + f)];
+const mark = (f) => createHash("sha256").update(readFileSync(join(pub, f))).digest("hex").slice(0, 16);
+const assets = Object.fromEntries(files.map((f) => [f === "index.html" ? "/" : "/" + f, mark(f)]));
 
 writeFileSync(
   join(pub, "sw.js"),
   template.replace("__VERSION__", version).replace("__ASSETS__", JSON.stringify(assets, null, 2))
 );
-console.log(`sw.js generado: versión ${version}, ${assets.length} archivos`);
+console.log(`sw.js generado: versión ${version}, ${files.length} archivos`);
