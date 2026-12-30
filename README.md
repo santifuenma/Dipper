@@ -293,31 +293,31 @@ Flujo de trabajo:
 1. Cada funcionalidad se hace en su propia rama (`feature/…`).
 2. Se une a la rama `pruebas` y se sube a GitHub: Cloudflare la publica sola en **pruebas**, que
    tiene su propia base de datos y su propio usuario.
-3. Con el visto bueno, se une a `main` y se publica en el entorno real.
+3. Con el visto bueno, se une a `main` y se sube a GitHub: Cloudflare la publica sola en el entorno real.
 
-⚠️ Si la rama trae migraciones nuevas, hay que aplicarlas (`npm run db:remote`) **antes** de
+⚠️ Para publicar a mano con migraciones nuevas, hay que aplicarlas (`npm run db:remote`) **antes** de
 `npm run deploy`: el código nuevo cuenta con las columnas nuevas.
 
-### Publicar en pruebas desde GitHub
+### Publicar desde GitHub
 
-Cloudflare (Workers Builds) está pendiente de la rama `pruebas`. Se configura una vez en el Worker
-`dipper-pruebas`, en **Settings › Build**:
+Cloudflare (Workers Builds) publica solo al subir cambios a dos ramas. Se configura una vez en cada
+Worker, en **Settings › Builds**:
 
-| Campo | Valor |
-|---|---|
-| Rama de producción | `pruebas` |
-| Publicar otras ramas (Preview Builds) | Desactivado |
-| Build command | Vacío |
-| Deploy command | `npm run publicar:pruebas` |
+| Campo | Real (`dipper`) | Pruebas (`dipper-pruebas`) |
+|---|---|---|
+| Rama | `main` | `pruebas` |
+| Publicar otras ramas (Preview Builds) | Desactivado | Desactivado |
+| Build command | Vacío | Vacío |
+| Deploy command | `npm run publicar` | `npm run publicar:pruebas` |
 
-`publicar:pruebas` aplica primero las migraciones y después publica; si las migraciones fallan, no
+Las dos órdenes aplican primero las migraciones y después publican; si las migraciones fallan, no se
 publica. La clave que crea Cloudflare no puede tocar la base de datos: hay que añadirle el permiso
 **Account › D1 › Edit**.
 
-Para saber si se ha publicado, mira la marca junto al último commit de la rama `pruebas` en GitHub:
-✅ publicada, ❌ ha fallado (el enlace lleva al registro de Cloudflare).
+⚠️ Subir algo a `main` es publicarlo para todos. Si trae migraciones, haz antes una copia de la base real.
 
-La app real todavía se publica a mano.
+Para saber si se ha publicado, mira la marca junto al último commit de la rama en GitHub:
+✅ publicada, ❌ ha fallado (el enlace lleva al registro de Cloudflare).
 
 Los registros de cada petición (incluido un `ingest` por envío del atajo) se ven en Workers Logs.
 
@@ -331,6 +331,7 @@ Los registros de cada petición (incluido un `ingest` por envío del atajo) se v
 | `npm run db:pruebas` | Aplica las migraciones a la base de datos de pruebas |
 | `npm run deploy` | Publica en el entorno real |
 | `npm run deploy:pruebas` | Publica en el entorno de pruebas |
+| `npm run publicar` | Migraciones y publicación en la app real, seguidas. Es lo que ejecuta Cloudflare |
 | `npm run publicar:pruebas` | Migraciones y publicación en pruebas, seguidas. Es lo que ejecuta Cloudflare |
 | `npm test` | Ejecuta las pruebas del servidor |
 | `npm run reset-password` | Pone una contraseña nueva a la cuenta real desde el ordenador ⚠️ cierra todas las sesiones |
