@@ -1,4 +1,5 @@
 // Piezas compartidas entre Inicio, Tarjeta, Categoría y Movimientos.
+import { enablePush } from "./push.js";
 import { api, changed, prefetch } from "./api.js";
 import { busy, html, ICON, iconSize } from "./dom.js";
 import { calcCents, isSum, pressKey, sumShown } from "./cuentas.js";
@@ -418,6 +419,71 @@ export function planSheet(data) {
   box.querySelector("[data-rest]").textContent = "Solo es para este mes. Tu presupuesto no cambia.";
   box.querySelector("[data-rest]").hidden = late;
   box.querySelector("button").addEventListener("click", close);
+  sheet.append(box);
+}
+
+// Hoja "Empieza enero": ¿el mismo dinero que el mes pasado? (data = respuesta de /month). onOther(céntimos): ha escrito otra cantidad.
+export function monthSheet(data, onOther) {
+  const name = monthLabel(data.month).split(" ")[0];
+  const money = data.incomeCents + data.extraCents;
+  const { sheet, close } = openSheet(`Empieza ${name}`, "¿Tienes el mismo dinero para este mes?");
+  const box = html(`
+    <div style="margin-top:18px">
+      <div style="display:flex;align-items:baseline;gap:5px"><span data-money style="font-size:62px;font-weight:800;letter-spacing:-2.4px;line-height:1"></span><span style="font-size:28px;font-weight:700">€</span></div>
+      <div data-split style="margin-top:6px;font-size:15px;font-weight:600;color:var(--muted)"></div>
+      <div class="error" role="alert" style="margin-top:10px"></div>
+      <button type="button" data-same class="btn btn-lima" style="margin-top:12px">Sí, es el mismo</button>
+      <button type="button" data-other class="btn btn-white" style="margin-top:8px">No, cambiarlo</button>
+    </div>
+  `);
+  const q = (s) => box.querySelector(s);
+  q("[data-money]").textContent = eurosInt(money);
+  q("[data-split]").textContent = data.savingsCents > 0 ? `${eurosInt(data.savingsCents)} € para ahorro y ${eurosInt(data.monthlyBudgetCents)} € para gastar` : "";
+  const same = async () => {
+    busy(q("[data-same]"), true);
+    try {
+      await api("/month/same", { month: data.month });
+      close();
+      changed();
+    } catch (err) {
+      q(".error").textContent = err.message;
+      busy(q("[data-same]"), false);
+    }
+  };
+  q("[data-same]").addEventListener("click", same);
+  q("[data-other]").addEventListener("click", () =>
+    askAmount("Dinero para " + name, null, (cents) => {
+      if (cents === money) return same();
+      close();
+      onOther(cents);
+    }, money, { label: "este mes" })
+  );
+  sheet.append(box);
+}
+
+// Hoja "¿Te avisamos de tus pagos?". El permiso del sistema solo se puede pedir desde un toque: por eso hace falta el botón.
+export function pushSheet(onDone) {
+  const { sheet, close } = openSheet("¿Te avisamos de tus pagos?", "Un aviso con cada pago nuevo, y otro al empezar el mes para revisar tu presupuesto. El móvil te pedirá permiso.");
+  const box = html(`
+    <div>
+      <div class="error" role="alert" style="margin-top:10px"></div>
+      <button type="button" data-yes class="btn btn-lima" style="margin-top:12px">Activar avisos</button>
+      <button type="button" data-no class="btn btn-white" style="margin-top:8px">Ahora no</button>
+    </div>
+  `);
+  const yes = box.querySelector("[data-yes]");
+  yes.addEventListener("click", async () => {
+    busy(yes, true);
+    try {
+      await enablePush();
+      close();
+      onDone();
+    } catch (err) {
+      box.querySelector(".error").textContent = err.message;
+      busy(yes, false);
+    }
+  });
+  box.querySelector("[data-no]").addEventListener("click", close);
   sheet.append(box);
 }
 
@@ -1213,7 +1279,7 @@ export const ROUND = "flex:none;border-radius:50%;border:1.5px solid var(--line)
 // Hoja con el teclado de Nuevo gasto (sin decimales) para escribir un importe en euros al mes.
 // Empieza con lo que hay ahora (`now`) en gris: lo que se escriba sustituye al importe; si no se escribe nada, no cambia.
 // label: qué es el importe. extra: algo más que elegir, bajo la cifra; entonces "Listo" avisa siempre, se escriba o no.
-export function askAmount(title, cat, done, now = null, { label = "al mes", extra = null } = {}) {
+export function askAmount(title, cat, done, now = null, { label = "al mes", extra = null, text = "" } = {}) {
   const bg = html(`
     <div class="sheet-bg">
       <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="amount-title">
@@ -1221,6 +1287,7 @@ export function askAmount(title, cat, done, now = null, { label = "al mes", extr
           ${cat ? `<span data-ic class="ic-circle"></span>` : ""}
           <span id="amount-title" style="font-size:22px;font-weight:800;letter-spacing:-.4px"></span>
         </div>
+        <div data-text style="margin-top:8px;font-size:16px;font-weight:500;line-height:1.4;color:var(--muted)" hidden></div>
         <div data-amount-box style="margin-top:14px"></div>
         <div data-keys-box></div>
         <button type="button" data-ok class="btn btn-lima" style="margin-top:16px">Listo</button>
@@ -1228,6 +1295,8 @@ export function askAmount(title, cat, done, now = null, { label = "al mes", extr
     </div>
   `);
   bg.querySelector("#amount-title").textContent = title;
+  bg.querySelector("[data-text]").textContent = text;
+  bg.querySelector("[data-text]").hidden = !text;
   if (cat) {
     const ic = bg.querySelector("[data-ic]");
     ic.style.background = cat.color;
@@ -1278,51 +1347,38 @@ export function paydayChip(day, onChange) {
   return el;
 }
 
-// Cómo cuadra el reparto, siempre con 44 px de alto (la caja no salta al tocar − y +). Con nómina, lo que no se reparte es Ahorro;
-// sin ella, "300 € sin repartir · Repartir". Si te pasas, "Te pasas 300 € · Ajustar". onFit(objetivo): cuadrarlo de un toque.
+// Cómo cuadra el reparto, sin que la caja salte al tocar − y +: el ahorro y, debajo, "Todo repartido",
+// "Sin repartir · Repartir 300 €" o, si te pasas, "Te pasas 300 € · Ajustar". onFit(objetivo): cuadrarlo de un toque.
 export function balanceRow(onFit, onSavings) {
   const el = html(`<div style="display:flex;justify-content:center;min-height:44px"></div>`);
-  el.draw = ({ assigned, monthly, income, savings = 0 }) => {
-    const target = income ? income - savings : monthly;
+  el.draw = ({ assigned, income, savings, payday }) => {
+    const target = income - savings;
     const free = target - assigned;
     const fit = (b) => {
       busy(b, true);
       Promise.resolve(onFit(target)).finally(() => busy(b, false));
     };
-    if (income) {
-      const r = html(`
-        <div style="flex:1;min-width:0">
-          <button type="button" data-s data-press style="width:100%;height:44px;padding:0;border:0;background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:10px;text-align:left">
-            <span class="ic-circle" style="width:36px;height:36px;background:#98EBC6">${categoryIcon("aho", 20)}</span>
-            <span style="flex:1;min-width:0"><span style="display:block;font-size:16px;font-weight:700;line-height:1.2">Ahorro</span><span data-sub style="display:block;font-size:13px;font-weight:500;color:var(--muted)"></span></span>
-            <span data-a style="font-size:20px;font-weight:800;letter-spacing:-.3px"></span>
-          </button>
-          <button type="button" data-f class="hit" style="width:100%;height:32px;padding:0;border:0;background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600"><span><span data-t></span><span data-u style="text-decoration:underline;color:var(--ink)"></span></span><span data-n style="font-weight:800;color:var(--ink)"></span></button>
-        </div>
-      `);
-      const q = (x) => r.querySelector(x);
-      q("[data-sub]").textContent = savings ? "se aparta al cobrar" : "toca para elegir cuánto";
-      q("[data-a]").textContent = eurosInt(savings) + " €";
-      q("[data-s]").addEventListener("click", onSavings);
-      q("[data-t]").textContent = !free ? "Todo repartido" : free < 0 ? "Te pasas · " : "Sin repartir · ";
-      q("[data-u]").textContent = !free ? "" : free < 0 ? "Ajustar" : "Repartir";
-      q("[data-n]").textContent = free ? eurosInt(Math.abs(free)) + " €" : "";
-      if (free < 0) q("[data-t]").style.color = q("[data-n]").style.color = "var(--danger)";
-      q("[data-f]").disabled = !free;
-      q("[data-f]").addEventListener("click", (e) => fit(e.currentTarget));
-      return el.replaceChildren(r);
-    }
-    if (!free) {
-      const p = html(`<span class="papel pill" style="align-self:center;font-size:15px;font-weight:800;background:#CDF56B">Todo repartido</span>`);
-      return el.replaceChildren(p);
-    }
-    const b = html(`<button type="button" data-press class="chip" style="height:44px;display:flex;align-items:center;gap:6px;font-size:15px;font-weight:800"><span data-t></span><span style="text-decoration:underline"></span></button>`);
-    b.classList.toggle("papel", free < 0);
-    if (free < 0) b.style.background = "#FFC2A1";
-    b.firstElementChild.textContent = free < 0 ? `Te pasas ${eurosInt(-free)} € ·` : `${eurosInt(free)} € sin repartir ·`;
-    b.lastElementChild.textContent = free < 0 ? "Ajustar" : "Repartir";
-    b.addEventListener("click", () => fit(b));
-    el.replaceChildren(b);
+    const r = html(`
+      <div style="flex:1;min-width:0">
+        <button type="button" data-s data-press style="width:100%;height:44px;padding:0;border:0;background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:10px;text-align:left">
+          <span class="ic-circle" style="width:36px;height:36px;background:#98EBC6">${categoryIcon("aho", 20)}</span>
+          <span style="flex:1;min-width:0"><span style="display:block;font-size:16px;font-weight:700;line-height:1.2">Ahorro</span><span data-sub style="display:block;font-size:13px;font-weight:500;color:var(--muted)"></span></span>
+          <span data-a style="font-size:20px;font-weight:800;letter-spacing:-.3px"></span>
+        </button>
+        <button type="button" data-f class="hit" style="width:100%;height:32px;padding:0;border:0;background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600"><span><span data-t></span><span data-u style="text-decoration:underline;color:var(--ink)"></span></span><span data-n style="font-weight:800;color:var(--ink)"></span></button>
+      </div>
+    `);
+    const q = (x) => r.querySelector(x);
+    q("[data-sub]").textContent = savings ? (payday ? "se aparta al cobrar" : "se aparta al empezar el mes") : "toca para elegir cuánto";
+    q("[data-a]").textContent = eurosInt(savings) + " €";
+    q("[data-s]").addEventListener("click", onSavings);
+    q("[data-t]").textContent = !free ? "Todo repartido" : free < 0 ? "Te pasas · " : "Sin repartir · ";
+    q("[data-u]").textContent = !free ? "" : free < 0 ? "Ajustar" : "Repartir";
+    q("[data-n]").textContent = free ? eurosInt(Math.abs(free)) + " €" : "";
+    if (free < 0) q("[data-t]").style.color = q("[data-n]").style.color = "var(--danger)";
+    q("[data-f]").disabled = !free;
+    q("[data-f]").addEventListener("click", (e) => fit(e.currentTarget));
+    el.replaceChildren(r);
   };
   return el;
 }

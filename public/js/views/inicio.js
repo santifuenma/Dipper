@@ -1,17 +1,17 @@
 // Pantalla "Inicio" (Inicio.dc.html).
 import { maybeNews } from "./novedades.js";
-import { closeSheet, countTo, dots, guidedTour, leftoverSheet, makeReorderable, monthNav, planSheet, savingsSheet, tabBar } from "../components.js";
+import { closeSheet, countTo, dots, guidedTour, leftoverSheet, makeReorderable, monthNav, monthSheet, planSheet, pushSheet, savingsSheet, tabBar } from "../components.js";
 import { api, keepWarm, net, onReturn, prefetch, swr } from "../api.js";
 import { queued } from "../cola.js";
 import { inOnboarding, session } from "../app.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
 import { compareText, euros, eurosInt, leftShown, monthLabel, shiftMonth, when } from "../format.js";
 import { categoryIcon, paintCard } from "../icons.js";
-import { setBadge } from "../push.js";
+import { pushEnabledHere, pushSupported, setBadge } from "../push.js";
 import { enableFaceId, faceIdEnabledHere, faceIdError, passkeySupported } from "../passkey.js";
 
-// Mes que se está viendo; se conserva al ir y volver de otras pantallas.
-export const view = { month: null, current: null };
+// Mes que se está viendo; se conserva al ir y volver de otras pantallas. money: dinero escrito en "Empieza enero", sin guardar aún.
+export const view = { month: null, current: null, money: null };
 
 let shown = 0; // la última cifra grande que se vio: desde ella cuenta la siguiente
 
@@ -411,8 +411,7 @@ export function renderInicio() {
       if (row.scrollWidth > row.clientWidth) cmp.textContent = saves ? "ahorro " + saves : "comparar";
       fitPlan();
     };
-    announcePayday();
-    announceLeftover();
+    announce();
     const plan = data.plan && (data.plan.cutCents || data.plan.uncoveredCents) ? data.plan : null;
     q("[data-plan]").hidden = !plan;
     if (plan) {
@@ -468,30 +467,51 @@ export function renderInicio() {
   });
   q("[data-plan]").addEventListener("click", () => planSheet(data));
 
-  // Al cobrar, la hoja del ahorro sale sola una vez; después queda la franja hasta decir que está apartado.
-  function announcePayday() {
-    const t = data.savingsTurn;
+  // Hojas que salen solas, una vez cada una y nunca dos a la vez: mes nuevo, apartar el ahorro, lo que sobró y activar los avisos.
+  // Al contestar una, Inicio se vuelve a pintar y sale la siguiente; si se cierra sin contestar, queda su franja.
+  const ALONE = [
+    { key: "dipper_mes", of: () => data.monthStart && data.month, open: openMonth },
+    { key: "dipper_ahorro", of: () => data.savingsTurn && data.savingsTurn.month, open: () => savingsSheet(data.savingsTurn) },
+    { key: "dipper_sobra", of: () => data.leftover && data.leftover.month, open: () => leftoverSheet(data.leftover, data.current) },
+    { key: "dipper_avisos", of: () => canAskPush && "1", open: openPush },
+  ];
+  let waiting = null;
+  function announce() {
     const tour = session.user && session.user.onboarding && session.user.onboarding.tour;
-    if (!t || tour || inOnboarding() || localStorage.dipper_ahorro === t.month) return;
-    setTimeout(() => {
-      if (!el.isConnected || !data.savingsTurn || localStorage.dipper_ahorro === t.month || document.querySelector(".deshacer, .sheet-bg")) return;
-      localStorage.dipper_ahorro = t.month;
-      savingsSheet(data.savingsTurn);
+    if (tour || inOnboarding()) return;
+    clearTimeout(waiting);
+    waiting = setTimeout(() => {
+      const next = el.isConnected && ALONE.find((x) => x.of() && localStorage[x.key] !== x.of());
+      if (!next || document.querySelector(".sheet-bg")) return;
+      if (document.querySelector(".deshacer")) return announce(); // cuando se vaya el Deshacer
+      localStorage[next.key] = next.of();
+      next.open();
     }, 600);
   }
+  function openMonth() {
+    monthSheet(data, (cents) => {
+      view.money = cents; // Presupuesto lo recoge, para repartirlo y guardar
+      location.hash = "#/presupuesto";
+    });
+  }
 
-  // Al empezar el mes, qué hacer con lo que sobró del anterior: sale sola una vez y después queda la franja. Si también toca
-  // apartar el ahorro, primero va eso.
-  function announceLeftover() {
-    const t = data.leftover;
-    const first = data.savingsTurn && localStorage.dipper_ahorro !== data.savingsTurn.month;
-    const tour = session.user && session.user.onboarding && session.user.onboarding.tour;
-    if (!t || first || tour || inOnboarding() || localStorage.dipper_sobra === t.month) return;
-    setTimeout(() => {
-      if (!el.isConnected || !data.leftover || localStorage.dipper_sobra === t.month || document.querySelector(".deshacer, .sheet-bg")) return;
-      localStorage.dipper_sobra = t.month;
-      leftoverSheet(data.leftover, data.current);
-    }, 600);
+  // Avisos sin pasar por Ajustes: solo si el móvil los admite y nunca se le ha dicho que no.
+  let canAskPush = false;
+  function openPush() {
+    pushSheet(() => {
+      canAskPush = false;
+      load();
+    });
+  }
+  async function checkPush() {
+    if (!pushSupported() || Notification.permission === "denied" || (await pushEnabledHere())) return;
+    try {
+      await api("/push/key"); // el servidor los tiene configurados
+    } catch {
+      return;
+    }
+    canAskPush = true;
+    if (data) announce();
   }
 
   // La explicación sale sola la primera vez que una categoría se pasa en el mes; después, tocando la etiqueta.
@@ -560,7 +580,7 @@ export function renderInicio() {
     }
   }
 
-  // Una sola franja a la vez, por orden: gastos por enviar o sin conexión, pagos por revisar, día de cobro, lo que sobró y lo demás.
+  // Una sola franja a la vez, por orden: gastos por enviar o sin conexión, pagos por revisar, día de cobro, mes nuevo, lo que sobró y lo demás.
   let reminding = null; // { text, href }: parón de Apple Pay o algo sin configurar
   function urgent() {
     const wait = queued();
@@ -577,12 +597,18 @@ export function renderInicio() {
     if (!t) return { text: "¡Hoy cobras! Revisa tu presupuesto", href: "#/presupuesto" };
     return { text: t.today ? `¡Hoy cobras! Aparta ${eurosInt(t.cents)} €` : `¿Has apartado ${eurosInt(t.cents)} € para ahorro?`, href: "#/presupuesto", turn: t };
   }
+  const monthStrip = () =>
+    data && data.monthStart && localStorage.dipper_mes_franja !== data.month ? { text: `Revisa tu dinero para ${monthLabel(data.month).split(" ")[0]}`, href: "#/presupuesto", start: data.month } : null;
   const leftStrip = () => {
     const t = data && data.leftover;
     if (!t || localStorage.dipper_sobra_franja === t.month) return null;
     return { text: `Te sobraron ${eurosInt(t.cents)} € en ${monthLabel(t.month).split(" ")[0]}`, href: "#/presupuesto", left: t };
   };
   q("[data-reminder-link]").addEventListener("click", (e) => {
+    if (showing && (showing.start || (showing.push && canAskPush))) {
+      e.preventDefault();
+      return showing.start ? openMonth() : openPush();
+    }
     if (showing && showing.left) {
       e.preventDefault();
       return leftoverSheet(showing.left, data.current);
@@ -596,7 +622,7 @@ export function renderInicio() {
     const now = urgent();
     const review = !now && !!(data && data.pendingCount);
     const pay = !now && !review && payday() ? payStrip() : null;
-    const strip = (showing = now || pay || (review ? null : leftStrip() || reminding));
+    const strip = (showing = now || pay || (review ? null : monthStrip() || leftStrip() || reminding));
     q("[data-revisar]").hidden = !review;
     q("[data-reminder]").hidden = !strip;
     if (!strip) return;
@@ -625,13 +651,17 @@ export function renderInicio() {
       }
       if (!el.isConnected) return;
       const [text, href] = REMINDERS[todo.id];
-      reminding = { text, href };
+      reminding = { text, href, push: todo.id === "avisos" };
       showReminder();
     } catch {}
   }
   q("[data-reminder-off]").addEventListener("click", () => {
     if (payday()) {
       localStorage.dipper_cobro = paydayKey(); // hasta el próximo mes
+      return showReminder();
+    }
+    if (showing && showing.start) {
+      localStorage.dipper_mes_franja = showing.start;
       return showReminder();
     }
     if (showing && showing.left) {
@@ -671,6 +701,7 @@ export function renderInicio() {
   load().then(() => {
     guide();
     maybeNews();
+    checkPush();
     prefetch("/charges/new"); // Nuevo gasto se abre con todo puesto, también sin conexión
   });
   onReturn(el, () => {

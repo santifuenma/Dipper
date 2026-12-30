@@ -180,8 +180,8 @@ Historial y Presupuesto.
 - **Pasos** (título 32/800, subtítulo 15/500 `--muted`, botón lima abajo; ninguno hace scroll a 402×778 ni
   a 375×667):
   1. **Bienvenida** — "Hola, Nombre" y 3 *pasos numerados*: tus pagos llegan solos, tú eliges la categoría, ves cuánto te queda. Nota punteada "Son unos 2 minutos…". **Empezar**.
-  2. **Nómina** — "¿Cuánto cobras?" y la ficha "¿Qué día cobras?"; "No tengo nómina fija" la cambia por "¿Cuánto quieres gastar al mes?". Importe 64/800 con − y + (de 50 en 50 €) y hoja de teclado al tocarlo (`askAmount`). **Continuar** guarda.
-  3. **Categorías** — "Reparte tu nómina" (o "tu presupuesto"): arriba, cómo cuadra (*Cuadre del reparto*: Ahorro, "sin repartir · Repartir" o "Te pasas · Ajustar"), y una fila por categoría (`budgetRow`, sin "gastado"). **Continuar** guarda total y categorías.
+  2. **Dinero** — "¿Cuánto dinero tienes para el mes?" ("Tu sueldo, tu paga o lo que quieras gastar.") y la ficha "¿Qué día cobras?", que no es obligatoria. Importe 64/800 con − y + (de 50 en 50 €) y hoja de teclado al tocarlo (`askAmount`). **Continuar** guarda.
+  3. **Categorías** — "Reparte tu dinero": arriba, cómo cuadra (*Cuadre del reparto*: Ahorro, "sin repartir · Repartir" o "Te pasas · Ajustar"), y una fila por categoría (`budgetRow`, sin "gastado"). **Continuar** guarda total y categorías.
   4. **Tarjetas** — lista de las que ya hay (mini tarjeta de color, nombre, ···· 1234) y recuadro punteado **Añadir tarjeta** → Nueva tarjeta (al guardar vuelve aquí).
   5. **Apple Pay** — la *guía del atajo* de 8 pasos ahí mismo (la misma de Conectar Apple Pay), un paso por pantalla: **Siguiente** avanza, ‹ retrocede dentro de la guía y, en el último, el botón pasa a **Continuar**. **Lo haré luego** salta el paso.
   6. **Avisos** — si el servidor no tiene claves VAPID, se salta. Sin la app instalada en la pantalla de inicio: 3 pasos para instalarla. Con ella: **Activar avisos** (pide el permiso) o **Ahora no**.
@@ -241,7 +241,7 @@ Un pago cada vez: se toca la categoría y se pasa al siguiente. No hay botón de
 
 ## Novedades
 
-- **Muestra**: "Novedades de Dipper" con las bolitas, de 3 a 5 novedades (icono en círculo de color, título y una frase) y
+- **Muestra**: "Novedades de Dipper" con las bolitas, de 3 a 5 novedades cortas y generales (icono en círculo de color, título y una frase) y
   **Continuar**. Sube desde abajo y tapa todo, también las hojas; las novedades entran una detrás de otra.
 - **Cuándo**: una vez por persona, la primera vez que está en Inicio tras publicarse. Reglas en [Novedades](flujos.md#novedades).
 - **API**: `GET /api/news`, `POST /api/news` (`seen`).
@@ -279,15 +279,15 @@ Un pago cada vez: se toca la categoría y se pasa al siguiente. No hay botón de
   **Descartar** a la derecha.
 - **Mes**: cada mes tiene su presupuesto; uno sin tocar parte del último anterior. Lo tocado en varios meses se guarda
   todo junto. Un mes futuro solo se ve aquí; los demás cambian también en Inicio e Historial.
-- **Caja del total**: "Tu nómina · cobras el día 28" (o "Para gastar en el mes" si no hay nómina), la cifra 46/800 con un lápiz pequeño
+- **Caja del total**: "Dinero para el mes" (con " · cobras el día 28" si se ha puesto), la cifra 46/800 con un lápiz pequeño
   (tocarla la escribe) y, a la derecha, "350 € sin repartir · **Repartir**", "Todo repartido" o "Te pasas 40 € · **Ajustar**".
-  Si se ha sumado lo que sobró, arriba lo dice: "Para gastar en el mes · 120 € de noviembre".
+  Si se ha sumado lo que sobró, arriba lo dice: "Dinero para el mes · con 120 € de noviembre".
 - **Barra de reparto**: un tramo por categoría de su color, del ancho de lo que se lleva; el ahorro, primero; punteado, lo que falta por repartir.
-- **Lista** (con scroll propio): **Ahorro** si hay nómina y una fila por categoría con su importe y una barrita con lo ya gastado. Si se pasa,
+- **Lista** (con scroll propio): **Ahorro** siempre lo primero ("te quedan 1.700 € para gastar", o "Añadir" si no se aparta nada) y una fila por categoría con su importe y una barrita con lo ya gastado. Si se pasa,
   barrita en `--danger` y "te pasas 25 €". Al final, **Añadir categoría**, **Gastos fijos** y, si hay algo, "Llevas 120 € apartados" (no salen con cambios sin guardar).
 - **Tocar una fila** abre su hoja: − y + de 10 en 10 €, "Has gastado 210 €" y cómo queda el reparto ("90 € sin repartir", "Has repartido 30 € de más").
-  Vale al tocar **Listo**; fuera de la hoja no cambia nada. En la del ahorro: "Llevas 500 € apartados" o "Se aparta al cobrar".
-- **Nómina**: "Poner mi nómina" (lo primero si no hay) abre la hoja de importe con el día de cobro. Escribir 0 la quita.
+  Vale al tocar **Listo**; fuera de la hoja no cambia nada. En la del ahorro: "Llevas 500 € apartados" o "Se aparta al cobrar" (sin día de cobro, "al empezar el mes").
+- **Cambiar el dinero**: tocar la cifra abre la hoja de importe, con el día de cobro. Desde "Empieza enero" se llega con la cifra nueva ya puesta, sin guardar.
 - **Repartir / Ajustar**: cuadra las categorías de un toque, en proporción; se puede Descartar.
 - **Guardar**: al cambiar algo, la barra de secciones deja su sitio al interruptor **Usarlo también en los meses siguientes**
   (apagado: solo cambia ese mes) y a **Guardar presupuesto**, para no salir y perder los cambios sin querer. Al guardar se

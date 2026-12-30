@@ -1,13 +1,13 @@
 // Presupuesto: total del mes y reparto por categoría. Cada mes puede tener el suyo (only) o valer también para los
 // siguientes. Un mes sin tocar copia el último anterior; los pasados conservan el que tenían.
-// Con nómina, el total para gastar no se escribe: es la nómina menos el ahorro, y eso es lo que se reparte.
+// Todo parte del dinero para el mes (sueldo, paga o lo que se quiera gastar): menos el ahorro, es lo que se reparte.
 import { activeIn, categoriesStmt } from "./categories.js";
 import { LAST_WORKDAY } from "./payday.js";
-import { json, monthKey, readJson, shiftMonth } from "./util.js";
+import { dateKey, json, monthKey, readJson, shiftMonth } from "./util.js";
 
 const MAX = 100000000; // 1.000.000 €
 const TOTAL = 0; // category_id del total del mes
-const INCOME = -1; // category_id de la nómina (0 = sin nómina)
+const INCOME = -1; // category_id del dinero para el mes. 0 = nunca se ha guardado así: vale el total y no hay ahorro
 const SAVINGS = -2; // category_id del ahorro que se aparta al cobrar
 const EXTRA = -3; // category_id de lo que sobró del mes anterior y se ha sumado a este (solo vale en ese mes)
 const BASE = "0000-00"; // lo que valía antes del primer cambio
@@ -31,10 +31,11 @@ export function applyBudgets(rows, categories, monthly, month) {
   return {
     monthly: (income ? (chosen ? income - savings : assigned) : (saved.get(TOTAL) ?? monthly)) + extra,
     extraCents: extra,
-    incomeCents: income || null,
-    savingsCents: income ? savings : null,
+    plain: !income,
+    incomeCents: income || (saved.get(TOTAL) ?? monthly),
+    savingsCents: income ? savings : 0,
     // Lo que queda sin repartir después del ahorro. Negativo: se ha repartido de más.
-    unassignedCents: income ? income - savings - assigned + extra : null,
+    unassignedCents: (income ? income - savings : (saved.get(TOTAL) ?? monthly)) - assigned + extra,
     categories: mine,
   };
 }
@@ -58,6 +59,25 @@ export const extraStmts = (env, userId, month, cents) => [
   env.DB.prepare("INSERT OR IGNORE INTO budgets (user_id, category_id, from_month, cents) VALUES (?, ?, ?, 0)").bind(userId, EXTRA, shiftMonth(month, 1)),
 ];
 
+const monthCheckedStmt = (env, userId, month) => env.DB.prepare("UPDATE users SET month_checked = ? WHERE id = ?").bind(month, userId);
+
+// ¿Toca preguntar si este mes tiene el mismo dinero que el anterior? Los primeros días del mes, una vez, y nunca en el mes en que
+// se creó la cuenta. always: cualquier día (solo en la app de pruebas).
+const START_DAYS = 7;
+export function monthStarts({ checked, since, income, always = false }, now = Date.now()) {
+  const today = dateKey(now);
+  const month = today.slice(0, 7);
+  return income > 0 && !(checked >= month) && monthKey(since) < month && (always || Number(today.slice(8)) <= START_DAYS);
+}
+
+// { month }: "Sí, es el mismo".
+async function sameMonth(request, env, user) {
+  const { month } = await readJson(request);
+  if (month !== monthKey(Date.now())) return json({ error: "Ese mes ya no es el actual." }, 400);
+  await monthCheckedStmt(env, user.id, month).run();
+  return json({ ok: true });
+}
+
 async function fit(request) {
   const { categories, targetCents } = await readJson(request);
   const ok = (n) => Number.isFinite(n) && n >= 0 && n <= MAX;
@@ -69,14 +89,14 @@ async function fit(request) {
 
 async function save(request, env, user) {
   const { monthlyBudgetCents, categories, month, only, incomeCents, savingsCents, payday } = await readJson(request);
-  // incomeCents es opcional (la app nativa no lo manda): sin él, la nómina no se toca. 0 la quita.
+  // incomeCents es opcional (la app nativa no lo manda): sin él, el dinero para el mes no se toca.
   const income = incomeCents === undefined ? null : Math.round(Number(incomeCents));
-  if (income !== null && (!Number.isFinite(income) || income < 0 || income > MAX)) return json({ error: "Esa nómina no es válida." }, 400);
+  if (income !== null && (!Number.isFinite(income) || income < 0 || income > MAX)) return json({ error: "Esa cantidad no es válida." }, 400);
   if (payday !== undefined && payday !== null && !(Number.isInteger(payday) && payday >= 1 && payday <= LAST_WORKDAY)) return json({ error: "Elige el día en que cobras." }, 400);
-  // El ahorro solo cuenta con nómina; sin mandarlo, no se toca.
+  // Sin mandar el ahorro, no se toca.
   const savings = income && savingsCents !== undefined ? Math.round(Number(savingsCents)) : null;
-  if (savings !== null && !(savings >= 0 && savings <= income)) return json({ error: "El ahorro no puede ser más que la nómina." }, 400);
-  // Con nómina el total sale del reparto; se guarda igual, por si se quita la nómina.
+  if (savings !== null && !(savings >= 0 && savings <= income)) return json({ error: "El ahorro no puede ser más que tu dinero para el mes." }, 400);
+  // El total sale del reparto; se guarda igual, por si se pone a 0.
   let monthly = income ? sum(Array.isArray(categories) ? categories : [], (c) => Math.round(Number(c && c.budgetCents))) : Math.round(Number(monthlyBudgetCents));
   if (!Number.isFinite(monthly) || monthly < 0 || monthly > MAX) return json({ error: "Ese total no es válido." }, 400);
   if (!Array.isArray(categories)) return json({ error: "Faltan las categorías." }, 400);
@@ -119,6 +139,8 @@ async function save(request, env, user) {
   // La cifra de la cuenta y de cada categoría es la de hoy: un cambio para un mes futuro no la toca.
   const today = only === true ? from === current : from <= current;
   if (today) stmts.push(env.DB.prepare("UPDATE users SET monthly_budget_cents = ? WHERE id = ?").bind(monthly, user.id));
+  // Quien ya ha guardado el de este mes no necesita que se le pregunte si es el mismo.
+  if (from === current) stmts.push(monthCheckedStmt(env, user.id, current));
 
   const { results } = await env.DB.prepare("SELECT id FROM categories WHERE user_id = ?").bind(user.id).all();
   const mine = new Set(results.map((r) => r.id));
@@ -211,6 +233,7 @@ export function cutPlan(categories, monthlyCents, pendingCents = 0) {
 
 export async function handleBudget(request, env, url, user) {
   if (url.pathname === "/api/budget/fit" && request.method === "POST") return fit(request);
+  if (url.pathname === "/api/month/same" && request.method === "POST") return sameMonth(request, env, user);
   if (url.pathname === "/api/budget" && request.method === "POST") return save(request, env, user);
   return null;
 }

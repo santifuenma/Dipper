@@ -42,9 +42,9 @@ it("se gasta la nómina menos el ahorro, y lo no repartido sale aparte", async (
   expect((await mesDe(a)).savingsCents).toBe(30000);
   expect((await guardar({ savingsCents: 200100 })).status).toBe(400);
   expect((await guardar({ savingsCents: -1 })).status).toBe(400);
-  // Sin nómina no hay ahorro.
+  // Guardado solo como total (app de iPhone): ese es el dinero para el mes, sin ahorro.
   await guardar({ incomeCents: 0, monthlyBudgetCents: 90000, savingsCents: 0 });
-  expect(await mesDe(a)).toMatchObject({ savingsCents: null, unassignedCents: null, monthlyBudgetCents: 90000 });
+  expect(await mesDe(a)).toMatchObject({ incomeCents: 90000, savingsCents: 0, unassignedCents: -30000, monthlyBudgetCents: 90000 });
 });
 
 it("quien no lo ha elegido sigue ahorrando el resto, y cambiar un mes no toca los demás", async () => {
@@ -71,7 +71,7 @@ it("apartarlo se suma al total; otra cantidad vale solo ese mes, y se puede desh
   expect((await mesDe(a)).savedTotalCents).toBe(20000);
   for (const mal of [{ month: mover(hoy, 2), cents: 1 }, { month: "x", cents: 1 }, { month: hoy, cents: 200001 }, { month: hoy, cents: 1.5 }, {}]) expect((await a.call("/savings", mal)).status).toBe(400);
   const b = await cuenta("otra@dipper.test");
-  expect((await b.call("/savings", { month: hoy, cents: 0 })).status).toBe(400); // sin nómina
+  expect((await b.call("/savings", { month: hoy, cents: 0 })).status).toBe(400); // sin ahorro elegido
   await a.call("/auth/delete-account", { password: "contraseña1" });
   expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM savings").first()).n).toBe(0);
 });
@@ -81,7 +81,7 @@ it("se recuerda desde el día de cobro, una semana, hasta decir que está", asyn
   expect(savingsTurn(32, [], b, at("2026-12-31"))).toEqual({ month: "2027-01", cents: 30000, leftCents: 170000, today: true });
   expect(savingsTurn(32, [{ month: "2027-01", cents: 0 }], b, at("2026-12-31"))).toBe(null);
   expect(savingsTurn(32, [], b, at("2027-01-12"))).toBe(null);
-  expect(savingsTurn(32, [], () => ({ incomeCents: null }), at("2026-12-31"))).toBe(null);
+  expect(savingsTurn(32, [], () => ({ savingsCents: 0 }), at("2026-12-31"))).toBe(null);
   const { a, hoy } = await conNomina({ savingsCents: 30000, payday: 32 });
   const { id } = await env.DB.prepare("SELECT id FROM users").first();
   const cobro = at(lastWorkday(hoy));

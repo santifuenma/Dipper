@@ -1,4 +1,4 @@
-// Cuándo se cobra y qué mes se vive con esa nómina.
+// Cuándo se cobra y qué mes se vive con ese dinero.
 import { dateKey, shiftMonth } from "./util.js";
 
 export const LAST_WORKDAY = 32; // users.payday: 1-31 (el 31 vale por el último día de los meses más cortos) o el último hábil
@@ -32,6 +32,12 @@ export function payDate(month, payday) {
 }
 
 export const isPayday = (payday, now = Date.now()) => !!payday && payDate(dateKey(now).slice(0, 7), payday) === dateKey(now);
+
+// Sin día de cobro, el ahorro se aparta el día 1. today: false, porque ese día no se cobra.
+export function firstOfMonth(now = Date.now()) {
+  const today = dateKey(now);
+  return { month: today.slice(0, 7), today: false, recent: Number(today.slice(8)) <= REMIND_DAYS };
+}
 
 // El último cobro: qué mes se vive con él, si es hoy y si aún toca recordarlo. Lo que se cobra del 16 en adelante es para
 // vivir el mes siguiente; antes, para el mismo.

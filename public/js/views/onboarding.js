@@ -53,8 +53,7 @@ export function renderOnboarding() {
   const first = (session.user.name || "").trim().split(/\s+/)[0];
   let step = Math.min(Math.max(session.user.onboarding ? session.user.onboarding.step : 0, 0), DONE - 1);
   // Datos que se van necesitando (se piden una vez, al empezar).
-  // salary: false = "No tengo nómina fija"; entonces se pregunta cuánto se quiere gastar.
-  const data = { monthly: 150000, income: 0, savings: 0, payday: null, salary: true, cats: [], bud: new Map(), loaded: null };
+  const data = { income: 150000, savings: 0, payday: null, cats: [], bud: new Map(), loaded: null };
 
   const el = html(`
     <div class="screen">
@@ -86,11 +85,9 @@ export function renderOnboarding() {
   // Datos del presupuesto: el total y las categorías con sus importes actuales.
   const loadBudget = () =>
     (data.loaded ||= api("/month").then((m) => {
-      data.monthly = m.monthlyBudgetCents;
-      data.income = m.incomeCents || m.monthlyBudgetCents;
+      data.income = m.incomeCents;
       data.savings = m.savingsCents || 0;
       data.payday = m.payday;
-      if (step > 1) data.salary = !!m.incomeCents; // se retoma después de haberlo contestado
       data.cats = m.categories;
       for (const c of m.categories) data.bud.set(c.id, c.budgetCents);
     }));
@@ -153,14 +150,7 @@ export function renderOnboarding() {
   }
 
   function presupuesto() {
-    const pay = data.salary;
-    const key = pay ? "income" : "monthly";
-    frame(pay ? "¿Cuánto cobras?" : "¿Cuánto quieres gastar al mes?", pay ? "Tu nómina de cada mes. Ahora la repartes por categorías." : "Es lo máximo que quieres gastar. Lo puedes cambiar cuando quieras.", {
-      altLabel: pay ? "No tengo nómina fija" : "Tengo nómina",
-      onAlt: () => {
-        data.salary = !pay;
-        presupuesto();
-      },
+    frame("¿Cuánto dinero tienes para el mes?", "Tu sueldo, tu paga o lo que quieras gastar.", {
       mainLabel: "Continuar",
       onMain: async () => {
         busy(main, true);
@@ -175,7 +165,7 @@ export function renderOnboarding() {
     });
     const card = html(`
       <div class="card-box" style="padding:18px 16px">
-        <div style="font-size:14px;font-weight:600;color:var(--muted);text-align:center">${pay ? "Tu nómina" : "Total del mes"}</div>
+        <div style="font-size:14px;font-weight:600;color:var(--muted);text-align:center">Dinero para el mes</div>
         <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
           <button type="button" data-down class="round-btn" aria-label="Bajar 50 euros" style="${ROUND};width:52px;height:52px">${iconSize(ICON.minus, 22)}</button>
           <div style="display:flex;align-items:baseline;gap:6px">
@@ -187,26 +177,26 @@ export function renderOnboarding() {
         <div style="margin-top:12px;font-size:13px;font-weight:500;line-height:1.35;color:var(--muted);text-align:center">Toca el importe para escribirlo. Con − y + sube de 50 en 50 €.</div>
       </div>
     `);
-    const draw = () => (card.querySelector("[data-amount]").textContent = eurosInt(data[key]));
+    const draw = () => (card.querySelector("[data-amount]").textContent = eurosInt(data.income));
     card.querySelector("[data-down]").addEventListener("click", () => {
-      data[key] = Math.max(0, data[key] - 5000);
+      data.income = Math.max(0, data.income - 5000);
       draw();
     });
     card.querySelector("[data-up]").addEventListener("click", () => {
-      data[key] += 5000;
+      data.income += 5000;
       draw();
     });
     card.querySelector("[data-amount]").addEventListener("click", () =>
-      askAmount(pay ? "Tu nómina" : "Total del mes", null, (cents) => {
-        data[key] = cents;
+      askAmount("Dinero para el mes", null, (cents) => {
+        data.income = cents;
         draw();
-      }, data[key])
+      }, data.income)
     );
     draw();
     const day = html(`<div style="display:flex;justify-content:center;margin-top:12px"></div>`);
-    const putDay = () => pay && day.replaceChildren(paydayChip(data.payday, (d) => (data.payday = d)));
+    const putDay = () => day.replaceChildren(paydayChip(data.payday, (d) => (data.payday = d)));
     putDay();
-    body.replaceChildren(card, day, note(pay ? "Ahora eliges cuánto apartas para ahorro y repartes el resto. Lo que cobras a final de mes es para vivir el siguiente." : "Piensa en lo que gastas en un mes normal. No cuentes el alquiler ni los recibos si no los vas a apuntar."));
+    body.replaceChildren(card, day, note("Ahora eliges si apartas algo para ahorro y repartes el resto. Si cobras a final de mes, ese dinero es para el mes siguiente."));
     const my = ++token;
     main.disabled = true;
     loadBudget()
@@ -223,20 +213,20 @@ export function renderOnboarding() {
 
   async function saveBudget() {
     await loadBudget();
-    await api("/budget", { monthlyBudgetCents: data.monthly, incomeCents: data.salary ? data.income : 0, savingsCents: Math.min(data.savings, data.income), payday: data.salary ? data.payday : null, categories: data.cats.map((c) => ({ id: c.id, budgetCents: data.bud.get(c.id) })) });
+    await api("/budget", { monthlyBudgetCents: data.income, incomeCents: data.income, savingsCents: Math.min(data.savings, data.income), payday: data.payday, categories: data.cats.map((c) => ({ id: c.id, budgetCents: data.bud.get(c.id) })) });
   }
 
   function categorias() {
-    // Al retomar la bienvenida aquí, primero hay que saber si repartes nómina o un total.
+    // Al retomar la bienvenida aquí, primero hay que saber cuánto se reparte.
     if (!data.cats.length) {
       const my = ++token;
-      frame("Reparte tu presupuesto", "Cuánto va a cada categoría.", { mainLabel: "Continuar", onMain: next });
+      frame("Reparte tu dinero", "Cuánto va a cada categoría.", { mainLabel: "Continuar", onMain: next });
       body.replaceChildren();
       loadBudget().then(() => my === token && categorias()).catch((err) => my === token && (error.textContent = err.message));
       return;
     }
-    const income = data.salary ? data.income : 0;
-    frame(income ? "Reparte tu nómina" : "Reparte tu presupuesto", income ? `De ${eurosInt(income)} €, cuánto va a cada categoría.` : `De ${eurosInt(data.monthly)} €, cuánto va a cada categoría.`, {
+    const { income } = data;
+    frame("Reparte tu dinero", `De ${eurosInt(income)} €, cuánto va a cada categoría.`, {
       mainLabel: "Continuar",
       onMain: async () => {
         busy(main, true);
@@ -262,7 +252,7 @@ export function renderOnboarding() {
     }, data.savings, { label: "cada mes" }));
     const rows = html(`<div class="noscroll" style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:10px -20px 0;padding:0 20px 4px;display:flex;flex-direction:column;gap:7px"></div>`);
     const hint = html(`<div style="flex:none;margin-top:8px;font-size:13px;font-weight:500;line-height:1.35;color:var(--muted)">Añadir, quitar o cambiar categorías: Ajustes → Categorías.</div>`);
-    const drawFree = () => balance.draw({ assigned: [...data.bud.values()].reduce((a, b) => a + b, 0), monthly: data.monthly, income, savings: Math.min(data.savings, income) });
+    const drawFree = () => balance.draw({ assigned: [...data.bud.values()].reduce((a, b) => a + b, 0), income, savings: Math.min(data.savings, income), payday: data.payday });
     const drawRows = () => {
       rows.replaceChildren(...data.cats.map((c) => budgetRow(c, { get: () => data.bud.get(c.id), set: (v) => data.bud.set(c.id, v), onChange: drawFree })));
       drawFree();

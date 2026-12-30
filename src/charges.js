@@ -1,6 +1,6 @@
 // Movimientos: datos de un mes (Inicio, tarjeta, categoría, lista) y cambiar o borrar un pago.
 import { eurosInt, leftShown } from "../public/js/format.js";
-import { applyBudgets, budgetsStmt, cutPlan } from "./budget.js";
+import { applyBudgets, budgetsStmt, cutPlan, monthStarts } from "./budget.js";
 import { activeIn, categoriesStmt, choosable } from "./categories.js";
 import { activeStmt, applyFixed, createFixed, upcomingFixed, validEnd } from "./fixed.js";
 import { merchantInfo, normalize } from "./merchants.js";
@@ -142,7 +142,7 @@ async function month(env, url, user) {
     ).bind(user.id, from, to),
     env.DB.prepare("SELECT id, name, last4, wallet_name AS walletName, color FROM cards WHERE user_id = ? ORDER BY id").bind(user.id),
     categoriesStmt(env, user.id),
-    env.DB.prepare("SELECT monthly_budget_cents AS b, payday, created_at AS since FROM users WHERE id = ?").bind(user.id),
+    env.DB.prepare("SELECT monthly_budget_cents AS b, payday, created_at AS since, month_checked AS checked FROM users WHERE id = ?").bind(user.id),
     env.DB.prepare("SELECT COUNT(*) AS c FROM charges WHERE user_id = ? AND status = 'pending'").bind(user.id),
     // Último mes con pagos (puede ser futuro): hasta ahí, y siempre al menos hasta el mes que viene, se puede avanzar.
     env.DB.prepare("SELECT MAX(occurred_at) AS t FROM charges WHERE user_id = ?").bind(user.id),
@@ -170,7 +170,7 @@ async function month(env, url, user) {
   const { categories: mine, monthly, extraCents, incomeCents, savingsCents, unassignedCents } = applyBudgets(budgetsRes.results, catsRes.results, userRes.results[0].b, m);
   // Las terminadas no salen, salvo que tengan pagos de ese mes: si no, los recuadros no sumarían el total.
   const categories = mine.filter((c) => activeIn(c, m) || all.some((x) => x.categoryId === c.id) || waiting.some((x) => x.categoryId === c.id));
-  const { payday, since } = userRes.results[0];
+  const { payday, since, checked } = userRes.results[0];
   const saved = savedRes.results;
   const budgetOf = (k) => applyBudgets(allBudgetsRes.results.filter((b) => b.month <= k), catsRes.results, userRes.results[0].b, k);
   const pendingCount = pendingRes.results[0].c;
@@ -202,16 +202,18 @@ async function month(env, url, user) {
     extraCents,
     // Lo que sobró del mes anterior, mientras no se elija qué hacer con ello (solo en el mes actual).
     leftover: m === current ? leftoverOf({ month: shiftMonth(m, -1), rows: prevRes.results, budget: budgetOf(shiftMonth(m, -1)).monthly, chosen: leftoversRes.results, since }) : null,
-    // Nómina con la que se vive este mes, lo que se aparta de ella y lo que queda sin repartir; null si no la ha puesto.
+    // Dinero para el mes (sueldo, paga o lo que se quiera gastar), lo que se aparta de él y lo que queda sin repartir.
     incomeCents,
     savingsCents,
     unassignedCents,
     // ¿Ha dicho que lo ha apartado? Y todo lo apartado hasta ahora.
+    // Empieza el mes: hay que preguntar si tiene el mismo dinero que el anterior.
+    monthStart: m === current && monthStarts({ checked, since, income: incomeCents, always: env.AVISO_PRUEBA === "si" }),
     savingsDone: saved.some((s) => s.month === m),
     savedTotalCents: saved.reduce((a, s) => a + s.cents, 0) + leftoverSaved(leftoversRes.results),
     savingsTurn: savingsTurn(payday, saved, budgetOf),
     payday,
-    paydayToday: !!incomeCents && isPayday(payday),
+    paydayToday: incomeCents > 0 && isPayday(payday),
     pendingCount,
     ...summary,
   });

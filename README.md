@@ -56,7 +56,8 @@ tarjeta y por categoría.
 | **Pagos de Apple Pay** | Llegan solos por el atajo, incluso los que se hicieron sin conexión (cola en el iPhone). Los repetidos se descartan. |
 | **Por revisar** | Pagos de comercios nuevos: se elige categoría (con sugerencia por el nombre), se puede poner un nombre propio al comercio y unir nombres distintos de Apple Pay con las fichas de "Tus comercios". "Recordar este comercio" coloca solos los siguientes. |
 | **Tarjetas iguales** | Si el nombre que manda Wallet coincide con varias tarjetas guardadas, el pago siempre pasa por Por revisar para elegir con cuál se pagó (viene marcada la última usada en ese comercio). |
-| **Nómina y ahorro** | Dices cuánto cobras y qué día (también "el último día hábil") y cuánto apartas para ahorro; el resto lo repartes por categorías. El día de cobro te lo recuerda. Si no cuadra, se ajusta de un toque. |
+| **Dinero para el mes** | Pones cuánto tienes para el mes (tu sueldo, tu paga o lo que quieras gastar), apartas algo para ahorro si quieres y repartes el resto por categorías. Si no cuadra, se ajusta de un toque. |
+| **Mes nuevo** | Al empezar el mes, Dipper pregunta si tienes el mismo dinero y te deja cambiarlo. |
 | **Lo que sobra** | Al empezar el mes, Dipper pregunta qué hacer con lo que sobró del anterior: guardarlo como ahorro, sumarlo a este mes o nada. |
 | **Sin conexión** | Un gasto a mano se guarda en el móvil y se envía solo al volver la red, sin duplicarse. |
 | **Navegación** | Barra fija con nombres: Inicio, Historial, + (nuevo gasto), Comparar y Presupuesto. El mes elegido se conserva entre ellas. |
@@ -69,7 +70,7 @@ tarjeta y por categoría.
 | **Tarjetas y categorías** | Crear, editar y borrar. En las listas de Ajustes, deslizar una fila a la izquierda muestra Editar y Borrar. Seis categorías de partida, todas editables. |
 | **Comercios recordados** | Ver qué comercios se colocan solos, cambiarles la categoría u olvidarlos. |
 | **Conexión con Apple Pay** | Dice si el atajo funciona, cuándo llegó el último pago y qué paso falla. El enlace personal se puede cambiar. |
-| **Avisos** | De cada pago nuevo, si los pagos dejan de llegar más días de lo normal en ti, y un resumen de la semana los lunes (se puede quitar). |
+| **Avisos** | De cada pago nuevo, si los pagos dejan de llegar más días de lo normal en ti, al empezar el mes, el día que cobras y un resumen de la semana los lunes (se puede quitar). |
 | **Tus datos** | Descargar todos los pagos en CSV y borrar la cuenta entera. |
 | **Acceso** | Correo y contraseña, Face ID (passkeys), código de recuperación por si se olvida la contraseña y cambio desde Ajustes. |
 | **Aspecto** | Claro (de partida), oscuro o automático según el iPhone, a elegir en Ajustes; contraste de texto AA y zoom con los dedos. |
@@ -154,8 +155,8 @@ flowchart TB
 | `login_failures` | Intentos fallidos para frenar la fuerza bruta |
 | `cards` | Tarjetas: nombre, 4 dígitos, nombre en Wallet y color |
 | `categories` | Categorías con icono, color, presupuesto y orden |
-| `notices` | Avisos que salen solos ya enviados: pagos parados y resumen semanal |
-| `budgets` | Nómina, presupuesto total y por categoría, desde cada mes |
+| `notices` | Avisos que salen solos ya enviados: pagos parados, día de cobro, mes nuevo y resumen semanal |
+| `budgets` | Dinero para el mes, ahorro, presupuesto total y por categoría, desde cada mes |
 | `leftovers` | Qué se eligió hacer con lo que sobró de cada mes |
 | `fixed_expenses` | Gastos fijos: importe, día del mes, categoría, tarjeta, último mes apuntado y último en que se cobra |
 | `push_subscriptions` | Dispositivos con los avisos activados |
@@ -214,6 +215,7 @@ exigen sesión.
 | `GET` | `/api/pending` · `/api/pending/count` | Pagos por revisar (con sugerencias y "Tus comercios") y su número |
 | `POST` | `/api/pending/:id/confirm` · `/undo` | Confirmar categoría, nombre y tarjeta, o deshacerlo |
 | `GET` | `/api/month?month=AAAA-MM` | Datos de un mes ya calculados: pagos, total, lo que queda, gasto por tarjeta y por categoría, estado de cada presupuesto, comparación con el mes anterior y lo que toca al día. Apunta los gastos fijos que tocaban. `&tarjeta=` o `&categoria=` filtran la lista de pagos (`0` = sin tarjeta o sin categoría) |
+| `POST` | `/api/month/same` | "Sí, es el mismo": este mes tiene el mismo dinero que el anterior |
 | `GET` · `POST` | `/api/charges/:id` | Ver un pago o cambiar su categoría, tarjeta, importe, concepto (nota propia), fecha (hasta un año por delante) o nombre de comercio |
 | `GET` · `POST` | `/api/push/key` · `/subscribe` · `/unsubscribe` · `/weekly` · `/test` | Avisos push: clave pública, alta y baja de un dispositivo, quitar o poner el resumen semanal y aviso de prueba (`/test` solo existe si `AVISO_PRUEBA = "si"`, es decir, en pruebas) |
 | `GET` · `POST` | `/api/onboarding` | Bienvenida de las cuentas nuevas: paso, guía y recordatorio, y lo que ya está configurado (`step`, `tourSeen`, `reminderOff`, `restart`) |

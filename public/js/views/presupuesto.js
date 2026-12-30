@@ -11,8 +11,9 @@ import { askAmount, fitBudget, monthNav, openSheet, paydayChip, ROUND, switchRow
 const SAVED = "#98EBC6"; // el color del ahorro en toda la app
 
 export function renderPresupuesto() {
-  // extra: lo que sobró del mes anterior y se ha sumado a este (ya está en monthly). income: la nómina en céntimos; 0 = sin nómina. Con ella, primero se aparta el ahorro (savings) y se reparte el resto.
-  let st = { monthly: 0, income: 0, savings: 0, saved: 0, extra: 0, payday: null, bud: new Map(), cats: [], spent: new Map(), loaded: false, dirty: false, following: false };
+  // income: el dinero para el mes (sueldo, paga o lo que se quiera gastar), en céntimos. extra: lo que sobró del mes anterior y se le ha
+  // sumado; se enseñan juntos. Primero se aparta el ahorro (savings) y se reparte el resto.
+  let st = { income: 0, savings: 0, saved: 0, extra: 0, payday: null, bud: new Map(), cats: [], spent: new Map(), loaded: false, dirty: false, following: false };
   const drafts = new Map(); // mes → lo que se ha tocado en esta visita
   const AHEAD = 12; // hasta un año por delante
 
@@ -57,7 +58,7 @@ export function renderPresupuesto() {
       </a>
     </div>
   `);
-  // Todo lo apartado hasta ahora, con nómina o sin ella.
+  // Todo lo apartado hasta ahora.
   const savedRow = html(`<div class="card-box" style="height:56px;box-sizing:border-box;padding:0 14px 0 10px;display:flex;align-items:center;gap:10px"><span class="ic-circle papel" style="width:36px;height:36px;background:${SAVED}">${categoryIcon("aho", 20)}</span><span data-saved style="font-size:16px;font-weight:700"></span></div>`);
   extras.append(savedRow);
   function drawFoot() {
@@ -92,22 +93,23 @@ export function renderPresupuesto() {
     }
   });
 
-  // Sin nómina puesta, se ofrece al principio de la lista.
-  const offer = html(`<button type="button" data-press style="flex:none;min-height:56px;padding:8px 14px 8px 10px;box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:24px;background:transparent;color:var(--ink);display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer"><span class="ic-circle papel" style="width:36px;height:36px;background:#98EBC6">${categoryIcon("aho", 20)}</span><span style="flex:1;min-width:0"><span style="display:block;font-size:16px;font-weight:700">Poner mi nómina</span><span style="display:block;font-size:13px;font-weight:500;color:var(--muted)">y cuánto apartas para ahorro</span></span>${iconSize(ICON.chevron, 18)}</button>`);
-  offer.addEventListener("click", askIncome);
-  function askIncome() {
+  // Lo escrito es lo que se ve: con lo que sobró del mes anterior dentro.
+  function setMoney(cents) {
+    st.extra = Math.min(st.extra, cents);
+    st.income = cents - st.extra;
+    st.savings = Math.min(st.savings, st.income);
+  }
+  function askMoney() {
     let payday = st.payday;
-    askAmount("Tu nómina", null, (cents) => {
-      // A 0 se quita: el total para gastar pasa a ser lo que ya estaba repartido.
-      if (st.income && !cents) st.monthly = assignedNow();
-      st.income = cents;
-      st.savings = Math.min(st.savings, cents);
+    askAmount("Dinero para el mes", null, (cents) => {
+      setMoney(cents);
+      st.payday = payday;
       for (const d of drafts.values()) d.payday = payday; // el día es el mismo en todos los meses
       touch();
-    }, st.income, { label: "cada mes", extra: paydayChip(payday, (d) => (payday = d)) });
+    }, st.income + st.extra, { label: "cada mes", text: "Tu sueldo, tu paga o lo que quieras gastar.", extra: paydayChip(payday, (d) => (payday = d)) });
   }
   const assignedNow = () => st.cats.reduce((a, c) => a + st.bud.get(c.id), 0);
-  const target = (d) => (d.income ? d.income - d.savings + d.extra : d.monthly); // lo que hay para repartir
+  const target = (d) => d.income + d.extra - d.savings; // lo que hay para repartir
   const restText = (rest) => (rest > 0 ? `${eurosInt(rest)} € sin repartir` : rest < 0 ? `Te pasas ${eurosInt(-rest)} €` : "Todo repartido");
 
   // En la hoja, donde también se habla de lo gastado, se dice de qué se pasa.
@@ -115,10 +117,12 @@ export function renderPresupuesto() {
 
   function drawTotal() {
     const rest = target(st) - assignedNow();
-    const extra = st.extra ? ` · ${st.income ? "+ " : ""}${eurosInt(st.extra)} € de ${monthLabel(shiftMonth(st.month, -1)).split(" ")[0]}` : "";
-    q("[data-what]").textContent = extra ? (st.income ? "Tu nómina" : "Para gastar en el mes") + extra : !st.income ? "Para gastar en el mes" : "Tu nómina" + (st.payday ? (st.payday === 32 ? " · cobras el último día hábil" : st.payday === 31 ? " · cobras a fin de mes" : ` · cobras el día ${st.payday}`) : "");
-    q("[data-monthly] > span > span").textContent = eurosInt(st.income || st.monthly);
-    q("[data-monthly]").setAttribute("aria-label", `${st.income ? "Tu nómina" : "Para gastar en el mes"}: ${eurosInt(st.income || st.monthly)} €. Cambiar`);
+    const more = st.extra
+      ? ` · con ${eurosInt(st.extra)} € de ${monthLabel(shiftMonth(st.month, -1)).split(" ")[0]}`
+      : st.payday ? (st.payday === 32 ? " · cobras el último día hábil" : st.payday === 31 ? " · cobras a fin de mes" : ` · cobras el día ${st.payday}`) : "";
+    q("[data-what]").textContent = "Dinero para el mes" + more;
+    q("[data-monthly] > span > span").textContent = eurosInt(st.income + st.extra);
+    q("[data-monthly]").setAttribute("aria-label", `Dinero para el mes: ${eurosInt(st.income + st.extra)} €. Cambiar`);
     fitBtn.firstElementChild.textContent = restText(rest);
     fitBtn.firstElementChild.classList.toggle("papel", rest < 0);
     fitBtn.lastElementChild.textContent = rest > 0 ? "Repartir" : rest < 0 ? "Ajustar" : "";
@@ -138,7 +142,7 @@ export function renderPresupuesto() {
       return s;
     };
     bar.replaceChildren(
-      ...[["ahorro", st.income ? st.savings : 0, SAVED], ...st.cats.map((c) => [c.id, st.bud.get(c.id), c.color]), ["resto", rest, null]].filter((x) => x[1] > 0).map((x) => part(...x))
+      ...[["ahorro", st.savings, SAVED], ...st.cats.map((c) => [c.id, st.bud.get(c.id), c.color]), ["resto", rest, null]].filter((x) => x[1] > 0).map((x) => part(...x))
     );
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     for (const s of bar.children) {
@@ -160,9 +164,14 @@ export function renderPresupuesto() {
   // Una fila por categoría: cuánto se lleva y, en la barrita, cuánto se ha gastado ya. Tocarla abre la hoja para cambiarlo.
   function drawRows() {
     const box = html(`<div class="card-box grupo"></div>`);
-    if (st.income) box.append(row({ name: "Ahorro", color: SAVED, icon: "aho" }, st.savings, null, changeSavings));
+    const saving = row({ name: "Ahorro", color: SAVED, icon: "aho" }, st.savings, null, changeSavings);
+    const sub = html(`<span style="margin-top:2px;font-size:13px;font-weight:500;color:var(--muted)"></span>`);
+    sub.textContent = st.savings ? `te quedan ${eurosInt(target(st))} € para gastar` : "si quieres apartar algo";
+    saving.querySelector("[data-n]").append(sub);
+    if (!st.savings) saving.querySelector("[data-a] > b").textContent = "Añadir";
+    box.append(saving);
     box.append(...st.cats.map((c) => row(c, st.bud.get(c.id), st.spent.get(c.id) || 0, () => changeCategory(c))));
-    q("[data-rows]").replaceChildren(...(st.income ? [] : [offer]), box, extras);
+    q("[data-rows]").replaceChildren(box, extras);
   }
   function row(c, cents, spent, onClick) {
     const over = cents > 0 && spent > cents; // a 0 = sin presupuesto: no hay de qué pasarse
@@ -200,7 +209,7 @@ export function renderPresupuesto() {
   const changeSavings = () =>
     stepSheet({ name: "Tu ahorro", color: SAVED, icon: "aho" }, st.savings, {
       max: st.income,
-      note: (n) => [st.saved ? `Llevas ${eurosInt(st.saved)} € apartados` : "Se aparta al cobrar", sheetText(st.income + st.extra - n - assignedNow())],
+      note: (n) => [st.saved ? `Llevas ${eurosInt(st.saved)} € apartados` : st.payday ? "Se aparta al cobrar" : "Se aparta al empezar el mes", sheetText(st.income + st.extra - n - assignedNow())],
       done: (n) => (st.savings = n),
     });
 
@@ -246,14 +255,7 @@ export function renderPresupuesto() {
     sheet.append(body);
   }
 
-  q("[data-monthly]").addEventListener("click", () =>
-    st.income
-      ? askIncome()
-      : askAmount("Total del mes", null, (cents) => {
-          st.monthly = cents;
-          touch();
-        }, st.monthly)
-  );
+  q("[data-monthly]").addEventListener("click", askMoney);
 
   const save = q("[data-save]");
   save.addEventListener("click", async () => {
@@ -265,7 +267,7 @@ export function renderPresupuesto() {
         await api("/budget", {
           month: d.month,
           only: !d.following,
-          monthlyBudgetCents: d.monthly,
+          monthlyBudgetCents: d.income + d.extra, // solo cuenta si el dinero para el mes queda a 0
           incomeCents: d.income,
           savingsCents: d.savings,
           payday: d.payday,
@@ -301,7 +303,6 @@ export function renderPresupuesto() {
         current = data.current;
         d = {
           month: data.month,
-          monthly: data.monthlyBudgetCents,
           income: data.incomeCents || 0,
           savings: data.savingsCents || 0,
           saved: data.savedTotalCents || 0,
@@ -316,10 +317,16 @@ export function renderPresupuesto() {
         };
         // Un mes anterior tocado en esta visita y marcado para los siguientes: este parte de él.
         const base = [...drafts.values()].filter((x) => x.dirty && x.following && x.month < d.month).sort((a, b) => (a.month < b.month ? 1 : -1))[0];
-        if (base) Object.assign(d, { monthly: base.monthly - base.extra + d.extra, income: base.income, savings: base.savings, bud: new Map(base.bud) });
+        if (base) Object.assign(d, { income: base.income, savings: base.savings, bud: new Map(base.bud) });
         drafts.set(d.month, d);
       }
       st = d;
+      // Viene de "Empieza enero" con otra cantidad: falta repartirla y guardar.
+      if (view.money !== null && st.month === current) {
+        setMoney(view.money);
+        st.dirty = true;
+      }
+      view.money = null;
       month.draw(st.month, shiftMonth(current, AHEAD));
       if (st.month <= current) view.month = st.month; // el mes elegido vale en todas las secciones; uno futuro, solo aquí
       drawFoot();

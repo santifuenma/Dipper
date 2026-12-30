@@ -15,7 +15,7 @@ const sumar = (l) => l.reduce((t, c) => t + c.budgetCents, 0);
 describe("nómina y ahorro", () => {
   it("lo que no se reparte va a ahorro y el total para gastar es lo repartido", async () => {
     const a = await cuenta();
-    expect(await mesDe(a)).toMatchObject({ incomeCents: null, savingsCents: null, monthlyBudgetCents: 150000 });
+    expect(await mesDe(a)).toMatchObject({ incomeCents: 150000, savingsCents: 0, monthlyBudgetCents: 150000 });
     const categories = (await mesDe(a)).categories.map((c) => ({ id: c.id, budgetCents: 20000 }));
     // El total que mande la app no cuenta: con nómina lo calcula el servidor.
     expect((await a.call("/budget", { incomeCents: 200000, payday: 28, monthlyBudgetCents: 1, categories })).status).toBe(200);
@@ -36,10 +36,10 @@ describe("nómina y ahorro", () => {
     const categories = hoy.categories.map((c) => ({ id: c.id, budgetCents: 10000 }));
     await a.call("/budget", { month: hoy.month, incomeCents: 100000, monthlyBudgetCents: 0, categories });
     expect((await mesDe(a, "?month=" + mes(1))).savingsCents).toBe(40000);
-    expect((await mesDe(a, "?month=" + mes(-1))).incomeCents).toBe(null);
+    expect((await mesDe(a, "?month=" + mes(-1))).incomeCents).toBe(150000);
     // Solo este mes: el siguiente se queda como estaba.
     await a.call("/budget", { month: hoy.month, only: true, incomeCents: 0, monthlyBudgetCents: 70000, categories });
-    expect(await mesDe(a)).toMatchObject({ incomeCents: null, monthlyBudgetCents: 70000 });
+    expect(await mesDe(a)).toMatchObject({ incomeCents: 70000, savingsCents: 0, monthlyBudgetCents: 70000 });
     expect((await mesDe(a, "?month=" + mes(1))).incomeCents).toBe(100000);
     // La app nativa no manda nómina: guardar desde ella no la toca.
     await a.call("/budget", { month: mes(1), monthlyBudgetCents: 90000, categories });

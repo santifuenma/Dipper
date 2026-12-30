@@ -1,18 +1,18 @@
-// Ahorro: una cantidad fija que se aparta al cobrar. Dipper no mueve dinero: solo apunta lo que la persona dice que ha apartado.
+// Ahorro: una cantidad fija que se aparta al cobrar o, sin día de cobro, al empezar el mes. Dipper no mueve dinero: solo apunta lo que la persona dice que ha apartado.
 import { applyBudgets, budgetsStmt, savingsStmts } from "./budget.js";
 import { categoriesStmt } from "./categories.js";
-import { lastPay } from "./payday.js";
+import { firstOfMonth, lastPay } from "./payday.js";
 import { json, monthKey, readJson, shiftMonth } from "./util.js";
 
 export const savedStmt = (env, userId) => env.DB.prepare("SELECT month, cents FROM savings WHERE user_id = ?").bind(userId);
 
-// Lo que toca apartar del último cobro, o null si ya está, no hay nómina o ha pasado más de una semana.
+// Lo que toca apartar del último cobro, o null si ya está, no hay ahorro o ha pasado más de una semana.
 // budgetOf(mes) da el presupuesto de ese mes (ver applyBudgets).
 export function savingsTurn(payday, saved, budgetOf, now = Date.now()) {
-  const pay = lastPay(payday, now);
+  const pay = payday ? lastPay(payday, now) : firstOfMonth(now);
   if (!pay || !pay.recent || saved.some((s) => s.month === pay.month)) return null;
-  const { incomeCents, savingsCents, monthly } = budgetOf(pay.month);
-  return incomeCents && savingsCents > 0 ? { month: pay.month, cents: savingsCents, leftCents: monthly, today: pay.today } : null;
+  const { savingsCents, monthly } = budgetOf(pay.month);
+  return savingsCents > 0 ? { month: pay.month, cents: savingsCents, leftCents: monthly, today: pay.today } : null;
 }
 
 async function budgetAt(env, userId, month) {
@@ -25,9 +25,9 @@ async function confirm(request, env, user) {
   const { month, cents } = await readJson(request);
   const current = monthKey(Date.now());
   if (typeof month !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month > shiftMonth(current, 1) || month < shiftMonth(current, -12)) return json({ error: "Ese mes no es válido." }, 400);
-  const { incomeCents, savingsCents } = await budgetAt(env, user.id, month);
-  if (!incomeCents) return json({ error: "Pon antes tu nómina en Presupuesto." }, 400);
-  if (!Number.isInteger(cents) || cents < 0 || cents > incomeCents) return json({ error: "El ahorro no puede ser más que la nómina." }, 400);
+  const { plain, incomeCents, savingsCents } = await budgetAt(env, user.id, month);
+  if (plain) return json({ error: "Elige antes tu ahorro en Presupuesto." }, 400);
+  if (!Number.isInteger(cents) || cents < 0 || cents > incomeCents) return json({ error: "El ahorro no puede ser más que tu dinero para el mes." }, 400);
   await env.DB.batch([
     ...(await savingsStmts(env, user.id, month, cents, true)),
     env.DB.prepare(
