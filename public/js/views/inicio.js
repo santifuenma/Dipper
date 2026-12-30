@@ -318,7 +318,8 @@ export function renderInicio() {
         fill.style.height = a.dataset.pct + "%";
         // El icono va en un círculo de su color: así la categoría tiene color aunque esté vacía.
         const ic = a.querySelector("[data-ic]");
-        ic.style.background = t.color;
+        ic.style.setProperty("--color", t.color);
+        ic.style.background = "var(--circulo)";
         ic.innerHTML = categoryIcon(t.icon, 17);
         a.querySelector("[data-name]").textContent = t.name;
         // Lo que queda (o lo que sobra de gasto, dicho con palabras); sin presupuesto, lo gastado.

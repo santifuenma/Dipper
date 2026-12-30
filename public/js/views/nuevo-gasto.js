@@ -361,7 +361,8 @@ export function renderNuevoGasto(params) {
         b.dataset.id = c.id;
         b.querySelector(".fill").style.setProperty("--color", c.color);
         const ic = b.querySelector(".ic-circle");
-        ic.style.background = c.color;
+        ic.style.setProperty("--color", c.color);
+        ic.style.background = "var(--circulo)";
         ic.innerHTML = categoryIcon(c.icon, 18);
         const name = b.querySelector("[data-name]");
         name.textContent = c.name;
