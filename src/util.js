@@ -58,3 +58,6 @@ export function shiftMonth(month, n) {
   const [y, m] = month.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
 }
+
+// Los 7 primeros días del mes: cuando tiene sentido preguntar por el que empieza y por el que ha terminado.
+export const justStarted = (now = Date.now()) => Number(dateKey(now).slice(8)) <= 7;

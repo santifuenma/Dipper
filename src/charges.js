@@ -8,7 +8,7 @@ import { leftoverOf, leftoverSaved, leftoversStmt } from "./leftover.js";
 import { isPayday } from "./payday.js";
 import { savedStmt, savingsTurn } from "./savings.js";
 import { cleanMerchantName, merchantsStmt, renameMerchantStmts, toMerchants } from "./payments.js";
-import { dateKey, isFuture, json, monthKey, readJson, shiftMonth } from "./util.js";
+import { dateKey, isFuture, json, justStarted, monthKey, readJson, shiftMonth } from "./util.js";
 
 // Días que quedan del mes después de hoy, en hora de Madrid (para "tocan X € al día").
 export function daysLeftInMonth(now = Date.now()) {
@@ -201,14 +201,14 @@ async function month(env, url, user) {
     // Lo que sobró del mes anterior y se ha sumado a este; ya está dentro del presupuesto.
     extraCents,
     // Lo que sobró del mes anterior, mientras no se elija qué hacer con ello (solo en el mes actual).
-    leftover: m === current ? leftoverOf({ month: shiftMonth(m, -1), rows: prevRes.results, budget: budgetOf(shiftMonth(m, -1)).monthly, chosen: leftoversRes.results, since }) : null,
+    leftover: m === current && justStarted() ? leftoverOf({ month: shiftMonth(m, -1), rows: prevRes.results, budget: budgetOf(shiftMonth(m, -1)).monthly, chosen: leftoversRes.results, since }) : null,
     // Dinero para el mes (sueldo, paga o lo que se quiera gastar), lo que se aparta de él y lo que queda sin repartir.
     incomeCents,
     savingsCents,
     unassignedCents,
     // ¿Ha dicho que lo ha apartado? Y todo lo apartado hasta ahora.
     // Empieza el mes: hay que preguntar si tiene el mismo dinero que el anterior.
-    monthStart: m === current && monthStarts({ checked, since, income: incomeCents, always: env.AVISO_PRUEBA === "si" }),
+    monthStart: m === current && monthStarts({ checked, since, income: incomeCents }),
     savingsDone: saved.some((s) => s.month === m),
     savedTotalCents: saved.reduce((a, s) => a + s.cents, 0) + leftoverSaved(leftoversRes.results),
     savingsTurn: savingsTurn(payday, saved, budgetOf),

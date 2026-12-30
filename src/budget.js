@@ -3,7 +3,7 @@
 // Todo parte del dinero para el mes (sueldo, paga o lo que se quiera gastar): menos el ahorro, es lo que se reparte.
 import { activeIn, categoriesStmt } from "./categories.js";
 import { LAST_WORKDAY } from "./payday.js";
-import { dateKey, json, monthKey, readJson, shiftMonth } from "./util.js";
+import { json, justStarted, monthKey, readJson, shiftMonth } from "./util.js";
 
 const MAX = 100000000; // 1.000.000 €
 const TOTAL = 0; // category_id del total del mes
@@ -62,12 +62,10 @@ export const extraStmts = (env, userId, month, cents) => [
 const monthCheckedStmt = (env, userId, month) => env.DB.prepare("UPDATE users SET month_checked = ? WHERE id = ?").bind(month, userId);
 
 // ¿Toca preguntar si este mes tiene el mismo dinero que el anterior? Los primeros días del mes, una vez, y nunca en el mes en que
-// se creó la cuenta. always: cualquier día (solo en la app de pruebas).
-const START_DAYS = 7;
-export function monthStarts({ checked, since, income, always = false }, now = Date.now()) {
-  const today = dateKey(now);
-  const month = today.slice(0, 7);
-  return income > 0 && !(checked >= month) && monthKey(since) < month && (always || Number(today.slice(8)) <= START_DAYS);
+// se creó la cuenta.
+export function monthStarts({ checked, since, income }, now = Date.now()) {
+  const month = monthKey(now);
+  return income > 0 && !(checked >= month) && monthKey(since) < month && justStarted(now);
 }
 
 // { month }: "Sí, es el mismo".

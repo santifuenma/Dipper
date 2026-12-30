@@ -16,7 +16,7 @@ it("se pregunta los primeros días, una vez y nunca en el mes en que se creó la
   expect(monthStarts(base, at("2027-01-01"))).toBe(true);
   expect(monthStarts(base, at("2027-01-07"))).toBe(true);
   expect(monthStarts(base, at("2027-01-08"))).toBe(false);
-  expect(monthStarts({ ...base, always: true }, at("2027-01-20"))).toBe(true);
+  expect(monthStarts(base, at("2027-01-30"))).toBe(false); // nunca "Empieza enero" cuando enero se acaba
   expect(monthStarts({ ...base, checked: "2026-12" }, at("2027-01-01"))).toBe(true);
   for (const x of [{ checked: "2027-01" }, { since: at("2027-01-01") }, { income: 0 }]) expect(monthStarts({ ...base, ...x }, at("2027-01-02"))).toBe(false);
 });

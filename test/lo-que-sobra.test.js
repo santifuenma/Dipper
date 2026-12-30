@@ -1,6 +1,6 @@
 // Lo que sobra de un mes: al empezar el siguiente se elige si va al ahorro, se suma a ese mes o se deja así.
 import { env } from "cloudflare:test";
-import { expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { dueDate } from "../src/fixed.js";
 import { leftoverOf } from "../src/leftover.js";
 import { monthKey, shiftMonth } from "../src/util.js";
@@ -8,6 +8,9 @@ import { cuenta } from "./ayuda.js";
 
 const este = monthKey(Date.now());
 const [antes, sig] = [shiftMonth(este, -1), shiftMonth(este, 1)];
+// Solo se pregunta los primeros días del mes: las pruebas ocurren el día 2, sea hoy el día que sea.
+beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: dueDate(este, 2) }));
+afterEach(() => vi.useRealTimers());
 const mes = async (a, m) => (await a.call("/month" + (m ? "?month=" + m : ""))).data;
 
 // Cuenta de hace tiempo, con 1.500 € de presupuesto y lo que se diga gastado el mes pasado.
@@ -29,6 +32,9 @@ it("sumarlo a este mes vale solo para este mes, y se puede deshacer", async () =
   const a = await con(138000);
   expect(await mes(a)).toMatchObject({ leftover: { month: antes, cents: 12000, pendingCount: 0 }, monthlyBudgetCents: 150000, extraCents: 0 });
   expect((await mes(a, antes)).leftover).toBe(null);
+  vi.setSystemTime(dueDate(este, 8));
+  expect((await mes(a)).leftover).toBe(null);
+  vi.setSystemTime(dueDate(este, 2));
   expect((await elegir(a, "sumar")).data).toEqual({ ok: true, cents: 12000 });
   expect(await mes(a)).toMatchObject({ leftover: null, monthlyBudgetCents: 162000, extraCents: 12000, savedTotalCents: 0 });
   expect((await mes(a, sig)).monthlyBudgetCents).toBe(150000);
