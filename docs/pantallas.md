@@ -282,8 +282,8 @@ Un pago cada vez: se toca la categoría y se pasa al siguiente. No hay botón de
   (tocarla la escribe) y, a la derecha, "350 € sin repartir · **Repartir**", "Todo repartido" o "Te pasas 40 € · **Ajustar**".
   Si se ha sumado lo que sobró, arriba lo dice: "Dinero para el mes · con 120 € de noviembre".
 - **Barra de reparto**: un tramo por categoría de su color, del ancho de lo que se lleva; el ahorro, primero; punteado, lo que falta por repartir.
-- **Lista** (con scroll propio): **Ahorro** siempre lo primero ("te quedan 1.700 € para gastar", o "Añadir" si no se aparta nada) y una fila por categoría con su importe y una barrita con lo ya gastado. Si se pasa,
-  barrita en `--danger` y "te pasas 25 €". Al final, **Añadir categoría**, **Gastos fijos** y, si hay algo, "Llevas 120 € apartados" (no salen con cambios sin guardar).
+- **Lista** (con scroll propio): **Gastos fijos** lo primero (con cambios sin guardar, apagado); **Ahorro**, en su propia caja ("llevas 120 € apartados"; si aún nada, "te quedan 1.700 € para gastar", o "Añadir" si no se aparta) y, en otra, una fila por categoría con su importe y una barrita con lo ya gastado. Si se pasa,
+  barrita en `--danger` y "te pasas 25 €". Al final, **Añadir categoría** (no sale con cambios sin guardar).
 - **Tocar una fila** abre su hoja: − y + de 10 en 10 €, "Has gastado 210 €" y cómo queda el reparto ("90 € sin repartir", "Has repartido 30 € de más").
   Vale al tocar **Listo**; fuera de la hoja no cambia nada. En la del ahorro: "Llevas 500 € apartados" o "Se aparta al cobrar" (sin día de cobro, "al empezar el mes").
 - **Cambiar el dinero**: tocar la cifra abre la hoja de importe, con el día de cobro. Desde "Empieza enero" se llega con la cifra nueva ya puesta, sin guardar.

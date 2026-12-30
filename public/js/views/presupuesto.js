@@ -47,25 +47,21 @@ export function renderPresupuesto() {
   q(".topbar").prepend(month);
   const bar = tabBar("/presupuesto");
   el.append(bar);
-  // Al final de la lista, lo que también es parte del presupuesto. Con cambios sin guardar no se enseña: llevaría a otra pantalla.
-  const extras = html(`
-    <div style="flex:none;display:flex;flex-direction:column;gap:8px">
-      <a href="#/categoria" data-press style="height:56px;box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:24px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:700">${iconSize(ICON.plus, 20)}Añadir categoría</a>
-      <a href="#/fijos" data-press class="card-box" style="height:56px;box-sizing:border-box;padding:0 14px 0 10px;display:flex;align-items:center;gap:10px">
-        <span class="ic-circle papel" style="width:36px;height:36px;background:#CDB6FF;color:var(--ink)">${iconSize(ICON.repeat, 20)}</span>
-        <span style="flex:1;font-size:16px;font-weight:700">Gastos fijos</span>
-        <span style="font-size:13px;font-weight:600;color:var(--muted)">se apuntan solos</span>${iconSize(ICON.chevron, 18)}
-      </a>
-    </div>
+  // Lo primero de la lista. Con cambios sin guardar se ve apagado y no se toca: llevaría a otra pantalla y se perderían.
+  const fixed = html(`
+    <a href="#/fijos" data-press class="card-box" style="flex:none;height:56px;box-sizing:border-box;padding:0 14px;display:flex;align-items:center;gap:12px">
+      <span class="ic-circle papel" style="width:38px;height:38px;background:#CDB6FF;color:var(--ink)">${iconSize(ICON.repeat, 20)}</span>
+      <span style="flex:1;font-size:16px;font-weight:700">Gastos fijos</span>
+      <span style="font-size:13px;font-weight:600;color:var(--muted)">se apuntan solos</span>${iconSize(ICON.chevron, 18)}
+    </a>
   `);
-  // Todo lo apartado hasta ahora.
-  const savedRow = html(`<div class="card-box" style="height:56px;box-sizing:border-box;padding:0 14px 0 10px;display:flex;align-items:center;gap:10px"><span class="ic-circle papel" style="width:36px;height:36px;background:${SAVED}">${categoryIcon("aho", 20)}</span><span data-saved style="font-size:16px;font-weight:700"></span></div>`);
-  extras.append(savedRow);
+  // Al final, y solo sin cambios por guardar.
+  const add = html(`<a href="#/categoria" data-press style="flex:none;height:56px;box-sizing:border-box;border:1.5px dashed var(--line-dash);border-radius:24px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:700">${iconSize(ICON.plus, 20)}Añadir categoría</a>`);
   function drawFoot() {
-    savedRow.style.display = st.saved ? "flex" : "none";
-    savedRow.querySelector("[data-saved]").textContent = `Llevas ${eurosInt(st.saved)} € apartados`;
     const dirty = [...drafts.values()].some((d) => d.dirty);
-    extras.style.display = dirty ? "none" : "flex";
+    add.style.display = dirty ? "none" : "flex";
+    fixed.style.opacity = dirty ? ".45" : "";
+    fixed.inert = dirty;
     q("[data-foot]").hidden = q("[data-discard]").hidden = !dirty;
     bar.hidden = dirty;
   }
@@ -161,17 +157,20 @@ export function renderPresupuesto() {
     drawFoot();
   };
 
-  // Una fila por categoría: cuánto se lleva y, en la barrita, cuánto se ha gastado ya. Tocarla abre la hoja para cambiarlo.
+  // El ahorro, en su caja. Debajo, una fila por categoría: cuánto se lleva y, en la barrita, cuánto se ha gastado ya. Tocarla abre la hoja para cambiarlo.
   function drawRows() {
-    const box = html(`<div class="card-box grupo"></div>`);
+    const group = (...rows) => {
+      const box = html(`<div class="card-box grupo" style="flex:none"></div>`);
+      box.append(...rows);
+      return box;
+    };
     const saving = row({ name: "Ahorro", color: SAVED, icon: "aho" }, st.savings, null, changeSavings);
     const sub = html(`<span style="margin-top:2px;font-size:13px;font-weight:500;color:var(--muted)"></span>`);
-    sub.textContent = st.savings ? `te quedan ${eurosInt(target(st))} € para gastar` : "si quieres apartar algo";
+    sub.textContent = st.saved ? `llevas ${eurosInt(st.saved)} € apartados` : st.savings ? `te quedan ${eurosInt(target(st))} € para gastar` : "si quieres apartar algo";
     saving.querySelector("[data-n]").append(sub);
     if (!st.savings) saving.querySelector("[data-a] > b").textContent = "Añadir";
-    box.append(saving);
-    box.append(...st.cats.map((c) => row(c, st.bud.get(c.id), st.spent.get(c.id) || 0, () => changeCategory(c))));
-    q("[data-rows]").replaceChildren(box, extras);
+    const cats = st.cats.map((c) => row(c, st.bud.get(c.id), st.spent.get(c.id) || 0, () => changeCategory(c)));
+    q("[data-rows]").replaceChildren(fixed, group(saving), ...(cats.length ? [group(...cats)] : []), add);
   }
   function row(c, cents, spent, onClick) {
     const over = cents > 0 && spent > cents; // a 0 = sin presupuesto: no hay de qué pasarse
