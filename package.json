@@ -11,6 +11,7 @@
     "deploy": "wrangler deploy",
     "predeploy:pruebas": "node scripts/build.mjs",
     "deploy:pruebas": "wrangler deploy --env pruebas",
+    "publicar:pruebas": "npm run db:pruebas && npm run deploy:pruebas",
     "test": "vitest run",
     "db:local": "wrangler d1 migrations apply dipper --local",
     "db:remote": "wrangler d1 migrations apply dipper --remote",
@@ -28,6 +29,6 @@
     "@vitest/runner": "4.1.12",
     "@vitest/snapshot": "4.1.12",
     "vitest": "4.1.12",
-    "wrangler": "^4.0.0"
+    "wrangler": "4.165.0"
   }
 }

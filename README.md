@@ -291,11 +291,30 @@ La configuración está en [`wrangler.toml`](wrangler.toml), sin secretos:
 Flujo de trabajo:
 
 1. Cada funcionalidad se hace en su propia rama (`feature/…`).
-2. Se publica en **pruebas**, que tiene su propia base de datos y su propio usuario.
+2. Se une a la rama `pruebas` y se sube a GitHub: Cloudflare la publica sola en **pruebas**, que
+   tiene su propia base de datos y su propio usuario.
 3. Con el visto bueno, se une a `main` y se publica en el entorno real.
 
 ⚠️ Si la rama trae migraciones nuevas, hay que aplicarlas (`npm run db:remote`) **antes** de
 `npm run deploy`: el código nuevo cuenta con las columnas nuevas.
+
+### Publicar en pruebas desde GitHub
+
+Cloudflare (Workers Builds) está pendiente de la rama `pruebas`. Se configura una vez en el Worker
+`dipper-pruebas`, en **Settings › Build**:
+
+| Campo | Valor |
+|---|---|
+| Rama de producción | `pruebas` |
+| Publicar otras ramas (Preview Builds) | Desactivado |
+| Build command | Vacío |
+| Deploy command | `npm run publicar:pruebas` |
+
+`publicar:pruebas` aplica primero las migraciones y después publica; si las migraciones fallan, no
+publica. La clave que crea Cloudflare no puede tocar la base de datos: hay que añadirle el permiso
+**Account › D1 › Edit**.
+
+La app real todavía se publica a mano.
 
 Los registros de cada petición (incluido un `ingest` por envío del atajo) se ven en Workers Logs.
 
@@ -309,6 +328,7 @@ Los registros de cada petición (incluido un `ingest` por envío del atajo) se v
 | `npm run db:pruebas` | Aplica las migraciones a la base de datos de pruebas |
 | `npm run deploy` | Publica en el entorno real |
 | `npm run deploy:pruebas` | Publica en el entorno de pruebas |
+| `npm run publicar:pruebas` | Migraciones y publicación en pruebas, seguidas. Es lo que ejecuta Cloudflare |
 | `npm test` | Ejecuta las pruebas del servidor |
 | `npm run reset-password` | Pone una contraseña nueva a la cuenta real desde el ordenador ⚠️ cierra todas las sesiones |
 | `npm run icons` | Regenera los iconos PNG de la app |
