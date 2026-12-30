@@ -314,6 +314,9 @@ Cloudflare (Workers Builds) está pendiente de la rama `pruebas`. Se configura u
 publica. La clave que crea Cloudflare no puede tocar la base de datos: hay que añadirle el permiso
 **Account › D1 › Edit**.
 
+Para saber si se ha publicado, mira la marca junto al último commit de la rama `pruebas` en GitHub:
+✅ publicada, ❌ ha fallado (el enlace lleva al registro de Cloudflare).
+
 La app real todavía se publica a mano.
 
 Los registros de cada petición (incluido un `ingest` por envío del atajo) se ven en Workers Logs.
