@@ -198,7 +198,7 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 | Día | El 29, 30 o 31 cae en el último día de los meses más cortos. |
 | Sin duplicados | Cada uno lleva la clave `fijo:id:mes`: dos dispositivos a la vez no lo apuntan dos veces y, si se borra el de un mes, no vuelve a aparecer. |
 | Límite | `end_month` es el último mes en que se cobra (`endMonth` en la API; `null` = sin límite), contando el primero: 3 meses son 3 cobros. Tras el último, deja de apuntarse y sale de la lista; sus pagos se quedan. Si no se manda al cambiarlo (app de iPhone), no se toca. |
-| Cambiar o borrar | Vale para los próximos cobros; lo ya cobrado se queda. Si el primero está apuntado con fecha futura, se cambia o se borra con él. |
+| Cambiar o borrar | Vale para los próximos cobros; lo ya cobrado se queda. Si el de este mes ya se cobró (`charged`) y cambia algo más que el día o el límite, la app pregunta si cambia también (`thisMonth: true`; conserva su fecha). Si el primero está apuntado con fecha futura, se cambia o se borra con él. |
 | Categoría borrada | El gasto fijo sigue, sin categoría: los siguientes entran en Por revisar. Si se borra la tarjeta, sigue sin tarjeta. |
 
 ## Todavía no cobrado

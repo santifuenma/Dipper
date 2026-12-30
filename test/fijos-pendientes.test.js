@@ -92,3 +92,33 @@ it("cambiar o borrar uno que aún no ha empezado cambia o quita también su prim
   await a.call(`/fixed/${(await a.call("/fixed")).data.items[0].id}/delete`, {});
   expect(await ver()).toEqual([]);
 });
+
+it("al cambiar uno, el pago de este mes solo cambia si se pide, y los pasados nunca", async () => {
+  const a = await cuenta();
+  const tarjeta = async (name) => (await a.call("/cards", { name, last4: "1111", color: "#1B1B1F" })).data.card.id;
+  const [uno, dos] = [await tarjeta("Uno"), await tarjeta("Dos")];
+  await a.call("/charges", { amountCents: 1000, concept: "Gimnasio", categoryId: a.cat("Ocio"), cardId: uno, repeat: true });
+  const [f] = (await a.call("/fixed")).data.items;
+  expect(f.charged).toBe(true);
+  // Uno del mes pasado, del mismo gasto fijo.
+  await env.DB.prepare(
+    `INSERT INTO charges (user_id, amount_cents, merchant_raw, merchant_key, merchant_name, card_id, category_id, status, source, occurred_at, created_at, ingest_key)
+     SELECT user_id, amount_cents, merchant_raw, merchant_key, merchant_name, card_id, category_id, status, source, ?, created_at, ? FROM charges`
+  ).bind(dueDate(shiftMonth(este, -1), 5), `fijo:${f.id}:${shiftMonth(este, -1)}`).run();
+  const ver = async (m) => (await a.call("/month?month=" + m)).data.cards.map((c) => c.spentCents);
+  const cambio = { amountCents: 2500, concept: "Gimnasio nuevo", categoryId: a.cat("Ropa"), cardId: dos, day: f.day };
+
+  await a.call("/fixed/" + f.id, cambio);
+  expect(await ver(este)).toEqual([1000, 0]);
+  const antes = (await a.call("/month")).data.charges[0];
+  await a.call("/fixed/" + f.id, { ...cambio, thisMonth: true });
+  expect(await ver(este)).toEqual([0, 2500]);
+  expect((await a.call("/month")).data.charges[0]).toMatchObject({ id: antes.id, concept: "Gimnasio nuevo", categoryId: a.cat("Ropa"), occurredAt: antes.occurredAt });
+  expect(await ver(shiftMonth(este, -1))).toEqual([1000, 0]);
+
+  // Borrado el de este mes, no hay nada que preguntar ni vuelve.
+  await a.call(`/charges/${antes.id}/delete`, {});
+  expect((await a.call("/fixed")).data.items[0].charged).toBe(false);
+  await a.call("/fixed/" + f.id, { ...cambio, thisMonth: true });
+  expect(await ver(este)).toEqual([0, 0]);
+});

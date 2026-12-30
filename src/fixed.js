@@ -64,6 +64,12 @@ async function waitingMonths(env, userId) {
   }
   return out;
 }
+// El pago de este mes, si ya se ha cobrado (y no se ha borrado). Por gasto fijo: el id de su pago.
+async function chargedNow(env, userId) {
+  const month = monthKey(Date.now());
+  const { results } = await env.DB.prepare("SELECT id, ingest_key AS k, occurred_at AS at FROM charges WHERE user_id = ? AND ingest_key LIKE 'fijo:%:' || ?").bind(userId, month).all();
+  return new Map(results.filter((r) => !isFuture(r.at)).map((r) => [Number(r.k.split(":")[1]), r.id]));
+}
 const dropWaiting = (env, userId, id, month) => env.DB.prepare("DELETE FROM charges WHERE user_id = ? AND ingest_key = ?").bind(userId, `fijo:${id}:${month}`);
 
 // Último mes en que se cobra: null = sin límite. Devuelve si vale, contando desde el mes del próximo cobro.
@@ -128,17 +134,18 @@ async function list(env, user) {
     env.DB.prepare("SELECT id, name, last4, color FROM cards WHERE user_id = ? ORDER BY id").bind(user.id),
   ]);
   const calendar = calendarOf(Date.now());
-  const waiting = await waitingMonths(env, user.id);
+  const [waiting, charged] = await Promise.all([waitingMonths(env, user.id), chargedNow(env, user.id)]);
   // monthDay: el día en que cae este mes (el 31 puede ser el 30 o el 28).
-  // nextMonth: el del próximo cobro; endMonth: el del último, o null si no tiene límite.
+  // charged: el de este mes ya se ha cobrado. nextMonth: el del próximo cobro; endMonth: el del último, o null si no tiene límite.
   const items = rowsRes.results.map(({ lastMonth, ...f }) => {
     const nextMonth = waiting.get(f.id) || shiftMonth(lastMonth, 1);
-    return { ...f, monthDay: Math.min(f.day, calendar.days), nextMonth, nextAt: dueDate(nextMonth, f.day) };
+    return { ...f, monthDay: Math.min(f.day, calendar.days), charged: charged.has(f.id), nextMonth, nextAt: dueDate(nextMonth, f.day) };
   });
   return json({ items, calendar, totalCents: items.reduce((a, f) => a + f.amountCents, 0), categories: catsRes.results, cards: cardsRes.results });
 }
 
-// Cambiar uno vale para los próximos cobros; lo ya cobrado no se toca. Sin endMonth en lo que llega, el límite se queda igual.
+// Cambiar uno vale para los próximos cobros; lo ya cobrado no se toca, salvo el pago de este mes si llega
+// thisMonth: true (su fecha se queda). Sin endMonth en lo que llega, el límite se queda igual.
 async function update(request, env, user, id) {
   const b = await readJson(request);
   const amount = Math.round(Number(b.amountCents));
@@ -160,7 +167,15 @@ async function update(request, env, user, id) {
   const last = wait ? shiftMonth(wait, -1) : old.last_month;
   const end = b.endMonth === undefined ? old.end_month : b.endMonth;
   if (b.endMonth !== undefined && !validEnd(end, shiftMonth(last, 1))) return json({ error: "Elige hasta qué mes se cobra." }, 400);
+  const paid = b.thisMonth === true ? (await chargedNow(env, user.id)).get(id) : null;
   await env.DB.batch([
+    ...(paid
+      ? [
+          env.DB.prepare(
+            "UPDATE charges SET merchant_raw = ?1, merchant_name = ?1, merchant_key = ?2, concept = ?3, amount_cents = ?4, category_id = ?5, card_id = ?6, status = 'done' WHERE id = ?7 AND user_id = ?8"
+          ).bind(typed || cat.name, normalize(typed), concept, amount, cat.id, cardId, paid, user.id),
+        ]
+      : []),
     // El que esperaba a su día se quita y vuelve a salir con los datos nuevos.
     ...(wait ? [dropWaiting(env, user.id, id, wait)] : []),
     env.DB.prepare(

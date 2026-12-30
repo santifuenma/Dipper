@@ -504,8 +504,27 @@ export function renderNuevoGasto(params) {
     done.animate([{ transform: "none" }, { transform: "translateY(-102%)" }], { duration: 420, easing: "cubic-bezier(.5,0,.3,1)", fill: "forwards" }).finished.then(() => done.remove(), () => done.remove());
   }
 
-  async function save() {
+  const dataNow = () => ({ amountCents: cents(), merchant: merchant.value.trim(), concept: conceptOf(), categoryId: st.cat, cardId: st.card });
+
+  // Gasto fijo con el pago de este mes ya cobrado: se pregunta si el cambio vale también para él. Cerrar la hoja no guarda nada.
+  function askThisMonth() {
+    const month = monthLabel(monthKey(Date.now()));
+    const { sheet, close } = openSheet(`¿Cambiar también el de ${month}?`, "El pago de este mes ya se ha cobrado. Los de meses pasados no cambian.");
+    const box = html(`<div style="margin-top:20px"><button type="button" class="btn btn-lima"></button><button type="button" class="btn btn-white" style="margin-top:8px">Solo los próximos</button></div>`);
+    const [yes, no] = box.children;
+    yes.textContent = `Sí, también el de ${month}`;
+    for (const [b, also] of [[yes, true], [no, false]])
+      b.addEventListener("click", () => {
+        close();
+        save(also);
+      });
+    sheet.append(box);
+  }
+
+  // thisMonth: cambiar también el pago de este mes; sin decirlo, se pregunta si hace falta.
+  async function save(thisMonth) {
     if (!valid() || st.cat === null || !conceptOf() || st.saving) return;
+    if (fixedId && st.charged && thisMonth === undefined && JSON.stringify(dataNow()) !== st.before) return askThisMonth();
     st.saving = true;
     fail("");
     el.classList.add("guardando");
@@ -513,15 +532,9 @@ export function renderNuevoGasto(params) {
     button.setAttribute("aria-busy", "true");
     if (editing) busy(button, true);
     try {
-      const body = {
-        amountCents: cents(),
-        merchant: merchant.value.trim(),
-        concept: conceptOf(),
-        categoryId: st.cat,
-        cardId: st.card,
-      };
+      const body = dataNow();
       if (fixedId) {
-        await api("/fixed/" + fixedId, { ...body, day: dayOf(), endMonth: endMonth() });
+        await api("/fixed/" + fixedId, { ...body, day: dayOf(), endMonth: endMonth(), thisMonth: thisMonth === true });
         return back("/fijos");
       }
       if (wait && !queuedOne(wait.key)) throw new Error("Este gasto ya se ha enviado. Corrígelo desde Historial.");
@@ -550,7 +563,7 @@ export function renderNuevoGasto(params) {
       if (editing) busy(button, false);
     }
   }
-  if (editing) q("[data-save]").addEventListener("click", save);
+  if (editing) q("[data-save]").addEventListener("click", () => save());
 
   // Lo guardado, otra vez en el teclado: 1250 -> "12,5"
   const typed = (c) => (Math.abs(c) / 100).toFixed(2).replace(/\.?0+$/, "").replace(".", ",");
@@ -599,6 +612,8 @@ export function renderNuevoGasto(params) {
         if (merchant.value) showPlace();
         st.firstCard = f.cardId;
         keys.setValue(typed(f.amountCents));
+        st.charged = f.charged;
+        st.before = JSON.stringify(dataNow());
         drawData();
       })
       .catch((err) => fail(err.message));

@@ -326,7 +326,7 @@ y una base D1 local que se crea con las migraciones y se vacía antes de cada pr
 | [`test/arreglos.test.js`](test/arreglos.test.js) | 24 | Fallos corregidos, para que no vuelvan: importes ilegibles y en otra moneda, presupuesto por meses, fechas y comercios |
 | [`test/avisos.test.js`](test/avisos.test.js) | 9 | Avisos que salen solos: cuándo se consideran parados los pagos, la semana y la tarea de cada mañana |
 | [`test/mejoras.test.js`](test/mejoras.test.js) | 21 | Estado de Apple Pay, código de recuperación, búsqueda, comparación, historial, CSV, comercios recordados, gastos fijos, devoluciones avisos de presupuesto, presupuesto de un solo mes, recorte y comparar meses |
-| [`test/fijos-pendientes.test.js`](test/fijos-pendientes.test.js) | 6 | Lo que aún no se ha cobrado no suma, avanzar un mes y gastos fijos con límite |
+| [`test/fijos-pendientes.test.js`](test/fijos-pendientes.test.js) | 7 | Lo que aún no se ha cobrado no suma, avanzar un mes y gastos fijos con límite |
 
 Cubren las reglas de [`docs/flujos.md`](docs/flujos.md) que viven en el servidor: si un cambio para la
 app nativa rompe alguna, salta una prueba.

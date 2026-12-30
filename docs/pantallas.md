@@ -268,7 +268,8 @@ Un pago cada vez: se toca la categoría y se pasa al siguiente. No hay botón de
   Deshacer borra lo apuntado (con "Cada mes", también el gasto fijo) y vuelve al paso 2 con todo como estaba.
 - **Editar un gasto fijo** (`?fijo=ID`) o uno **pendiente de enviar** (`?cola=CLAVE`): los mismos dos pasos, rellenos, con papelera.
   Tocar una categoría solo la elige; se guarda abajo con **Guardar cambios** / **Guardar gasto** ("Escribe el concepto" si falta). En el fijo, la ficha de la fecha es
-  el día del mes, y la de repetir dice "Sin límite" o "Hasta mar" y lo cambia. Con `?repetir=1` se abre con "Cada mes" puesto.
+  el día del mes, y la de repetir dice "Sin límite" o "Hasta mar" y lo cambia. Si el pago de este mes ya se cobró, al guardar pregunta
+  "¿Cambiar también el de diciembre?": **Sí, también el de diciembre** o **Solo los próximos**. Con `?repetir=1` se abre con "Cada mes" puesto.
 - **API**: `GET /api/charges/new`, `GET /api/suggest?comercio=`, `POST /api/charges`, `POST /api/charges/:id/delete` (`undo`), `GET /api/month`, `GET` y `POST /api/fixed/:id`.
 
 ## Presupuesto
