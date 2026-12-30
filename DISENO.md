@@ -113,7 +113,8 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
 ## Espacios y posiciones
 
 - **Margen lateral único: 20 px**, también para títulos, etiquetas y rótulos (sin sangrías sueltas de 4).
-- El campo en el que se escribe queda siempre 16 px por encima del teclado (`teclado.js`).
+- El campo en el que se escribe queda siempre 16 px por encima del teclado (`teclado.js`). En una hoja sube la hoja entera, con su botón,
+  y la pantalla de detrás no se mueve.
 - Escala: 8 entre piezas de un grupo · 12 entre cajas seguidas · 16 entre bloques de un formulario · 24 antes de un
   título de sección. En móviles de menos de 720 de alto, 8 en lugar de 12–16.
 - **Secciones** (Inicio, Historial, Comparar, Presupuesto): barra con nombres abajo; título o ‹ mes › arriba a la **izquierda**;

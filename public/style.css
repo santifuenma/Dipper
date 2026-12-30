@@ -195,9 +195,10 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 .wig { animation: wig 1.6s ease-in-out infinite; }
 @keyframes wig { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 
-/* Líquido que sube dentro de las categorías (color = currentColor) */
-.fill { position: absolute; left: 0; right: 0; bottom: 0; color: var(--tinte); background: currentColor; transform-origin: 50% 100%; animation: rise .9s cubic-bezier(.2, .9, .3, 1) both; transition: height .5s cubic-bezier(.2, .9, .3, 1), color .3s; }
-.fill::before { content: ""; position: absolute; left: -22px; right: -22px; top: -9px; height: 10px; background: radial-gradient(circle at 11px 10px, currentColor 9px, transparent 9.5px) 0 0/22px 10px repeat-x; animation: drift 4s linear infinite; }
+/* Líquido que sube dentro de las categorías (color = --tinte) */
+.fill { position: absolute; left: 0; right: 0; bottom: 0; background: var(--tinte); transform-origin: 50% 100%; animation: rise .9s cubic-bezier(.2, .9, .3, 1) both; transition: height .5s cubic-bezier(.2, .9, .3, 1), background-color .3s; }
+/* La forma va en la máscara y el color, el mismo --tinte, aparte. Con un degradado en currentColor Safari dejaba las olas negras o del color anterior. */
+.fill::before { content: ""; position: absolute; left: -22px; right: -22px; top: -9px; height: 10px; background: var(--tinte); transition: background-color .3s; -webkit-mask: radial-gradient(circle at 11px 10px, #000 9px, transparent 9.5px) 0 0/22px 10px repeat-x; mask: radial-gradient(circle at 11px 10px, #000 9px, transparent 9.5px) 0 0/22px 10px repeat-x; animation: drift 4s linear infinite; }
 @keyframes rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 
 /* Nuevo gasto: cursor del importe y "plop" al guardar */
@@ -316,6 +317,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .cuentas > .signo:not(:active) { background: color-mix(in srgb, #CDB6FF 55%, #FFFFFF); }
 :root[data-oscuro] .cuentas > .signo:not(:active) { background: color-mix(in srgb, #CDB6FF 20%, var(--surface)); }
 .campos { flex: none; display: flex; border-radius: 24px; }
+.campos.falta { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); } /* falta el concepto */
 .campos > * { flex: 1; min-width: 0; }
 .campos > div > label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; box-sizing: border-box; }
 .campos > div:first-child:not(:only-child) { flex-grow: 1.35; }
@@ -334,6 +336,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .elegir [data-que] { font-size: 13px; font-weight: 600; line-height: 1.2; }
 .elegir [data-que].mal { display: inline-block; padding: 2px 8px; margin-left: -2px; border-radius: 99px; background: var(--ink); color: var(--on-ink); font-weight: 700; }
 .elegir [data-queda] { font-size: 24px; font-weight: 800; letter-spacing: -.6px; line-height: 1.1; white-space: nowrap; }
+.nuevo [data-save] { animation: pop .3s cubic-bezier(.2, .9, .3, 1) both; }
 .guardando .elegir { pointer-events: none; }
 .guardado { position: absolute; inset: 0; z-index: 10; box-sizing: border-box; padding: calc(20px + env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); background: var(--tinte); color: var(--ink); display: flex; flex-direction: column; gap: 10px; text-align: center; }
 .guardado > div:first-child { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }

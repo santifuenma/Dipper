@@ -1,4 +1,4 @@
-// Pantalla "Nuevo gasto", en dos pasos: el importe (con cuentas) y, con el concepto escrito, la categoría, que guarda al tocarla. Sube desde abajo; se cierra con la ✕.
+// Pantalla "Nuevo gasto", en dos pasos: el importe (con cuentas) y, el concepto con la categoría. Con las dos cosas aparece el botón de guardar. Sube desde abajo; se cierra con la ✕.
 import { api, swr } from "../api.js";
 import { dequeue, enqueue, queuedOne } from "../cola.js";
 import { calcCents, isSum, sumShown } from "../cuentas.js";
@@ -17,7 +17,7 @@ const monthsFrom = (a, b) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 1
 
 // Con ?cola=CLAVE corrige un gasto apuntado sin conexión que aún no se ha enviado (ver cola.js).
 // Con ?fijo=ID edita un gasto fijo: lo mismo, con el día del mes en lugar de la fecha.
-// En los dos casos tocar una categoría solo la elige, y se guarda con el botón de abajo.
+// En los dos casos el botón de guardar está siempre a la vista.
 export function renderNuevoGasto(params) {
   const fixedId = Number(params.get("fijo")) || null;
   const wait = queuedOne(params.get("cola")); // apuntado sin conexión
@@ -70,7 +70,7 @@ export function renderNuevoGasto(params) {
         <div data-ask aria-live="polite" style="flex:none;font-size:22px;font-weight:800;letter-spacing:-.6px;line-height:1.1"></div>
         <div class="elegir noscroll"></div>
         <div class="error" role="alert"></div>
-        ${editing ? `<button type="button" data-save class="btn btn-lima" disabled>${fixedId ? "Guardar cambios" : "Guardar gasto"}</button>` : ""}
+        <button type="button" data-save class="btn btn-lima" ${editing ? "disabled" : "hidden"}>${fixedId ? "Guardar cambios" : "Guardar gasto"}</button>
       </div>
     </div>
   `);
@@ -252,16 +252,13 @@ export function renderNuevoGasto(params) {
   q("[data-prev]").addEventListener("click", () => !st.saving && step(1));
 
   // ---------- Paso 2: la categoría ----------
-  // Sin concepto no se guarda: la pregunta de encima de las categorías lo pide.
+  // Sin concepto no se guarda: el campo va resaltado mientras está vacío.
   const concept = q("[name=concept]");
   const conceptOf = () => concept.value.trim();
-  function ask(missing = false) {
-    const box = q("[data-ask]");
-    box.textContent = missing ? "Escribe antes el concepto" : st.refund ? "¿De qué categoría es?" : fixedId ? "¿En qué categoría va?" : "¿En qué lo has gastado?";
-    box.style.color = missing ? "var(--danger)" : "";
+  function ask() {
+    q("[data-ask]").textContent = st.refund ? "¿De qué categoría es?" : fixedId ? "¿En qué categoría va?" : "¿En qué lo has gastado?";
   }
   concept.addEventListener("input", () => {
-    ask();
     markCat();
   });
   concept.addEventListener("keydown", (e) => e.key === "Enter" && concept.blur());
@@ -392,21 +389,25 @@ export function renderNuevoGasto(params) {
 
   function markCat() {
     for (const b of q(".elegir").children) if (b.dataset.id) b.setAttribute("aria-pressed", Number(b.dataset.id) === st.cat ? "true" : "false");
-    if (!editing) return;
-    q("[data-save]").disabled = st.cat === null || !conceptOf();
-    q("[data-save]").textContent = !conceptOf() ? "Escribe el concepto" : fixedId ? "Guardar cambios" : "Guardar gasto";
+    q(".campos").classList.toggle("falta", !conceptOf());
+    const button = q("[data-save]");
+    const ready = st.cat !== null && !!conceptOf();
+    if (!editing) {
+      if (button.hidden !== ready) return;
+      button.hidden = !ready;
+      // El botón le quita sitio a las categorías: la elegida sigue a la vista.
+      if (ready) q('.elegir [aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    button.disabled = !ready;
+    button.textContent = !conceptOf() ? "Escribe el concepto" : fixedId ? "Guardar cambios" : "Guardar gasto";
   }
 
   function pick(id) {
     if (st.saving) return;
-    if (!editing && !conceptOf()) {
-      ask(true);
-      return concept.focus();
-    }
     st.cat = id;
     st.picked = true;
     markCat();
-    if (!editing) save();
   }
 
   const dayOf = () => Number(dayKey(st.other).slice(8));
@@ -471,7 +472,7 @@ export function renderNuevoGasto(params) {
       step(1);
       leave(done);
     });
-    // Se borra lo apuntado y se vuelve a la elección de categoría, con todo como estaba.
+    // Se borra lo apuntado y se vuelve al segundo paso, con todo como estaba.
     const undo = done.querySelector("[data-undo]");
     undo.addEventListener("click", async () => {
       busy(undo, true);
@@ -481,7 +482,6 @@ export function renderNuevoGasto(params) {
         if (offline && queuedOne(body.clientKey)) dequeue(body.clientKey);
         else await api(`/charges/${offline ? (await api("/charges", body)).id : id}/delete`, { undo: true });
         clientKey = newKey();
-        st.cat = null;
         st.month = null;
         loadMonth();
         drawCats();
@@ -528,9 +528,8 @@ export function renderNuevoGasto(params) {
     st.saving = true;
     fail("");
     el.classList.add("guardando");
-    const button = editing ? q("[data-save]") : q(`.elegir [data-id="${st.cat}"]`);
-    button.setAttribute("aria-busy", "true");
-    if (editing) busy(button, true);
+    const button = q("[data-save]");
+    busy(button, true);
     try {
       const body = dataNow();
       if (fixedId) {
@@ -559,11 +558,10 @@ export function renderNuevoGasto(params) {
     } finally {
       st.saving = false;
       el.classList.remove("guardando");
-      button.setAttribute("aria-busy", "false");
-      if (editing) busy(button, false);
+      busy(button, false);
     }
   }
-  if (editing) q("[data-save]").addEventListener("click", () => save());
+  q("[data-save]").addEventListener("click", () => save());
 
   // Lo guardado, otra vez en el teclado: 1250 -> "12,5"
   const typed = (c) => (Math.abs(c) / 100).toFixed(2).replace(/\.?0+$/, "").replace(".", ",");

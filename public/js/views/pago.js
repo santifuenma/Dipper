@@ -24,7 +24,7 @@ export function renderPago(params) {
         <button type="button" data-delete class="round-btn dash" aria-label="Borrar pago" hidden>${ICON.trash}</button>
       </div>
       <div data-del-hint class="hint-danger" style="text-align:center"></div>
-      <div class="cab tinte">
+      <div class="cab tinte" style="--color:var(--surface)">
         <i><b class="fill"></b></i>
         <div data-hero hidden>
           <button type="button" data-name data-press ><span></span>${iconSize(ICON.edit, 18)}</button>

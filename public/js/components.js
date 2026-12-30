@@ -354,6 +354,7 @@ export async function deleteCharge(id) {
 // Cierra una hoja: baja por donde subió mientras se aclara el fondo.
 export function closeSheet(bg) {
   bg.style.pointerEvents = "none";
+  if (bg.contains(document.activeElement)) document.activeElement.blur(); // el teclado se va a la vez que la hoja
   const opts = { duration: 280, easing: "cubic-bezier(.4,0,.7,.2)", fill: "forwards" };
   bg.querySelector(".sheet").animate([{ transform: "translateY(0)" }, { transform: "translateY(110%)" }], opts);
   bg.animate([{ opacity: 1 }, { opacity: 0 }], opts);

@@ -256,19 +256,18 @@ Un pago cada vez: se toca la categoría y se pasa al siguiente. No hay botón de
   hoja "¿Cuándo?" (Hoy, Ayer, Otra fecha) y la tarjeta, "¿Con qué has pagado?". Teclado redondo con **÷ × − +** a la derecha: el
   total sale en grande mientras se escribe y la cuenta, en pequeño encima ("27 × 25 ÷ 30" → 22,50). Se guarda solo el resultado.
   El botón dice lo que falta: "Escribe el importe" o **Elegir categoría**.
-- **2. La categoría**: arriba el importe y ‹ para volver a él; campo **Concepto**, obligatorio, y **+ Lugar**, opcional, con los
+- **2. El concepto y la categoría**: arriba el importe y ‹ para volver a él; campo **Concepto**, obligatorio y resaltado con borde de tinta mientras está vacío, y **+ Lugar**, opcional, con los
   *comercios que coinciden*; "¿En qué lo has gastado?" y las categorías en recuadros con su líquido, las más usadas de los últimos 90 días
   primero, cada una **como quedaría con este gasto**: "te quedarán 147 €", "te pasarás 48 €" o, sin presupuesto, "habrás gastado
-  63 €" (del mes de la fecha elegida). **Tocar una guarda el gasto**; sin concepto no guarda: dice
-  "Escribe antes el concepto" y lleva al campo. Al escribir un comercio conocido se marca la suya con un
-  anillo. Al final, **+ Nueva**. Con más de 7 categorías los recuadros se deslizan.
+  63 €" (del mes de la fecha elegida). Tocar una la elige, con un anillo. Con el
+  concepto escrito y la categoría elegida **aparece abajo Guardar gasto**, en lima; da igual cuál se haga antes. Al escribir un comercio conocido se elige la suya sola. Al final, **+ Nueva**. Con más de 7 categorías los recuadros se deslizan.
 - **Sin conexión** (o sin respuesta en 10 s): el gasto se guarda en el móvil y la pantalla de éxito dice "Pendiente de enviar". Sale
   solo al volver la red. Mientras, está arriba en Historial; al tocarlo (`?cola=CLAVE`) se corrige o se borra.
 - **Tras guardar**: las olas de la categoría llenan la pantalla y se queda de su color: check, "Guardado en Súper", "12,50 € · Visa ·
   hoy" (o "cada mes"), pastilla "quedan 20 €" / "te has pasado 20 €" si tiene presupuesto (con fecha futura, "Contará desde el 5 de enero"), **Añadir otro**, **Deshacer** y **Listo**.
   Deshacer borra lo apuntado (con "Cada mes", también el gasto fijo) y vuelve al paso 2 con todo como estaba.
 - **Editar un gasto fijo** (`?fijo=ID`) o uno **pendiente de enviar** (`?cola=CLAVE`): los mismos dos pasos, rellenos, con papelera.
-  Tocar una categoría solo la elige; se guarda abajo con **Guardar cambios** / **Guardar gasto** ("Escribe el concepto" si falta). En el fijo, la ficha de la fecha es
+  El botón de abajo está siempre a la vista: **Guardar cambios** / **Guardar gasto** ("Escribe el concepto" si falta). En el fijo, la ficha de la fecha es
   el día del mes, y la de repetir dice "Sin límite" o "Hasta mar" y lo cambia. Si el pago de este mes ya se cobró, al guardar pregunta
   "¿Cambiar también el de diciembre?": **Sí, también el de diciembre** o **Solo los próximos**. Con `?repetir=1` se abre con "Cada mes" puesto.
 - **API**: `GET /api/charges/new`, `GET /api/suggest?comercio=`, `POST /api/charges`, `POST /api/charges/:id/delete` (`undo`), `GET /api/month`, `GET` y `POST /api/fixed/:id`.
