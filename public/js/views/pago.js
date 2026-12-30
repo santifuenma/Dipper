@@ -5,6 +5,7 @@ import { back } from "../nav.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
 import { dayKey, dayTitle, inMonth, monthKey, nameOf, timeOf } from "../format.js";
 import { categoryIcon } from "../icons.js";
+import { writeIn } from "../teclado.js";
 import { amountSheet, cardSheet, categorySheet, deleteCharge, drawEuros, merchantEditor, openSheet, switchRow, undoBar } from "../components.js";
 
 export function renderPago(params) {
@@ -143,7 +144,7 @@ export function renderPago(params) {
       if (now !== old) change({ concept: now || null }, { concept: now }, put({ concept: old }));
     });
     sheet.append(form);
-    input.focus(); // en el mismo toque: si no, el iPhone pone el cursor pero no abre el teclado
+    writeIn(input);
   }
 
   // ---------- Filas ----------

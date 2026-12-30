@@ -189,6 +189,9 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 /* Hoja flotante: misma separación a los lados y abajo, esquinas concéntricas con las de la pantalla del iPhone */
 .sheet { flex: 1; min-width: 0; box-sizing: border-box; margin: 0 8px 8px; padding: 26px 22px max(22px, calc(env(safe-area-inset-bottom) + 4px)); border-radius: 30px 30px 48px 48px; background: var(--surface); border: 1.5px solid var(--line); animation: sheetup .5s cubic-bezier(.32, .72, 0, 1) both; }
 @keyframes fadein { from { opacity: 0; } }
+/* Para escribir: nace ya por encima del teclado (teclado.js) y solo se aclara; subir a la vez que él da saltos en el iPhone */
+.sheet.escribir { animation: aparece .25s ease-out both; }
+@keyframes aparece { from { opacity: 0; } }
 @keyframes sheetup { from { transform: translateY(110%); } }
 
 /* Bolitas que se mueven */
