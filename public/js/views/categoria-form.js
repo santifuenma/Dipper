@@ -103,8 +103,8 @@ export function renderCategoriaForm(params) {
     b.type = "button";
     b.setAttribute("aria-pressed", c === st.color ? "true" : "false");
     b.setAttribute("aria-label", "Color " + name);
-    b.className = "pick";
-    b.style.background = c;
+    b.className = "pick tinte";
+    b.style.setProperty("--color", c);
     b.addEventListener("click", () => {
       st.color = c;
       draw();
@@ -125,8 +125,8 @@ export function renderCategoriaForm(params) {
         const on = ic === st.icon;
         b.setAttribute("aria-pressed", on ? "true" : "false");
         b.setAttribute("aria-label", "Icono " + ic);
-        b.className = "pick" + (on ? " papel" : "");
-        if (on) b.style.background = st.color;
+        b.className = "pick" + (on ? " tinte" : "");
+        if (on) b.style.setProperty("--color", st.color);
         b.innerHTML = categoryIcon(ic, 20);
         if (st.anim === "icons" && !BASE_ICONS.includes(ic)) {
           b.classList.add("pop");

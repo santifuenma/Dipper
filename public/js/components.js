@@ -646,8 +646,8 @@ export function newCategorySheet(onCreated) {
           draw();
         });
         b.innerHTML = categoryIcon(ic, 20);
-        b.classList.toggle("papel", ic === st.icon);
-        if (ic === st.icon) b.style.background = st.color;
+        b.classList.toggle("tinte", ic === st.icon);
+        if (ic === st.icon) b.style.setProperty("--color", st.color);
         return b;
       })
     );
@@ -658,7 +658,8 @@ export function newCategorySheet(onCreated) {
           st.color = c;
           draw();
         });
-        b.style.background = c;
+        b.classList.add("tinte");
+        b.style.setProperty("--color", c);
         return b;
       })
     );

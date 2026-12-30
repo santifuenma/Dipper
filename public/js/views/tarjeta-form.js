@@ -93,8 +93,8 @@ export function renderTarjetaForm(params) {
         const on = c.bg === st.color;
         b.setAttribute("aria-label", c.name);
         b.setAttribute("aria-pressed", on ? "true" : "false");
-        b.className = "pick";
-        b.style.background = c.bg;
+        b.className = "pick tinte";
+        b.style.setProperty("--color", c.bg);
         b.addEventListener("click", () => {
           st.color = c.bg;
           draw();
