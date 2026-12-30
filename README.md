@@ -285,8 +285,8 @@ La configuración está en [`wrangler.toml`](wrangler.toml), sin secretos:
 
 | Entorno | Dirección | Base de datos | Publicar |
 |---|---|---|---|
-| Real | `dipper.dipper-app.workers.dev` | D1 `dipper` | `npm run db:remote` y `npm run deploy` |
-| Pruebas | `dipper-pruebas.dipper-app.workers.dev` | D1 `dipper-pruebas` | `npm run db:pruebas` y `npm run deploy:pruebas` |
+| Real | `dipper.dipper-app.workers.dev` | D1 `dipper` | Subir a `main` (a mano: `npm run publicar`) |
+| Pruebas | `dipper-pruebas.dipper-app.workers.dev` | D1 `dipper-pruebas` | Subir a `pruebas` (a mano: `npm run publicar:pruebas`) |
 
 Flujo de trabajo:
 
