@@ -87,3 +87,14 @@ it("no se puede elegir sin sobrante, de otro mes ni otra cosa; al borrar la cuen
   await b.call("/auth/delete-account", { password: "contraseña1" });
   expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM leftovers").first()).n).toBe(0);
 });
+
+it("el ahorro que no se apartó también sobró; el apartado, no", async () => {
+  const a = await con(20000);
+  const { categories } = await mes(a);
+  await a.call("/budget", { month: antes, monthlyBudgetCents: 0, incomeCents: 200000, savingsCents: 50000, categories: categories.map((c) => ({ id: c.id, budgetCents: 25000 })) });
+  expect((await mes(a)).leftover.cents).toBe(180000);
+  await a.call("/savings", { month: antes, cents: 50000 });
+  expect((await mes(a)).leftover.cents).toBe(130000);
+  expect((await elegir(a, "ahorro")).data.cents).toBe(130000);
+  expect((await mes(a)).savedTotalCents).toBe(180000);
+});

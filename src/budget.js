@@ -195,8 +195,9 @@ export async function savingsStmts(env, userId, month, cents, only) {
 // Recorte del mes en marcha: lo que se pasa en unas categorías lo cubre primero lo que no estaba asignado y, después,
 // las demás, en proporción a lo que les queda y en euros enteros. No se guarda: se calcula cada vez, así que una
 // devolución o un cambio de presupuesto lo deshace solo. También cuenta lo gastado sin presupuesto (pagos por revisar y
-// categorías a 0): sale de lo que no estaba asignado. null si todo cabe y nadie se ha pasado, o sin presupuesto del mes.
-export function cutPlan(categories, monthlyCents, pendingCents = 0) {
+// categorías a 0): sale de lo que no estaba asignado. unsavedCents: ahorro sin apartar; no evita el recorte (se intenta conservar), pero
+// mientras cubra lo que falta el mes no está agotado. null si todo cabe y nadie se ha pasado, o sin presupuesto del mes.
+export function cutPlan(categories, monthlyCents, pendingCents = 0, unsavedCents = 0) {
   if (!(monthlyCents > 0)) return null;
   const over = categories.filter((c) => c.budgetCents > 0).map((c) => ({ categoryId: c.id, cents: c.spentCents - c.budgetCents })).filter((x) => x.cents > 0);
   const overCents = sum(over, (x) => x.cents);
@@ -211,7 +212,7 @@ export function cutPlan(categories, monthlyCents, pendingCents = 0) {
   const open = categories.filter((c) => c.budgetCents > 0 && c.budgetCents > c.spentCents);
   const room = open.map((c) => ({ categoryId: c.id, euros: Math.floor((c.budgetCents - c.spentCents) / 100) })).filter((r) => r.euros > 0);
   // Lo que falta de verdad, con céntimos: si aún queda algo del mes, no está agotado.
-  const short = overCents + outsideCents - spareCents - sum(open, (c) => c.budgetCents - c.spentCents);
+  const short = overCents + outsideCents - spareCents - sum(open, (c) => c.budgetCents - c.spentCents) - unsavedCents;
   const total = sum(room, (r) => r.euros);
   const cut = Math.min(need, total);
   const parts = room.map((r) => ({ ...r, exact: (cut * r.euros) / total, cut: Math.floor((cut * r.euros) / total) }));

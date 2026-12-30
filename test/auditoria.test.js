@@ -21,12 +21,12 @@ describe("nómina y ahorro", () => {
     expect((await a.call("/budget", { incomeCents: 200000, payday: 28, monthlyBudgetCents: 1, categories })).status).toBe(200);
     expect(await mesDe(a)).toMatchObject({ incomeCents: 200000, savingsCents: 80000, monthlyBudgetCents: 120000, payday: 28 });
     await gasto(a, { amountCents: 5000 });
-    expect((await mesDe(a)).leftCents).toBe(115000);
+    expect((await mesDe(a)).leftCents).toBe(195000); // sin apartar, el ahorro sigue contando
     // Borrar una categoría deja su parte en ahorro, no "sin asignar".
     await a.call(`/categories/${a.cat("Ropa")}/delete`, {});
     expect(await mesDe(a)).toMatchObject({ savingsCents: 100000, monthlyBudgetCents: 100000 });
     const { data } = await a.call("/compare");
-    expect(data.months.at(-1).budgetCents).toBe(100000);
+    expect(data.months.at(-1).budgetCents).toBe(200000);
   });
 
   it("vale para los meses siguientes, no para los anteriores, y se puede quitar", async () => {

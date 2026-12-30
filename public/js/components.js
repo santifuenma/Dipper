@@ -400,7 +400,7 @@ export function planSheet(data) {
   if (who.length) parts.push(`Te has pasado ${eur(plan.overCents)} en ${names}.`);
   if (plan.outsideCents) parts.push(`${who.length ? "Además, has" : "Has"} gastado ${eur(plan.outsideCents)} en pagos sin categoría o en categorías sin presupuesto.`);
   const late = plan.uncoveredCents > 0; // ni sin gastar nada más se llega
-  const past = -leftShown(data.monthlyBudgetCents, data.totalCents); // la misma cifra que Inicio
+  const past = -leftShown(data.availableCents ?? data.monthlyBudgetCents, data.totalCents); // la misma cifra que Inicio
   parts.push(late ? (past > 0 ? `Este mes ya has gastado ${eur(past)} más de lo que tenías.` : "Ya has gastado todo tu presupuesto de este mes.") : "Para no pasarte este mes, gasta menos en estas categorías:");
   const { sheet, close } = openSheet(late ? "Ya no te queda dinero" : "Gasta menos este mes", parts.join(" "));
   const box = html(`<div><div data-list class="card-box grupo noscroll" style="margin-top:16px;max-height:38dvh;overflow-y:auto"></div><div data-rest style="margin-top:12px;font-size:14px;font-weight:600;line-height:1.35;color:var(--muted)"></div><button type="button" class="btn btn-lima" style="margin-top:16px">Entendido</button><a href="#/presupuesto" class="btn btn-white" style="margin-top:8px">Cambiar el presupuesto</a></div>`);

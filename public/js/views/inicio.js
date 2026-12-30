@@ -386,7 +386,8 @@ export function renderInicio() {
 
     // Las cifras vienen calculadas del servidor; aquí solo se ponen en pantalla.
     // La cifra grande responde a "¿cuánto me queda?". Sin presupuesto no hay de qué: entonces, lo gastado.
-    const budget = data.monthlyBudgetCents;
+    // El ahorro cuenta como disponible hasta que se dice que está apartado (sin conexión puede faltar la cifra: vale la del presupuesto).
+    const budget = data.availableCents ?? data.monthlyBudgetCents;
     const left = leftShown(budget, data.totalCents);
     const now = m >= data.current; // de un mes que no ha llegado también se dice lo que queda
     q("[data-label]").textContent = (!(budget > 0) ? "gastado en " : left < 0 ? (now ? "te has pasado en " : "te pasaste en ") : now ? "te quedan en " : "te quedaron en ") + monthLabel(m);
@@ -394,7 +395,7 @@ export function renderInicio() {
     const value = budget > 0 ? Math.abs(left) : data.totalCents;
     big.textContent = eurosInt(value); // con ella puesta se mide todo; luego cuenta hasta ahí
     q("[data-sub]").textContent = budget > 0 ? `gastado ${eurosInt(data.totalCents)} de ${eurosInt(budget)} €` : "sin presupuesto";
-    q("[data-segs]").replaceChildren(...segs(data.totalCents, data.monthlyBudgetCents));
+    q("[data-segs]").replaceChildren(...segs(data.totalCents, budget));
     if (!view.month || view.month === data.current) setBadge(data.pendingCount);
     // Solo si hay algo que hacer; entonces va antes que el recordatorio de configuración.
     q("[data-pending]").textContent = `${data.pendingCount} ${data.pendingCount === 1 ? "pago" : "pagos"} por revisar`;

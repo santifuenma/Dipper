@@ -90,3 +90,28 @@ it("se recuerda desde el día de cobro, una semana, hasta decir que está", asyn
   await a.call("/savings", { month: mover(hoy, 1), cents: 30000 });
   expect(await savingsNotice(env, { id }, cobro)).toBe(null);
 });
+
+it("sin apartar, el ahorro sigue contando en lo que queda; al apartarlo se resta, y deshacer lo devuelve", async () => {
+  const { a, hoy } = await conNomina({ savingsCents: 30000 });
+  await a.call("/charges", { amountCents: 5000, categoryId: a.cat("Ocio"), date: Date.now() });
+  const queda = async (m) => { const d = await mesDe(a, m); return [d.availableCents, d.leftCents, d.monthlyBudgetCents]; };
+  expect(await queda()).toEqual([200000, 195000, 170000]);
+  expect(await queda(mover(hoy, 1))).toEqual([200000, 200000, 170000]);
+  expect((await a.call("/compare")).data.months.at(-1).budgetCents).toBe(200000);
+  await a.call("/savings", { month: hoy, cents: 30000 });
+  expect(await queda()).toEqual([170000, 165000, 170000]);
+  expect(await queda(mover(hoy, 1))).toEqual([200000, 200000, 170000]); // cada mes, el suyo
+  expect((await a.call("/compare")).data.months.at(-1).budgetCents).toBe(170000);
+  await a.call("/savings/undo", { month: hoy });
+  expect(await queda()).toEqual([200000, 195000, 170000]);
+});
+
+it("el recorte protege el ahorro, pero el mes no está agotado mientras quede sin apartar", async () => {
+  const { a, hoy } = await conNomina({ savingsCents: 80000 }); // 1.200 € repartidos del todo
+  await a.call("/charges", { amountCents: 50000, categoryId: a.cat("Ocio"), date: Date.now() });
+  expect((await mesDe(a)).plan).toMatchObject({ cutCents: 30000, uncoveredCents: 0 });
+  await a.call("/charges", { amountCents: 80000, categoryId: a.cat("Ocio"), date: Date.now() }); // 1.300 € gastados
+  expect(await mesDe(a)).toMatchObject({ leftCents: 70000, plan: { uncoveredCents: 0 } });
+  await a.call("/savings", { month: hoy, cents: 80000 });
+  expect(await mesDe(a)).toMatchObject({ leftCents: -10000, plan: { uncoveredCents: 10000 } });
+});

@@ -6,7 +6,7 @@ import { activeStmt, applyFixed, createFixed, upcomingFixed, validEnd } from "./
 import { merchantInfo, normalize } from "./merchants.js";
 import { leftoverOf, leftoverSaved, leftoversStmt } from "./leftover.js";
 import { isPayday } from "./payday.js";
-import { savedStmt, savingsTurn } from "./savings.js";
+import { availableOf, savedStmt, savingsTurn, unsavedOf } from "./savings.js";
 import { cleanMerchantName, merchantsStmt, renameMerchantStmts, toMerchants } from "./payments.js";
 import { dateKey, isFuture, json, justStarted, monthKey, readJson, shiftMonth } from "./util.js";
 
@@ -24,7 +24,7 @@ const sumBy = (list, key) => {
 
 // Las cifras que enseñan las pantallas, calculadas aquí para que la app (web o nativa) solo las muestre.
 // Los totales son siempre del mes entero; `charges` puede venir filtrada por tarjeta o categoría.
-export function monthSummary({ month, current, charges, cards, categories, monthlyBudgetCents, previous = null, now = Date.now() }) {
+export function monthSummary({ month, current, charges, cards, categories, monthlyBudgetCents, unsavedCents = 0, previous = null, now = Date.now() }) {
   const total = charges.reduce((a, c) => a + c.amountCents, 0);
   const noCardCents = charges.filter((c) => !c.cardId).reduce((a, c) => a + c.amountCents, 0);
   const byCard = sumBy(charges, "cardId");
@@ -34,12 +34,12 @@ export function monthSummary({ month, current, charges, cards, categories, month
   const isCurrent = month === current;
   const daysLeft = isCurrent ? daysLeftInMonth(now) : 0;
   const pendingCents = charges.filter((c) => !c.categoryId).reduce((a, c) => a + c.amountCents, 0);
-  const plan = isCurrent ? cutPlan(categories.map((t) => ({ ...t, spentCents: byCat.get(t.id) || 0 })), monthlyBudgetCents, pendingCents) : null;
+  const plan = isCurrent ? cutPlan(categories.map((t) => ({ ...t, spentCents: byCat.get(t.id) || 0 })), monthlyBudgetCents, pendingCents, unsavedCents) : null;
   const cuts = new Map(plan ? plan.cuts.map((c) => [c.categoryId, c.cents]) : []);
   return {
     totalCents: total,
     // Positivo: lo que queda del presupuesto ("quedan X € de aire"); negativo: lo que se ha pasado.
-    leftCents: monthlyBudgetCents - total,
+    leftCents: monthlyBudgetCents + unsavedCents - total,
     daysLeft,
     // Lo que no sale en ninguna tarjeta ni en ninguna categoría: con ello, todo suma el total.
     noCardCents,
@@ -167,7 +167,8 @@ async function month(env, url, user) {
   const waiting = [...mineAll.filter((c) => isFuture(c.occurredAt)), ...upcomingFixed(fixedRes.results, m, catsRes.results)].sort((a, b) => a.occurredAt - b.occurredAt);
   const cards = cardsRes.results;
   // El presupuesto que valía en ese mes, no el de hoy.
-  const { categories: mine, monthly, extraCents, incomeCents, savingsCents, unassignedCents } = applyBudgets(budgetsRes.results, catsRes.results, userRes.results[0].b, m);
+  const budget = applyBudgets(budgetsRes.results, catsRes.results, userRes.results[0].b, m);
+  const { categories: mine, monthly, extraCents, incomeCents, savingsCents, unassignedCents } = budget;
   // Las terminadas no salen, salvo que tengan pagos de ese mes: si no, los recuadros no sumarían el total.
   const categories = mine.filter((c) => activeIn(c, m) || all.some((x) => x.categoryId === c.id) || waiting.some((x) => x.categoryId === c.id));
   const { payday, since, checked } = userRes.results[0];
@@ -178,7 +179,7 @@ async function month(env, url, user) {
 
   const next = shiftMonth(current, 1);
   const latest = last && last.t ? monthKey(last.t) : next;
-  const summary = monthSummary({ month: m, current, charges: all, cards, categories, monthlyBudgetCents: monthly, previous: m > current ? null : previousMonth(prevRes.results, shiftMonth(m, -1), m === current) });
+  const summary = monthSummary({ month: m, current, charges: all, cards, categories, monthlyBudgetCents: monthly, unsavedCents: unsavedOf(budget, saved, m), previous: m > current ? null : previousMonth(prevRes.results, shiftMonth(m, -1), m === current) });
 
   // ?tarjeta= o ?categoria= dejan solo esos pagos en la lista (los totales siguen siendo del mes).
   // 0 = los que no tienen: sin tarjeta (efectivo y otros) o sin categoría (por revisar).
@@ -198,10 +199,12 @@ async function month(env, url, user) {
     upcoming,
     upcomingTotalCents: upcoming.reduce((a, c) => a + c.amountCents, 0),
     monthlyBudgetCents: monthly,
+    // Lo que se puede gastar ahora: el presupuesto y, mientras no se diga que está apartado, también el ahorro.
+    availableCents: availableOf(budget, saved, m),
     // Lo que sobró del mes anterior y se ha sumado a este; ya está dentro del presupuesto.
     extraCents,
     // Lo que sobró del mes anterior, mientras no se elija qué hacer con ello (solo en el mes actual).
-    leftover: m === current && justStarted() ? leftoverOf({ month: shiftMonth(m, -1), rows: prevRes.results, budget: budgetOf(shiftMonth(m, -1)).monthly, chosen: leftoversRes.results, since }) : null,
+    leftover: m === current && justStarted() ? leftoverOf({ month: shiftMonth(m, -1), rows: prevRes.results, budget: availableOf(budgetOf(shiftMonth(m, -1)), saved, shiftMonth(m, -1)), chosen: leftoversRes.results, since }) : null,
     // Dinero para el mes (sueldo, paga o lo que se quiera gastar), lo que se aparta de él y lo que queda sin repartir.
     incomeCents,
     savingsCents,
@@ -227,11 +230,12 @@ async function compare(env, user) {
   const today = Number(dateKey(now).slice(8, 10));
   const start = shiftMonth(current, -12);
   const [y, mo] = start.split("-").map(Number);
-  const [rowsRes, catsRes, budgetsRes, userRes] = await env.DB.batch([
+  const [rowsRes, catsRes, budgetsRes, userRes, savedRes] = await env.DB.batch([
     env.DB.prepare("SELECT occurred_at AS at, amount_cents AS cents, category_id AS cat FROM charges WHERE user_id = ? AND occurred_at >= ?").bind(user.id, Date.UTC(y, mo - 1, 1) - 86400000),
     categoriesStmt(env, user.id),
     env.DB.prepare("SELECT category_id AS id, cents, from_month AS month FROM budgets WHERE user_id = ? AND from_month <= ? ORDER BY from_month").bind(user.id, current),
     env.DB.prepare("SELECT monthly_budget_cents AS b FROM users WHERE id = ?").bind(user.id),
+    savedStmt(env, user.id),
   ]);
   const empty = () => ({ any: false, total: 0, cats: new Map() });
   const months = new Map(Array.from({ length: 13 }, (_, i) => [shiftMonth(start, i), { all: empty(), part: empty() }]));
@@ -265,7 +269,7 @@ async function compare(env, user) {
       return {
         month: k,
         totalCents: mine.total,
-        budgetCents: applyBudgets(budgetsRes.results.filter((b) => b.month <= k), catsRes.results, userRes.results[0].b, k).monthly,
+        budgetCents: availableOf(applyBudgets(budgetsRes.results.filter((b) => b.month <= k), catsRes.results, userRes.results[0].b, k), savedRes.results, k),
         previous: before.any ? { month: shiftMonth(k, -1), totalCents: before.total, sameDay } : null,
         categories: ids.map((id) => ({ id, cents: mine.cats.get(id) || 0, beforeCents: before.cats.get(id) || 0 })).sort((a, b) => b.cents - a.cents || b.beforeCents - a.beforeCents),
       };
@@ -456,7 +460,7 @@ export function budgetState(budgetCents, spentCents) {
 export async function budgetNote(env, userId, categoryId, at) {
   const m = monthKey(at);
   const [y, mo] = m.split("-").map(Number);
-  const [catsRes, budgetsRes, sumRes, userRes] = await env.DB.batch([
+  const [catsRes, budgetsRes, sumRes, userRes, savedRes] = await env.DB.batch([
     categoriesStmt(env, userId),
     budgetsStmt(env, userId, m),
     env.DB.prepare("SELECT occurred_at AS at, amount_cents AS amountCents, category_id AS categoryId FROM charges WHERE user_id = ? AND occurred_at >= ? AND occurred_at < ?").bind(
@@ -465,10 +469,12 @@ export async function budgetNote(env, userId, categoryId, at) {
       Date.UTC(y, mo, 1) + 86400000
     ),
     env.DB.prepare("SELECT monthly_budget_cents AS b FROM users WHERE id = ?").bind(userId),
+    savedStmt(env, userId),
   ]);
-  const { categories, monthly } = applyBudgets(budgetsRes.results, catsRes.results, userRes.results[0].b, m);
+  const budget = applyBudgets(budgetsRes.results, catsRes.results, userRes.results[0].b, m);
+  const { categories, monthly } = budget;
   const charges = sumRes.results.filter((r) => monthKey(r.at) === m && !isFuture(r.at));
-  const { categories: cats, plan } = monthSummary({ month: m, current: monthKey(Date.now()), charges, cards: [], categories, monthlyBudgetCents: monthly });
+  const { categories: cats, plan } = monthSummary({ month: m, current: monthKey(Date.now()), charges, cards: [], categories, monthlyBudgetCents: monthly, unsavedCents: unsavedOf(budget, savedRes.results, m) });
   const cat = cats.find((c) => c.id === categoryId);
   if (!cat) return null;
   const { state } = cat;

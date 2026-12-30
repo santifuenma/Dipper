@@ -6,6 +6,10 @@ import { json, monthKey, readJson, shiftMonth } from "./util.js";
 
 export const savedStmt = (env, userId) => env.DB.prepare("SELECT month, cents FROM savings WHERE user_id = ?").bind(userId);
 
+// Lo que se puede gastar ese mes: el ahorro solo se resta cuando la persona dice que lo ha apartado. saved: filas de savedStmt.
+export const unsavedOf = (budget, saved, month) => (saved.some((s) => s.month === month) ? 0 : budget.savingsCents);
+export const availableOf = (budget, saved, month) => budget.monthly + unsavedOf(budget, saved, month);
+
 // Lo que toca apartar del último cobro, o null si ya está, no hay ahorro o ha pasado más de una semana.
 // budgetOf(mes) da el presupuesto de ese mes (ver applyBudgets).
 export function savingsTurn(payday, saved, budgetOf, now = Date.now()) {
