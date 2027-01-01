@@ -215,7 +215,8 @@ Hasta la fase 4, el presupuesto se guarda en la web: la app todavía no envía e
 
 `.github/workflows/comparar.yml` arranca la web en local con datos inventados (`scripts/comparar/datos.mjs`), captura las mismas pantallas
 en WebKit y en un iPhone 17 simulado, en claro y en oscuro, y las junta en el archivo **comparacion** (`comparar.html`). Las pantallas
-están en `scripts/comparar/pantallas.mjs`. No usa el servidor real. Solo en Debug, la app acepta: `-devRoute`, `-devSeccion`,
+están en `scripts/comparar/pantallas.mjs`. No usa el servidor real. Está parado: solo se lanza a mano
+(el botón sale cuando el archivo esté en `main`) y todavía no ha llegado a terminar ninguna vez. Solo en Debug, la app acepta: `-devRoute`, `-devSeccion`,
 `-devImporte 27×2`, `-devHojaAspecto` y `-devBarraEn 200` (la barra parada a los 200 ms).
 
 ### Revisión visual contra la PWA (10-11-2026)

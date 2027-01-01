@@ -3,13 +3,7 @@
 name: Comparar web y iPhone
 
 on:
-  push:
-    branches: ["feature/ios-**"]
-    paths:
-      - "ios/**"
-      - "scripts/comparar/**"
-      - ".github/workflows/comparar.yml"
-  workflow_dispatch:
+  workflow_dispatch: # solo a mano
 
 permissions:
   contents: read
