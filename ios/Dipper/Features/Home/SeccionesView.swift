@@ -33,7 +33,6 @@ struct SeccionesView: View {
     let user: User
     @Binding var path: [Route]
     @Environment(MonthSelection.self) private var selection
-    @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var active = Self.first
     @State private var direction: CGFloat = 0
     @State private var toTop = 0
@@ -41,13 +40,7 @@ struct SeccionesView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ZStack {
-                section
-                    .id(active)
-                    .transition(reduce ? .identity : .asymmetric(
-                        insertion: .opacity.combined(with: .offset(x: direction * 36)).animation(.timingCurve(0.2, 0.9, 0.3, 1, duration: 0.38)),
-                        removal: .identity))
-            }
+            section.modifier(Entrada(dir: direction)).id(active)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             BarraSecciones(active: active, onSelect: select, onAdd: { newExpense = true })
         }
@@ -78,7 +71,7 @@ struct SeccionesView: View {
             return
         }
         direction = s.rawValue > active.rawValue ? 1 : -1
-        withAnimation(reduce ? nil : .timingCurve(0.3, 1.2, 0.4, 1, duration: 0.42)) { active = s }
+        active = s
     }
 
     /// Solo en Debug: `-devSeccion presupuesto` abre esa sección al lanzar (para comparar pantallas sin tocar).

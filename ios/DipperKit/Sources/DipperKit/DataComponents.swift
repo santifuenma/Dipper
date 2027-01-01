@@ -248,7 +248,7 @@ public struct ChargeList<Row: View>: View {
                     SectionLabel(g.title)
                     VStack(spacing: 0) {
                         ForEach(Array(g.charges.enumerated()), id: \.element.id) { i, c in
-                            row(c).staggerIn(i, step: 0.04, offset: 10, scale: 1)
+                            row(c)
                             if i < g.charges.count - 1 { Theme.lineSoft.frame(height: Theme.lineWidth) }
                         }
                     }

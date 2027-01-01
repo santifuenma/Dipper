@@ -8,6 +8,8 @@ export const SCREENS = [
   { id: "presupuesto", title: "Presupuesto", account: "llena", pwa: "/presupuesto", ios: ["-devSeccion", "presupuesto"] },
   { id: "nuevo-gasto", title: "Nuevo gasto, con una cuenta", account: "llena", pwa: "/nuevo-gasto", type: "27×2", ios: ["nuevoGasto", "-devImporte", "27×2"] },
   { id: "aspecto", title: "Hoja Aspecto", account: "llena", pwa: "/ajustes", tap: "text=Aspecto", ios: ["-devRoute", "ajustes", "-devHojaAspecto"] },
+  // La barra de secciones a mitad de camino entre Inicio e Historial.
+  ...[60, 130, 220, 330].map((ms) => ({ id: `barra-${ms}`, title: `Barra, a los ${ms} ms`, account: "llena", pwa: "/", tapFrame: [".tab[href='#/historial']", ms], ios: ["-devSeccion", "historial", "-devBarraEn", String(ms)] })),
 ];
 export const MODES = ["claro", "oscuro"];
 

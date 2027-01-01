@@ -16,9 +16,9 @@ enum Seccion: Int, CaseIterable {
     }
 }
 
-private struct ActiveTabKey: PreferenceKey {
-    static var defaultValue: Anchor<CGRect>? { nil }
-    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
+private struct LabelWidthsKey: PreferenceKey {
+    static var defaultValue: [Int: CGFloat] { [:] }
+    static func reduce(value: inout [Int: CGFloat], nextValue: () -> [Int: CGFloat]) { value.merge(nextValue()) { $1 } }
 }
 
 /// Barra de abajo: las cuatro secciones (la activa, con su nombre dentro de la burbuja) y el + fuera, a la derecha.
@@ -26,23 +26,17 @@ struct BarraSecciones: View {
     let active: Seccion
     let onSelect: (Seccion) -> Void
     let onAdd: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduce
 
     private let small = Pantalla.pequena
     private var height: CGFloat { small ? 58 : 64 }
 
     var body: some View {
         HStack(spacing: 8) {
-            HStack(spacing: 0) { ForEach(Seccion.allCases, id: \.self, content: tab) }
+            Pestanas(active: active, small: small, onSelect: onSelect)
                 .padding(5 + Theme.lineWidth)
                 .frame(height: height)
-                .backgroundPreferenceValue(ActiveTabKey.self) { anchor in
-                    GeometryReader { geo in
-                        if let anchor { Burbuja(frame: geo[anchor], color: active.color) }
-                    }
-                }
-                .background(Theme.surface, in: Capsule())
-                .overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                .background(Theme.surface, in: Capsule(style: .circular))
+                .overlay(Capsule(style: .circular).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                 .accessibilityElement(children: .contain).accessibilityLabel("Secciones")
             Button(action: onAdd) { IconView(.plus, size: 28) }
                 .buttonStyle(PlusStyle(size: height)).accessibilityLabel("Añadir gasto")
@@ -52,65 +46,126 @@ struct BarraSecciones: View {
         .padding(.bottom, max(0, 16 - Pantalla.insets.bottom))
         .background(Theme.bg.ignoresSafeArea(edges: .bottom))
     }
-
-    private func tab(_ s: Seccion) -> some View {
-        let on = s == active
-        return Button { onSelect(s) } label: {
-            HStack(spacing: 7) {
-                IconView(s.icon, size: 24).modifier(Giro(on: on))
-                if on {
-                    Text(s.title).font(DipperFont.title(15)).tracking(-0.3).fixedSize()
-                        .transition(reduce ? .identity : .asymmetric(insertion: .opacity.combined(with: .offset(x: -10)).animation(.easeOut(duration: 0.26).delay(0.24)), removal: .identity))
-                }
-            }
-            .foregroundStyle(on ? Theme.ink : Theme.muted).papel(on)
-            .padding(.leading, on ? (small ? 11 : 14) : 0).padding(.trailing, on ? (small ? 13 : 16) : 0)
-            .frame(maxWidth: on ? nil : .infinity, maxHeight: .infinity)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressStyle())
-        .anchorPreference(key: ActiveTabKey.self, value: .bounds) { on ? $0 : nil }
-        .accessibilityLabel(s.title).accessibilityAddTraits(on ? .isSelected : [])
-    }
 }
 
-/// La burbuja de color: su borde de delante corre primero, el de atrás lo alcanza, y se asienta con un poco de rebote.
-private struct Burbuja: View {
-    let frame: CGRect
-    let color: Color
-    @State private var left: CGFloat?
-    @State private var right: CGFloat?
+/// Las cuatro secciones. Cada pieza se pinta donde dice `BarraMotion`, nunca donde la anime SwiftUI: el color y el nombre cambian
+/// de golpe, y la burbuja, los iconos y el nombre nuevo se mueven con el mismo reloj.
+private struct Pestanas: View {
+    let active: Seccion
+    let small: Bool
+    let onSelect: (Seccion) -> Void
+    @State private var labels: [Int: CGFloat] = [:]
+    @State private var change: Change?
     @Environment(\.accessibilityReduceMotion) private var reduce
+
+    private struct Change { let from: BarraMotion.Pose, dir: CGFloat, start: Date }
 
     var body: some View {
-        let l = left ?? frame.minX, r = right ?? frame.maxX
-        Capsule().fill(color).overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth)).papel()
-            .frame(width: max(0, r - l), height: frame.height)
-            .offset(x: l, y: frame.minY)
-            .onAppear { left = frame.minX; right = frame.maxX }
-            .onChange(of: frame) { old, new in
-                let forward = new.minX > old.minX
-                let fast = Animation.spring(response: 0.30, dampingFraction: 0.78), slow = Animation.spring(response: 0.46, dampingFraction: 0.74)
-                withAnimation(reduce ? nil : forward ? slow : fast) { left = new.minX }
-                withAnimation(reduce ? nil : forward ? fast : slow) { right = new.maxX }
-            }
-    }
-}
-
-/// El icono de la sección a la que se llega gira un poco y crece al asentarse.
-private struct Giro: ViewModifier {
-    let on: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    private struct Pose { var angle = 0.0, scale = 1.0 }
-    func body(content: Content) -> some View {
-        if reduce { content } else {
-            content.keyframeAnimator(initialValue: Pose(), trigger: on) { v, p in
-                v.rotationEffect(.degrees(on ? p.angle : 0)).scaleEffect(on ? p.scale : 1)
-            } keyframes: { _ in
-                KeyframeTrack(\.angle) { LinearKeyframe(-14, duration: 0.08); CubicKeyframe(8, duration: 0.27); CubicKeyframe(0, duration: 0.19) }
-                KeyframeTrack(\.scale) { LinearKeyframe(0.8, duration: 0.08); CubicKeyframe(1.15, duration: 0.27); CubicKeyframe(1, duration: 0.19) }
+        GeometryReader { geo in
+            if labels.count == Seccion.allCases.count {
+                TimelineView(.animation(paused: change == nil)) { clock in
+                    pieces(pose(active, width: geo.size.width, now: clock.date), size: geo.size)
+                }
+                .onChange(of: active) { old, new in
+                    guard !reduce else { return }
+                    let now = Date()
+                    // Si se toca otra a medio camino, sigue desde ahí.
+                    change = Change(from: pose(old, width: geo.size.width, now: now), dir: new.rawValue > old.rawValue ? 1 : -1, start: now)
+                }
+                .task(id: change?.start) {
+                    guard change != nil else { return }
+                    try? await Task.sleep(for: .seconds(BarraMotion.duration + 0.05))
+                    if !Task.isCancelled { change = nil }
+                }
             }
         }
+        .background { measures }
+        .onPreferenceChange(LabelWidthsKey.self) { labels = $0 }
+    }
+
+    private func rest(_ s: Seccion, width: CGFloat) -> BarraMotion.Pose {
+        BarraMotion.rest(active: s.rawValue, width: width, labels: Seccion.allCases.map { labels[$0.rawValue] ?? 0 }, leading: small ? 11 : 14, trailing: small ? 13 : 16)
+    }
+
+    private func pose(_ s: Seccion, width: CGFloat, now: Date) -> BarraMotion.Pose {
+        let end = rest(s, width: width)
+        #if DEBUG
+        if let t = Self.frozen { return BarraMotion.pose(from: rest(.inicio, width: width), to: end, dir: 1, at: t) }
+        #endif
+        guard let change else { return end }
+        let t = now.timeIntervalSince(change.start)
+        return t >= BarraMotion.duration ? end : BarraMotion.pose(from: change.from, to: end, dir: change.dir, at: max(0, t))
+    }
+
+    private func pieces(_ p: BarraMotion.Pose, size: CGSize) -> some View {
+        let starts = zones(width: size.width)
+        return ZStack(alignment: .topLeading) {
+            Capsule(style: .circular).fill(active.color)
+                .overlay(Capsule(style: .circular).strokeBorder(Theme.line, lineWidth: Theme.lineWidth)).papel()
+                .frame(width: max(0, p.right - p.left), height: size.height * p.tall)
+                .offset(x: p.left, y: size.height * (1 - p.tall) / 2)
+            ForEach(Seccion.allCases, id: \.self) { s in
+                let on = s == active
+                IconView(s.icon, size: BarraMotion.icon)
+                    .rotationEffect(.degrees(on ? p.angle : 0)).scaleEffect(on ? p.scale : 1)
+                    .foregroundStyle(on ? Theme.ink : Theme.muted).papel(on)
+                    .frame(width: BarraMotion.icon, height: size.height)
+                    .offset(x: p.icons[s.rawValue])
+            }
+            name(active).foregroundStyle(Theme.ink).papel().frame(height: size.height)
+                .opacity(p.label)
+                .offset(x: rest(active, width: size.width).icons[active.rawValue] + BarraMotion.icon + BarraMotion.gap - 10 * (1 - p.label))
+            // Lo que se toca no se mueve con la animación: siempre está donde acabará.
+            ForEach(Seccion.allCases, id: \.self) { s in
+                Button { onSelect(s) } label: { Color.clear.contentShape(Rectangle()) }
+                    .buttonStyle(PressStyle())
+                    .frame(width: starts[s.rawValue + 1] - starts[s.rawValue], height: size.height)
+                    .offset(x: starts[s.rawValue])
+                    .accessibilityLabel(s.title).accessibilityAddTraits(s == active ? .isSelected : [])
+            }
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+    }
+
+    /// Dónde empieza cada sección y, al final, dónde acaba la última.
+    private func zones(width: CGFloat) -> [CGFloat] {
+        let r = rest(active, width: width), each = (width - (r.right - r.left)) / CGFloat(Seccion.allCases.count - 1)
+        return Seccion.allCases.map { $0.rawValue <= active.rawValue ? CGFloat($0.rawValue) * each : r.right + CGFloat($0.rawValue - active.rawValue - 1) * each } + [width]
+    }
+
+    private func name(_ s: Seccion) -> some View { Text(s.title).font(DipperFont.title(15)).tracking(-0.3).lineLimit(1).fixedSize() }
+
+    private var measures: some View {
+        ZStack {
+            ForEach(Seccion.allCases, id: \.self) { s in
+                name(s).background(GeometryReader { Color.clear.preference(key: LabelWidthsKey.self, value: [s.rawValue: $0.size.width]) })
+            }
+        }
+        .hidden().accessibilityHidden(true)
+    }
+
+    #if DEBUG
+    /// `-devBarraEn 200`: la barra, parada a los 200 ms de salir de Inicio (para comparar la animación con la web).
+    private static let frozen: Double? = {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-devBarraEn"), i + 1 < args.count, let ms = Double(args[i + 1]) else { return nil }
+        return ms / 1000
+    }()
+    #endif
+}
+
+/// Una sección que entra: todo su contenido a la vez, desde el lado de la sección. `geometryGroup` hace que se mueva en bloque
+/// aunque lleguen datos a mitad de camino.
+struct Entrada: ViewModifier {
+    /// 1 desde la derecha, −1 desde la izquierda, 0 sin animación (al abrir la app).
+    let dir: CGFloat
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    func body(content: Content) -> some View {
+        let on = shown || dir == 0 || reduce
+        content.geometryGroup()
+            .opacity(on ? 1 : 0).offset(x: on ? 0 : dir * 36)
+            .onAppear { withAnimation(.timingCurve(0.2, 0.9, 0.3, 1, duration: 0.38)) { shown = true } }
     }
 }
 

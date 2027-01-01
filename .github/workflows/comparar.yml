@@ -29,29 +29,45 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Tres cosas que no dependen entre sí, a la vez.
-      - name: Compilar, arrancar el simulador y preparar el servidor
+      # Cada paso tiene su tope: si algo se atasca, se ve cuál. El iPhone simulado arranca mientras se hace lo demás.
+      - name: Arrancar el iPhone simulado
+        timeout-minutes: 3
         run: |
-          (xcodebuild -project ios/Dipper.xcodeproj -scheme Dipper -configuration Debug \
-            -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/build" \
-            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/xcode.log" 2>&1) & compilar=$!
-          (id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r, l in json.load(sys.stdin)["devices"].items() if "iOS" in r for d in l if d["name"] == "iPhone 17"))')
-            xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" > /dev/null) & simulador=$!
+          id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r, l in json.load(sys.stdin)["devices"].items() if "iOS" in r for d in l if d["name"] == "iPhone 17"))')
+          xcrun simctl boot "$id"
+
+      - name: Instalar lo que hace falta para la web
+        timeout-minutes: 5
+        run: |
           npm ci --no-audit --no-fund
           npm install --no-save --no-audit --no-fund playwright@1
           npx playwright install webkit
-          npm run db:local
-          nohup npm run dev > "$RUNNER_TEMP/servidor.log" 2>&1 &
-          curl --retry 60 --retry-delay 1 --retry-all-errors -sf -o /dev/null http://localhost:8787
-          node scripts/comparar/datos.mjs
-          wait $compilar || { grep -E "error:|warning: unre" "$RUNNER_TEMP/xcode.log" | sort -u | head -60; exit 1; }
-          wait $simulador
 
-      - name: Capturar la web y el iPhone
+      - name: Servidor con datos inventados
+        timeout-minutes: 3
         run: |
-          node scripts/comparar/pwa.mjs capturas & web=$!
-          node scripts/comparar/ios.mjs capturas "$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/Dipper.app"
-          wait $web
+          CI=1 npm run db:local < /dev/null
+          nohup npm run dev < /dev/null > "$RUNNER_TEMP/servidor.log" 2>&1 &
+          curl --retry 60 --retry-delay 1 --retry-all-errors --max-time 90 -sf -o /dev/null http://localhost:8787 || { cat "$RUNNER_TEMP/servidor.log"; exit 1; }
+          node scripts/comparar/datos.mjs
+
+      - name: Capturar la web
+        timeout-minutes: 4
+        run: node scripts/comparar/pwa.mjs capturas
+
+      - name: Compilar la app
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        run: |
+          xcodebuild -project ios/Dipper.xcodeproj -scheme Dipper -configuration Debug \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/build" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/xcode.log" 2>&1 \
+            || { grep -E "error:" "$RUNNER_TEMP/xcode.log" | sort -u | head -60; exit 1; }
+
+      - name: Capturar el iPhone
+        if: ${{ !cancelled() }}
+        timeout-minutes: 6
+        run: node scripts/comparar/ios.mjs capturas "$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/Dipper.app"
 
       - name: Juntarlas
         if: ${{ !cancelled() }}

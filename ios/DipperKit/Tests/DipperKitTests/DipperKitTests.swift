@@ -367,6 +367,43 @@ final class AmountTextTests: XCTestCase {
     }
 }
 
+final class BarraMotionTests: XCTestCase {
+    let labels: [CGFloat] = [38, 61, 72, 88]
+    func rest(_ i: Int) -> BarraMotion.Pose { BarraMotion.rest(active: i, width: 301, labels: labels, leading: 14, trailing: 16) }
+
+    func test_laCurvaEsLaDeCSS() {
+        XCTAssertEqual(CSSCurve.easeOut.at(0.5), 0.6846, accuracy: 0.001)   // ease-out a la mitad, en el navegador
+        XCTAssertEqual(CSSCurve(0.3, 1.2, 0.4, 1).at(1), 1)
+        XCTAssertGreaterThan(CSSCurve(0.3, 1.2, 0.4, 1).at(0.6), 0.9)
+    }
+
+    func test_empiezaDondeEstabaYAcabaEnSuSitio() {
+        for a in 0..<4 { for b in 0..<4 where a != b {
+            let dir: CGFloat = b > a ? 1 : -1
+            let start = BarraMotion.pose(from: rest(a), to: rest(b), dir: dir, at: 0)
+            XCTAssertEqual(start.left, rest(a).left, accuracy: 0.01); XCTAssertEqual(start.right, rest(a).right, accuracy: 0.01)
+            XCTAssertEqual(start.icons, rest(a).icons); XCTAssertEqual(start.label, 0)
+            let end = BarraMotion.pose(from: rest(a), to: rest(b), dir: dir, at: BarraMotion.duration)
+            XCTAssertEqual(end.left, rest(b).left, accuracy: 0.01); XCTAssertEqual(end.right, rest(b).right, accuracy: 0.01)
+            XCTAssertEqual(end.icons[b], rest(b).icons[b], accuracy: 0.01)
+            XCTAssertEqual(end.angle, 0, accuracy: 0.01); XCTAssertEqual(end.scale, 1, accuracy: 0.01); XCTAssertEqual(end.label, 1)
+        } }
+    }
+
+    /// El fallo que se vio en el iPhone: el nombre asomando fuera de la burbuja.
+    func test_elNombreSoloAsomaConLaBurbujaYaDebajo() {
+        for a in 0..<4 { for b in 0..<4 where a != b {
+            for ms in 0...540 {
+                let p = BarraMotion.pose(from: rest(a), to: rest(b), dir: b > a ? 1 : -1, at: Double(ms) / 1000)
+                XCTAssertLessThanOrEqual(p.left, p.right)
+                guard p.label > 0.05 else { continue }
+                let x = rest(b).icons[b] + 31 - 10 * CGFloat(1 - p.label)
+                XCTAssertGreaterThanOrEqual(x, p.left, "\(a)→\(b) a los \(ms) ms"); XCTAssertLessThanOrEqual(x + labels[b], p.right, "\(a)→\(b) a los \(ms) ms")
+            }
+        } }
+    }
+}
+
 /// Los resultados son los que da public/js/cuentas.js con las mismas teclas.
 final class CuentasTests: XCTestCase {
     func typed(_ keys: String) -> String { keys.reduce("") { Cuentas.press($0, $1) } }

@@ -35,6 +35,14 @@ async function account(a) {
         await page.waitForTimeout(1500);
         if (s.tap) await page.locator(s.tap).first().click();
         for (const k of s.type || "") await page.locator(`.cuentas button[aria-label="${{ "×": "Por", "÷": "Entre", "−": "Menos", "+": "Más", ",": "Coma decimal" }[k] || k}"]`).click();
+        if (s.tapFrame) {
+          // Para la animación en ese milisegundo.
+          await page.evaluate(async ([sel, ms]) => {
+            document.querySelector(sel).click();
+            while (!document.querySelector(".tab[href='#/historial'][aria-current]")) await new Promise(requestAnimationFrame);
+            for (const a of document.getAnimations()) { a.pause(); a.currentTime = ms; }
+          }, s.tapFrame);
+        }
         await page.waitForTimeout(1200);
         await page.screenshot({ path: join(out, `${s.id}-${mode}-pwa.png`) });
       } catch (err) {
