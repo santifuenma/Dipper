@@ -54,15 +54,14 @@ struct MovimientosView: View {
 struct HistorialView: View {
     @Binding var path: [Route]
     @Environment(DataStore.self) private var data
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         Screen {
             VStack(alignment: .leading, spacing: 0) {
-                TopBar("Historial", onBack: { dismiss() })
+                TopBar("Historial")
                 Text("Los últimos pagos registrados, del más reciente al más antiguo.").font(DipperFont.body(13)).foregroundStyle(Theme.muted).padding(.top, 8)
                 Loadable(cached: { data.history }, load: { try await data.loadHistory() }) { h in
-                    ScrollView {
+                    SeccionScroll {
                         if h.charges.isEmpty {
                             EmptyNote("Aún no hay pagos registrados.").padding(.top, 16)
                         } else {

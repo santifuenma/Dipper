@@ -36,7 +36,7 @@ struct VerTarjetaView: View {
                                         HStack(spacing: 10) {
                                             ForEach(Array(shares.enumerated()), id: \.element.categoryId) { idx, s in
                                                 if let cat = m.category(s.categoryId) {
-                                                    LiquidBox(color: Color(hexString: cat.color), fraction: cat.budgetCents > 0 ? Double(s.spentCents) / Double(cat.budgetCents) : 0) {
+                                                    LiquidBox(color: cat.color, fraction: cat.budgetCents > 0 ? Double(s.spentCents) / Double(cat.budgetCents) : 0) {
                                                         VStack(alignment: .leading, spacing: 0) {
                                                             Text(cat.name).font(DipperFont.label(13)).lineLimit(1).minimumScaleFactor(0.8)
                                                             Spacer(minLength: 0)
@@ -88,7 +88,7 @@ struct VerCategoriaView: View {
                         TopBar(cat.name, onBack: { dismiss() }) { RoundButton(.edit) { path.append(.categoriaForm(id)) } }
                         ScrollView {
                             VStack(alignment: .leading, spacing: 0) {
-                                LiquidBox(color: Color(hexString: cat.color), fraction: cat.budgetCents > 0 ? Double(spent) / Double(cat.budgetCents) : 0, radius: 28, borderColor: Theme.line) {
+                                LiquidBox(color: cat.color, fraction: cat.budgetCents > 0 ? Double(spent) / Double(cat.budgetCents) : 0, radius: 28, borderColor: Theme.line) {
                                     VStack(alignment: .leading, spacing: 0) {
                                         HStack(alignment: .top) {
                                             IconView(category: cat.icon, size: 34)

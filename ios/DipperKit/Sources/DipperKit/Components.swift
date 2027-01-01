@@ -45,15 +45,16 @@ public struct WideButtonStyle: ButtonStyle {
     public init(_ kind: Kind = .lima, busy: Bool = false) { self.kind = kind; self.busy = busy }
 
     public func makeBody(configuration: Configuration) -> some View {
-        let fill: Color = !enabled ? Theme.ink.opacity(0.08) : kind == .lima ? Theme.lima : kind == .white ? Theme.surface : Theme.ink
-        let text: Color = !enabled ? Theme.ink.opacity(0.4) : kind == .dark ? .white : Theme.ink
+        let fill: Color = !enabled ? Theme.lineSoft : kind == .lima ? Theme.lima : kind == .white ? Theme.surface : Theme.ink
+        let text: Color = !enabled ? Theme.faint : kind == .dark ? Theme.onInk : Theme.ink
         configuration.label
             .font(DipperFont.title(18))
             .foregroundStyle(text)
             .frame(maxWidth: .infinity)
             .frame(height: Theme.Size.wideButton)
             .background(fill, in: RoundedRectangle(cornerRadius: 28))
-            .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+            .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(kind == .dark && enabled ? Theme.ink : Theme.line, lineWidth: Theme.lineWidth))
+            .papel(kind == .lima && enabled)
             .opacity(busy ? 0.6 : 1)
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.spring(response: 0.4, dampingFraction: 0.55), value: configuration.isPressed)
@@ -80,7 +81,7 @@ public struct RoundButton: View {
             IconView(icon, size: small ? 14 : 20)
                 .foregroundStyle(danger ? .white : Theme.ink)
                 .frame(width: d, height: d)
-                .background(danger ? Theme.danger : Theme.surface, in: Circle())
+                .background(danger ? Theme.dangerFill : Theme.surface, in: Circle())
                 .overlay(Circle().strokeBorder(dashed ? (danger ? Theme.dangerDash : Theme.lineDash) : Theme.line,
                                          style: StrokeStyle(lineWidth: Theme.lineWidth, dash: dashed ? [3, 3] : [])))
         }
@@ -181,7 +182,7 @@ public struct Dots: View {
     var colors: [UInt32]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(size: CGFloat = 20, ring: Color = .white, center: UInt32 = 0xFFA8D2) {
+    public init(size: CGFloat = 20, ring: Color = Theme.surface, center: UInt32 = 0xFFA8D2) {
         self.size = size; self.ring = ring; self.colors = [0xFFC93C, center, 0x98EBC6]
     }
 
@@ -239,7 +240,7 @@ public struct PasswordStrengthView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
                 ForEach(0..<4, id: \.self) { i in
-                    RoundedRectangle(cornerRadius: 4).fill(i < sc ? PasswordStrength.colors[max(0, sc - 1)] : Theme.ink.opacity(0.14)).frame(height: 8)
+                    RoundedRectangle(cornerRadius: 4).fill(i < sc ? PasswordStrength.colors[max(0, sc - 1)] : Theme.track).frame(height: 8)
                 }
             }
             Text(password.isEmpty ? "" : PasswordStrength.labels[sc])
@@ -277,15 +278,17 @@ public struct SectionTitle: View {
     public var body: some View { Text(text).font(DipperFont.title(17)).foregroundStyle(Theme.ink).frame(maxWidth: .infinity, alignment: .leading) }
 }
 
-/// Interruptor de la guía: pista blanca con borde, encendido en lima (44×26, bolita de 18).
+/// Interruptor de la guía: pista vacía con borde; encendido, en lima con la bolita de tinta (44×26, bolita de 18).
 public struct LimaSwitch: View {
     @Binding var isOn: Bool
     public init(isOn: Binding<Bool>) { self._isOn = isOn }
     public var body: some View {
         Button { withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { isOn.toggle() } } label: {
-            Capsule().fill(isOn ? Theme.lima : Theme.surface).frame(width: 44, height: 26)
+            Capsule().fill(isOn ? Theme.lima : Color.clear).frame(width: 44, height: 26).contentShape(Capsule())
                 .overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
-                .overlay(alignment: isOn ? .trailing : .leading) { Circle().fill(Theme.ink).frame(width: 18, height: 18).padding(.horizontal, 4) }
+                .overlay(alignment: isOn ? .trailing : .leading) {
+                    Circle().fill(isOn ? Color(Theme.Tokens.ink.light) : Theme.lineDash).frame(width: 18, height: 18).padding(.horizontal, 4)
+                }
         }
         .buttonStyle(.plain).accessibilityLabel(isOn ? "Activado" : "Desactivado")
     }
@@ -307,6 +310,7 @@ public struct ChoiceChip: View {
                 .background(selected ? Theme.lima : Theme.surface, in: Capsule())
                 .overlay(Capsule().strokeBorder(suggested && !selected ? Theme.lineDash : Theme.line,
                                           style: StrokeStyle(lineWidth: Theme.lineWidth, dash: suggested && !selected ? [3, 3] : [])))
+                .papel(selected)
         }
         .buttonStyle(PressStyle())
         .bounceOnChange(selected)
@@ -334,7 +338,6 @@ public struct CardChoice: View {
         self.name = name; self.detail = detail; self.color = color; self.selected = selected; self.action = action
     }
     public var body: some View {
-        let bg = color ?? "#FFFFFF"
         let fg = color.map { CardStyle.fg($0) } ?? Theme.ink
         Button(action: action) {
             VStack(alignment: .leading, spacing: 1) {
@@ -342,7 +345,7 @@ public struct CardChoice: View {
                 Text(detail).font(.dipper(12, .semibold)).tracking(1.2).lineLimit(1)
             }
             .foregroundStyle(fg).padding(.horizontal, 14).frame(width: 128, height: 56, alignment: .leading)
-            .background(Color(hexString: bg), in: RoundedRectangle(cornerRadius: 16))
+            .background(color.map { Color.tinte($0) } ?? Theme.surface, in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(selected ? Theme.ink : (color.map { CardStyle.border($0) } ?? Theme.line), lineWidth: selected ? 2.5 : Theme.lineWidth))
         }
         .buttonStyle(PressStyle())
@@ -364,6 +367,7 @@ public struct IconChip: View {
                 .foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(height: 44)
                 .background(selected ? Theme.lima : Theme.surface, in: Capsule())
                 .overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                .papel(selected)
         }
         .buttonStyle(PressStyle())
     }

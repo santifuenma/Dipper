@@ -2,24 +2,19 @@ import SwiftUI
 
 // Piezas que enseñan datos: tarjeta de pago, recuadro con líquido, barra de segmentos, filas de movimientos.
 
-public extension Color {
-    /// "#CDF56B" → Color
-    init(hexString: String) {
-        let h = hexString.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
-        self.init(hex: UInt32(h, radix: 16) ?? 0x1B1B1F)
-    }
-}
-
-/// Los seis colores de tarjeta (CARD_COLORS en la PWA): fondo y color del texto encima.
+/// Los seis colores de tarjeta (CARD_COLORS en la PWA): fondo y color del texto encima. En oscuro el fondo es su `tinte`, la letra
+/// es siempre clara y el borde, el de todo (`paintCard()` y `.tarjeta`).
 public enum CardStyle {
     public static let all: [(bg: String, fg: String, name: String)] = [
         ("#FF6B4A", "#1B1B1F", "Tomate"), ("#FFC93C", "#1B1B1F", "Mostaza"), ("#3F5BFF", "#FFFFFF", "Cobalto"),
         ("#1B1B1F", "#FFFFFF", "Tinta"), ("#7A4DF5", "#FFFFFF", "Violeta"), ("#6FE0AA", "#1B1B1F", "Menta"),
     ]
-    public static func fg(_ bg: String) -> Color { Color(hexString: (all.first { $0.bg.caseInsensitiveCompare(bg) == .orderedSame } ?? all[0]).fg) }
+    public static func fg(_ bg: String) -> Color {
+        Color(light: RGB((all.first { $0.bg.caseInsensitiveCompare(bg) == .orderedSame } ?? all[0]).fg), dark: Theme.Tokens.ink.dark)
+    }
     /// Borde: en las negras, gris claro para que dos seguidas se distingan.
     public static func border(_ bg: String) -> Color {
-        bg.caseInsensitiveCompare("#1B1B1F") == .orderedSame ? Color(hex: Theme.Hex.blackCardBorder) : Theme.line
+        bg.caseInsensitiveCompare("#1B1B1F") == .orderedSame ? Color(light: RGB(0x6A6A74), dark: Theme.Tokens.line.dark) : Theme.line
     }
 }
 
@@ -43,13 +38,13 @@ public struct PaymentCard: View {
         let radius: CGFloat = large ? 28 : 20
         let circle: CGFloat = large ? 24 : 18
         ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: radius).fill(Color(hexString: card.color))
+            RoundedRectangle(cornerRadius: radius).fill(Color.tinte(card.color))
                 .overlay(alignment: .topLeading) {
                     if large {
                         // Dos círculos decorativos: luz arriba a la derecha y sombra abajo a la izquierda (no cambian el tamaño).
                         ZStack(alignment: .topLeading) {
-                            Circle().fill(.white.opacity(0.26)).frame(width: 200, height: 200).offset(x: 217, y: -54)
-                            Circle().fill(Theme.ink.opacity(0.07)).frame(width: 150, height: 150).offset(x: -38, y: height - 80)
+                            Circle().fill(Color(light: RGB(0xFFFFFF, opacity: 0.26), dark: Theme.Tokens.lineSoft.dark)).frame(width: 200, height: 200).offset(x: 217, y: -54)
+                            Circle().fill(Color(hex: 0x1B1B1F, opacity: 0.07)).frame(width: 150, height: 150).offset(x: -38, y: height - 80)
                         }
                     }
                 }
@@ -71,10 +66,10 @@ public struct PaymentCard: View {
                     Spacer()
                     if large, let badge {
                         HStack(spacing: 6) { IconView(.applePay, size: 14); Text(badge).font(DipperFont.label(13)) }
-                            .foregroundStyle(Theme.ink).padding(.horizontal, 11).frame(height: 28).background(.white, in: Capsule())
+                            .foregroundStyle(Theme.ink).padding(.horizontal, 11).frame(height: 28).background(.white, in: Capsule()).papel()
                     } else if let spentCents, !large {
                         Text(Format.eurosInt(spentCents) + " €").font(DipperFont.title(15)).foregroundStyle(Theme.ink)
-                            .padding(.horizontal, 10).frame(height: 26).background(.white.opacity(0.9), in: Capsule())
+                            .padding(.horizontal, 10).frame(height: 26).background(.white.opacity(0.9), in: Capsule()).papel()
                     }
                 }
             }
@@ -108,9 +103,9 @@ struct WaveShape: Shape {
     }
 }
 
-/// Recuadro blanco que se llena desde abajo con el color de la categoría según lo gastado (tope 100 %).
+/// Recuadro que se llena desde abajo con el color de la categoría según lo gastado (tope 100 %).
 public struct LiquidBox<Content: View>: View {
-    let color: Color
+    let color: String
     let fraction: Double
     var radius: CGFloat = 20
     var borderColor: Color = Theme.lineSoft
@@ -119,18 +114,19 @@ public struct LiquidBox<Content: View>: View {
     /// Con 0 gastado se siguen viendo las olitas, pero poquito (una franja baja).
     private static var minLevel: Double { 0.05 }
 
-    public init(color: Color, fraction: Double, radius: CGFloat = 20, borderColor: Color = Theme.lineSoft, @ViewBuilder content: () -> Content) {
+    /// `color`: el de la categoría ("#CDF56B"); se pinta con su `tinte`.
+    public init(color: String, fraction: Double, radius: CGFloat = 20, borderColor: Color = Theme.lineSoft, @ViewBuilder content: () -> Content) {
         self.color = color; self.fraction = fraction; self.radius = radius; self.borderColor = borderColor; self.content = content()
     }
 
     public var body: some View {
         ZStack {
-            Theme.surface
+            Theme.tile
             TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
                 // 22 puntos cada 4 s, en línea recta (drift de la PWA).
                 let shift = CGFloat((ctx.date.timeIntervalSinceReferenceDate / 4).truncatingRemainder(dividingBy: 1)) * 22
                 WaveShape(level: shown ? max(Self.minLevel, min(1, fraction)) : 0, shift: shift)
-                    .fill(color)
+                    .fill(Color.tinte(color))
                     .animation(.timingCurve(0.2, 0.9, 0.3, 1, duration: 0.9), value: shown)
                     .animation(.timingCurve(0.2, 0.9, 0.3, 1, duration: 0.7), value: fraction)
             }
@@ -152,7 +148,7 @@ public struct SegmentBar: View {
         let lit = Int((max(0, min(1, fraction)) * 20 * (reduce ? 1 : progress)).rounded())
         HStack(spacing: 3) {
             ForEach(0..<20, id: \.self) { i in
-                RoundedRectangle(cornerRadius: 4).fill(i < lit ? (fraction >= 1 ? Theme.danger : Theme.ink) : Theme.ink.opacity(0.12))
+                RoundedRectangle(cornerRadius: 4).fill(i < lit ? Theme.ink : Theme.track)
                     .frame(height: 14)
                     .scaleEffect(i < lit ? 1 : 0.9)
                     .animation(.spring(response: 0.3, dampingFraction: 0.6), value: i < lit)
@@ -172,7 +168,7 @@ public struct CategoryCircle: View {
         ZStack {
             if let category {
                 Circle().fill(Color(hexString: category.color))
-                IconView(category: category.icon, size: size * 0.5).foregroundStyle(Theme.ink)
+                IconView(category: category.icon, size: size * 0.5).foregroundStyle(Theme.ink).papel()
             } else {
                 Circle().strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [3, 3]))
                 IconView(.alert, size: size * 0.5).foregroundStyle(Theme.ink)
@@ -253,7 +249,7 @@ public struct ChargeList<Row: View>: View {
                     VStack(spacing: 0) {
                         ForEach(Array(g.charges.enumerated()), id: \.element.id) { i, c in
                             row(c).staggerIn(i, step: 0.04, offset: 10, scale: 1)
-                            if i < g.charges.count - 1 { Divider().overlay(Theme.ink.opacity(0.08)).padding(.leading, 14) }
+                            if i < g.charges.count - 1 { Theme.lineSoft.frame(height: Theme.lineWidth) }
                         }
                     }
                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
@@ -275,11 +271,21 @@ public struct Pill<Lead: View>: View {
         self.text = text; self.fill = fill; self.large = large; self.dark = dark; self.lead = lead()
     }
     public var body: some View {
-        HStack(spacing: 8) { lead; Text(text).font(large ? DipperFont.label(15) : DipperFont.label(13)).foregroundStyle(dark ? Color.white : Theme.ink) }
+        HStack(spacing: 8) { lead; Text(text).font(large ? DipperFont.label(15) : DipperFont.label(13)).foregroundStyle(dark ? Theme.onInk : Theme.ink) }
             .padding(.horizontal, large ? 12 : 11).frame(height: large ? 40 : 28)
             .background(dark ? Theme.ink : fill, in: Capsule()).overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
     }
 }
 public extension Pill where Lead == EmptyView {
     init(_ text: String, fill: Color = Theme.surface, large: Bool = false, dark: Bool = false) { self.init(text, fill: fill, large: large, dark: dark) { EmptyView() } }
+}
+
+/// Cuánto se ha pasado una categoría (`.de-mas`): pastilla oscura en los dos modos, con letra melocotón.
+public struct OverPill: View {
+    let text: String
+    public init(_ text: String) { self.text = text }
+    public var body: some View {
+        Text(text).font(DipperFont.title(12)).foregroundStyle(Color(hex: 0xFFC2A1)).lineLimit(1).padding(.horizontal, 8).padding(.vertical, 3)
+            .background(Color(light: Theme.Tokens.ink.light, dark: Theme.Tokens.bg.dark), in: Capsule())
+    }
 }

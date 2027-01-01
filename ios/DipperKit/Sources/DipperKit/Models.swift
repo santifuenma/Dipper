@@ -96,7 +96,7 @@ public enum Format {
     public static let tz = TimeZone(identifier: "Europe/Madrid")!
     static var calendar: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = tz; c.locale = Locale(identifier: "es_ES"); return c }
 
-    static func thousands(_ n: Int) -> String {
+    public static func thousands(_ n: Int) -> String {
         var s = String(n), out = ""
         while s.count > 3 { out = "." + s.suffix(3) + out; s = String(s.dropLast(3)) }
         return s + out

@@ -55,7 +55,7 @@ struct CardListRow: View {
                 .font(.dipper(14, .semibold)).tracking(1.5).foregroundStyle(fg).lineLimit(1)
         }
         .padding(16).frame(maxWidth: .infinity, minHeight: 96, maxHeight: 96, alignment: .leading)
-        .background(Color(hexString: card.color), in: RoundedRectangle(cornerRadius: 20))
+        .background(Color.tinte(card.color), in: RoundedRectangle(cornerRadius: 20))
         .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(CardStyle.border(card.color), lineWidth: Theme.lineWidth))
     }
 }
@@ -108,7 +108,7 @@ struct TarjetaFormView: View {
                         FlowLayout(spacing: 10) {
                             ForEach(CardStyle.all, id: \.bg) { c in
                                 Button { color = c.bg } label: {
-                                    Circle().fill(Color(hexString: c.bg)).frame(width: 44, height: 44)
+                                    Circle().fill(Color.tinte(c.bg)).frame(width: 44, height: 44)
                                         .overlay(Circle().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                                         .swatchSelected(color == c.bg)
                                 }.buttonStyle(.plain).accessibilityLabel(c.name)
@@ -209,7 +209,7 @@ struct CategoriaFormView: View {
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        LiquidBox(color: Color(hexString: color), fraction: 0.62, radius: 28, borderColor: Theme.line) {
+                        LiquidBox(color: color, fraction: 0.62, radius: 28, borderColor: Theme.line) {
                             VStack(alignment: .leading) {
                                 IconView(category: icon, size: 34)
                                 Spacer()
@@ -234,7 +234,7 @@ struct CategoriaFormView: View {
                         FlowLayout(spacing: 10) {
                             ForEach(Choices.categoryColors, id: \.self) { c in
                                 Button { color = c } label: {
-                                    Circle().fill(Color(hexString: c)).frame(width: 44, height: 44).overlay(Circle().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                                    Circle().fill(Color.tinte(c)).frame(width: 44, height: 44).overlay(Circle().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                                         .swatchSelected(color == c)
                                 }.buttonStyle(.plain)
                             }

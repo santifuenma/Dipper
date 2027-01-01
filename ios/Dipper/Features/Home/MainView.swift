@@ -4,7 +4,7 @@ import DipperKit
 /// Pantallas a las que se llega desde otras (ver el mapa de docs/pantallas.md).
 enum Route: Hashable {
     case tarjeta(Int), categoria(Int), movimientos(card: Int?, category: Int?)
-    case pago(Int), historial, ajustes, porRevisar, presupuesto
+    case pago(Int), ajustes, porRevisar
     case tarjetas, categorias, tarjetaForm(Int?), categoriaForm(Int?), tarjetaNueva(wallet: String), conectarApplePay
 }
 
@@ -21,7 +21,7 @@ struct MainView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            InicioView(user: user, path: $path)
+            SeccionesView(user: user, path: $path)
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: Route.self) { route in
                     Group {
@@ -30,10 +30,8 @@ struct MainView: View {
                         case .categoria(let id): VerCategoriaView(id: id, path: $path).zoomDestination("cat\(id)", zoomNS)
                         case .movimientos(let c, let k): MovimientosView(card: c, category: k, path: $path)
                         case .pago(let id): PagoView(id: id)
-                        case .historial: HistorialView(path: $path)
                         case .ajustes: AjustesView(user: user, path: $path)
                         case .porRevisar: PorRevisarView(path: $path)
-                        case .presupuesto: PresupuestoView()
                         case .tarjetas: TarjetasView(path: $path)
                         case .categorias: CategoriasView(path: $path)
                         case .tarjetaForm(let id): TarjetaFormView(id: id)
@@ -51,8 +49,7 @@ struct MainView: View {
         .dipperSheet(isPresented: Binding(get: { session.shouldOfferFaceId }, set: { if !$0 { session.dismissFaceIdOffer() } })) { close in
             VStack(alignment: .leading, spacing: 0) {
                 Dots(size: 26)
-                Text("¿Entrar con Face ID la próxima vez?").font(DipperFont.title(28)).tracking(-0.8).foregroundStyle(Theme.ink).padding(.top, 14)
-                Text("Así no tendrás que escribir la contraseña.").font(DipperFont.text(16)).foregroundStyle(Theme.muted).padding(.top, 10)
+                SheetTitle("¿Entrar con Face ID la próxima vez?", text: "Así no tendrás que escribir la contraseña.").padding(.top, 14)
                 Button("Activar") { Task { _ = await session.enableFaceId(); close() } }.buttonStyle(WideButtonStyle(.lima)).padding(.top, 18)
                 Button("Ahora no") { close() }.buttonStyle(WideButtonStyle(.white)).padding(.top, 10)
             }
@@ -74,10 +71,8 @@ struct MainView: View {
         case "categoria": return n.map { .categoria($0) }
         case "movimientos": return .movimientos(card: nil, category: nil)
         case "pago": return n.map { .pago($0) }
-        case "historial": return .historial
         case "ajustes": return .ajustes
         case "porRevisar": return .porRevisar
-        case "presupuesto": return .presupuesto
         case "tarjetas": return .tarjetas
         case "categorias": return .categorias
         case "tarjetaForm": return .tarjetaForm(n)
@@ -87,21 +82,6 @@ struct MainView: View {
         }
     }
     #endif
-}
-
-struct ComingSoonView: View {
-    let title: String
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        Screen {
-            VStack(spacing: 12) {
-                TopBar(title, onBack: { dismiss() })
-                Spacer()
-                Text("Llega en una próxima fase.").font(DipperFont.body(16)).foregroundStyle(Theme.muted)
-                Spacer()
-            }
-        }
-    }
 }
 
 private struct TaskKey: Hashable { let id: AnyHashable; let generation: Int }

@@ -9,7 +9,7 @@ struct LockView: View {
         Screen {
             VStack(spacing: 16) {
                 Spacer()
-                Dots(size: 24)
+                Dots(size: 24, ring: Theme.bg)
                 Text("Dipper").font(.dipper(60, .heavy)).tracking(-2).foregroundStyle(Theme.ink)
                 Text("Desbloquea para ver tus gastos.").font(DipperFont.body(16)).foregroundStyle(Theme.muted)
                 Spacer()

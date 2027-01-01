@@ -120,53 +120,40 @@ public extension DataStore {
     }
 }
 
-/// Importe que se escribe con el teclado numérico (coma y hasta 2 decimales, máximo 6 cifras enteras).
+/// Importe que se escribe con el teclado: coma, hasta 2 decimales, máximo 6 cifras enteras y, si se quiere, cuentas ("27×2").
 public struct AmountInput: Equatable, Sendable {
     public private(set) var text = ""
     public var allowsDecimals = true
     public init(text: String = "", allowsDecimals: Bool = true) { self.text = text; self.allowsDecimals = allowsDecimals }
 
-    public enum Key: Equatable, Sendable { case digit(Int), comma, delete }
+    public enum Key: Hashable, Sendable { case digit(Int), comma, delete, sign(Character) }
 
     public mutating func press(_ key: Key) {
         switch key {
         case .delete: if !text.isEmpty { text.removeLast() }
-        case .comma:
-            guard allowsDecimals, !text.contains(",") else { return }
-            text += text.isEmpty ? "0," : ","
-        case .digit(let d):
-            let parts = text.split(separator: ",", omittingEmptySubsequences: false)
-            if text.contains(",") { guard parts.count == 2, parts[1].count < 2 else { return } }
-            else {
-                guard (parts.first?.count ?? 0) < 6 else { return }
-                if text == "0" { text = "" }
-            }
-            text += String(d)
+        case .comma: if allowsDecimals { text = Cuentas.press(text, ",") }
+        case .digit(let d): text = Cuentas.press(text, Character(String(d)))
+        case .sign(let s): text = Cuentas.press(text, s)
         }
     }
 
-    /// Texto inicial para editar un importe existente: 1250 → "12,5", 1200 → "12".
-    public static func initialText(cents: Int) -> String {
+    /// Un importe como se escribiría: 1250 → "12,50", 1200 → "12".
+    public static func typed(cents: Int) -> String {
         let c = abs(cents)
-        if c % 100 == 0 { return String(c / 100) }
-        var dec = String(format: "%02d", c % 100)
-        if dec.hasSuffix("0") { dec.removeLast() }
-        return "\(c / 100),\(dec)"
+        return c % 100 == 0 ? String(c / 100) : "\(c / 100)," + String(format: "%02d", c % 100)
     }
 
-    /// Céntimos (0 si está vacío).
-    public var cents: Int {
-        let parts = text.split(separator: ",", omittingEmptySubsequences: false)
-        let euros = Int(parts.first ?? "") ?? 0
-        let dec = parts.count > 1 ? String(parts[1]).padding(toLength: 2, withPad: "0", startingAt: 0) : "00"
-        return euros * 100 + (Int(dec) ?? 0)
-    }
+    public var isSum: Bool { Cuentas.isSum(text) }
 
-    /// Texto para enseñar: "12,5" → "12,5"; con miles "1234" → "1.234".
+    /// Céntimos (0 si está vacío). Con una cuenta, su resultado.
+    public var cents: Int { Cuentas.cents(text) }
+
+    /// La cifra grande: "1234" → "1.234". Con una cuenta a medias, lo que va dando.
     public var display: String {
         if text.isEmpty { return "0" }
-        let parts = text.split(separator: ",", omittingEmptySubsequences: false)
-        let whole = Format.thousands(Int(parts[0]) ?? 0)
-        return parts.count > 1 ? whole + "," + parts[1] : whole
+        return Cuentas.grouped(isSum ? Self.typed(cents: max(0, cents)) : text)
     }
+
+    /// La cuenta, para leerla encima de la cifra: "27 × 2". Vacía si no hay ninguna.
+    public var sum: String { isSum ? Cuentas.shown(text) : "" }
 }

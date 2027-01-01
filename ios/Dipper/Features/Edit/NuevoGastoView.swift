@@ -7,7 +7,7 @@ struct NuevoGastoView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var info: MonthResponse?
-    @State private var input = AmountInput()
+    @State private var input = AmountInput(text: AppEnvironment.devAmount)
     @State private var merchant = ""
     @State private var concept = ""
     @State private var categoryId: Int?
@@ -62,16 +62,16 @@ struct NuevoGastoView: View {
 
     private func form(_ m: MonthResponse) -> some View {
         GeometryReader { geo in
-            // El teclado reparte el alto que queda (69 por tecla a 874 de alto; mínimo 44).
+            // El teclado reparte el alto que queda (mínimo 44 por tecla).
             let fixed: CGFloat = 44 + 17 + 72 + 10 + (42 + 8 + 42) + 10 + (16 + 7 + 44) + 12 + (16 + 7 + 56) + 12 + (16 + 7 + 40) + 14 + 56 + 24
-            let keyH = min(69, max(44, (geo.size.height - fixed - 24) / 4))
+            let keyH = max(44, (geo.size.height - fixed - 8 - SumKeypad.gap * 3) / 4)
             VStack(alignment: .leading, spacing: 0) {
                 TopBar("Nuevo gasto") { Color.clear.frame(width: 44, height: 44) }
                     .overlay(alignment: .leading) {
                         Button { dismiss() } label: { IconView(.close).foregroundStyle(Theme.ink).frame(width: 44, height: 44) }
                             .buttonStyle(PressStyle()).offset(x: -12).accessibilityLabel("Cerrar")
                     }
-                Text("importe").font(DipperFont.body(14)).foregroundStyle(Theme.muted)
+                Text(input.isSum ? input.sum : "importe").font(DipperFont.body(14)).foregroundStyle(Theme.muted)
                 HStack(alignment: .lastTextBaseline, spacing: 2) {
                     Text(input.text.isEmpty ? "0" : input.display).font(.dipper(72, .heavy)).tracking(-3)
                         .foregroundStyle(Theme.ink).minimumScaleFactor(0.5).lineLimit(1)
@@ -100,7 +100,7 @@ struct NuevoGastoView: View {
                                 if c == .other { IconView(.calendar, size: 16) }
                                 Text(c.rawValue).font(DipperFont.label(14))
                             }
-                            .foregroundStyle(dateChoice == c ? Color.white : Theme.ink).padding(.horizontal, 16).frame(height: 40)
+                            .foregroundStyle(dateChoice == c ? Theme.onInk : Theme.ink).padding(.horizontal, 16).frame(height: 40)
                             .background(dateChoice == c ? Theme.ink : Theme.surface, in: Capsule()).overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                         }.buttonStyle(PressStyle())
                     }
@@ -112,7 +112,7 @@ struct NuevoGastoView: View {
                 .padding(.top, 7)
                 if !error.isEmpty { ErrorText(error).padding(.top, 6) }
                 Spacer(minLength: 8)
-                AmountKeypad(input: $input, keyHeight: keyH)
+                SumKeypad(input: $input, maxKey: keyH)
                 Button { Task { await save(m) } } label: { Text("Guardar gasto") }
                     .buttonStyle(WideButtonStyle(.lima, busy: busy)).disabled(input.cents <= 0 || categoryId == nil).padding(.top, 14)
             }
@@ -133,7 +133,7 @@ struct NuevoGastoView: View {
     private func success(_ s: Saved) -> some View {
         VStack(spacing: 14) {
             Spacer()
-            LiquidBox(color: Color(hexString: s.category?.color ?? "#CDF56B"), fraction: 1, radius: 28, borderColor: Theme.line) {
+            LiquidBox(color: s.category?.color ?? "#CDF56B", fraction: 1, radius: 28, borderColor: Theme.line) {
                 IconView(.check, size: 56).foregroundStyle(Theme.ink).plopIn()
             }
             .frame(width: 140, height: 140)

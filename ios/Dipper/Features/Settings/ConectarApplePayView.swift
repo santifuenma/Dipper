@@ -48,7 +48,7 @@ struct ConectarApplePayView: View {
         return HStack(alignment: .top, spacing: 12) {
             ZStack {
                 Circle().fill(isDone ? Theme.ink : Color(hex: colors[i % colors.count])).frame(width: 34, height: 34)
-                if isDone { IconView(.check, size: 16).foregroundStyle(.white) } else { Text("\(i + 1)").font(DipperFont.title(16)).foregroundStyle(Theme.ink) }
+                if isDone { IconView(.check, size: 16).foregroundStyle(Theme.onInk) } else { Text("\(i + 1)").font(DipperFont.title(16)).foregroundStyle(Theme.ink).papel() }
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(s.title).font(DipperFont.title(17)).foregroundStyle(Theme.ink)
@@ -71,7 +71,7 @@ struct ConectarApplePayView: View {
     private func pill(_ title: String, filled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title).font(DipperFont.title(14)).foregroundStyle(Theme.ink).padding(.horizontal, 16).frame(height: 38)
-                .background(filled ? Theme.lima : Theme.surface, in: Capsule()).overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                .background(filled ? Theme.lima : Theme.surface, in: Capsule()).overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth)).papel()
         }
         .buttonStyle(PressStyle())
     }

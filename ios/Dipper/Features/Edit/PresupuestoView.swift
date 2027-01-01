@@ -4,13 +4,12 @@ import DipperKit
 struct PresupuestoView: View {
     @Environment(DataStore.self) private var data
     @Environment(MonthSelection.self) private var selection
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         let month = selection.month
         Screen {
             Loadable(cached: { data.cached(month: month) }, load: { try await data.loadMonth(month) }, id: month ?? "now") { m in
-                PresupuestoForm(m: m, onBack: { dismiss() })
+                PresupuestoForm(m: m)
             }
         }
     }
@@ -18,7 +17,6 @@ struct PresupuestoView: View {
 
 private struct PresupuestoForm: View {
     let m: MonthResponse
-    let onBack: () -> Void
     @Environment(DataStore.self) private var data
     @State private var total: Int
     @State private var perCategory: [Int: Int]
@@ -28,8 +26,8 @@ private struct PresupuestoForm: View {
 
     enum Target: Identifiable { case total, category(Int); var id: String { switch self { case .total: "t"; case .category(let i): "c\(i)" } } }
 
-    init(m: MonthResponse, onBack: @escaping () -> Void) {
-        self.m = m; self.onBack = onBack
+    init(m: MonthResponse) {
+        self.m = m
         _total = State(initialValue: m.monthlyBudgetCents)
         _perCategory = State(initialValue: Dictionary(uniqueKeysWithValues: m.categories.map { ($0.id, $0.budgetCents) }))
     }
@@ -40,8 +38,8 @@ private struct PresupuestoForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            TopBar("Presupuesto", onBack: onBack) { MonthPill(text: Format.monthLabel(m.month)) }
-            ScrollView {
+            TopBar("Presupuesto") { MonthPill(text: Format.monthLabel(m.month)) }
+            SeccionScroll {
                 VStack(alignment: .leading, spacing: 14) {
                     totalBox
                     HStack(spacing: 4) { Text("Por categoría").font(DipperFont.title(17)).foregroundStyle(Theme.ink); Text("· de 10 en 10 €").font(DipperFont.body(13)).foregroundStyle(Theme.muted); Spacer() }.padding(.top, 6)
@@ -56,9 +54,9 @@ private struct PresupuestoForm: View {
         }
         .dipperSheet(isPresented: Binding(get: { sheet != nil }, set: { if !$0 { sheet = nil } })) { close in
             switch sheet {
-            case .total: AmountSheet(title: "Total del mes", close: close) { if let v = $0 { total = Swift.min(v, max) } }
+            case .total: AskAmountSheet(title: "Total del mes", now: total, close: close) { total = Swift.min($0, max) }
             case .category(let id):
-                AmountSheet(title: m.category(id)?.name ?? "Categoría", icon: m.category(id), close: close) { if let v = $0 { perCategory[id] = Swift.min(v, max) } }
+                AskAmountSheet(title: m.category(id)?.name ?? "Categoría", icon: m.category(id), now: perCategory[id] ?? 0, close: close) { perCategory[id] = Swift.min($0, max) }
             case nil: EmptyView()
             }
         }
@@ -120,7 +118,7 @@ private struct PresupuestoForm: View {
 
     private func save() async {
         busy = true; defer { busy = false }
-        do { try await data.saveBudget(monthlyCents: total, perCategory: m.categories.map { ($0.id, perCategory[$0.id] ?? 0) }); onBack() }
+        do { try await data.saveBudget(monthlyCents: total, perCategory: m.categories.map { ($0.id, perCategory[$0.id] ?? 0) }); error = "" }
         catch { self.error = error.localizedDescription }
     }
 }

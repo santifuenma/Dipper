@@ -32,14 +32,27 @@ for (const [name, svg] of Object.entries(ICON)) {
 
 const cats = readFileSync("public/js/icons.js", "utf8").match(/const PATHS = \{([\s\S]*?)\n\};/)[1];
 const catLines = [];
+const catNames = [];
 for (const m of cats.matchAll(/^\s*(\w+): '(.*)',?\s*$/gm)) {
+  catNames.push(m[1]);
   catLines.push(`        ${q(m[1])}: [${elements(m[2]).join(", ")}],`);
 }
 
 const names = Object.keys(ICON);
+const KEYWORDS = new Set(["repeat", "default", "case", "switch", "in", "is", "as"]); // en Swift van entre comillas invertidas
 writeFileSync(
   "ios/DipperKit/Sources/DipperKit/IconData.generated.swift",
   `// GENERADO por scripts/make-ios-icons.mjs a partir de public/js/dom.js y public/js/icons.js. No editar a mano.
+/// Los iconos de la app, con el nombre que tienen en ICON (PWA).
+public enum Icon: String, CaseIterable, Sendable {
+${names.map((n) => `    case ${KEYWORDS.has(n) ? "`" + n + "`" : n}`).join("\n")}
+}
+
+/// Iconos de categoría (datos que elige cada uno).
+public enum CategoryIcon {
+    public static let keys = [${catNames.map(q).join(", ")}]
+}
+
 extension Icon {
     static let specs: [Icon: IconSpec] = [
 ${lines.join("\n")}

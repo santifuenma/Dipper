@@ -10,6 +10,8 @@ struct AjustesView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showPassword = false
     @State private var showDelete = false
+    @State private var showAspecto = false
+    @AppStorage(Aspecto.key) private var aspecto = Aspecto.claro
     @State private var notifStatus: UNAuthorizationStatus = .notDetermined
     @Environment(\.openURL) private var openURL
 
@@ -36,15 +38,16 @@ struct AjustesView: View {
                         link(.categories, 0xCDF56B, "Categorías", "Crear, editar y borrar") { path.append(.categorias) }.staggerIn(2)
                         link(.applePay, 0xFFC93C, "Conectar Apple Pay", "Tu enlace y los pasos del atajo") { path.append(.conectarApplePay) }.staggerIn(3)
                         link(.lock, 0xCDB6FF, "Cambiar contraseña", "Cambiarla cuando quieras") { showPassword = true }.staggerIn(4)
+                        link(.contrast, 0xFFC93C, "Aspecto", aspecto.title) { showAspecto = true }.staggerIn(5)
                         row(.bell, 0xFFA8D2, "Avisos de pagos", notifStatus == .authorized ? "Activados" : notifStatus == .denied ? "Desactivados en Ajustes del iPhone" : "Te avisan al llegar un pago por revisar") {
                             Task { await toggleNotifications() }
                         } trailing: {
-                            Pill(notifStatus == .authorized ? "Activado" : "Activar", fill: notifStatus == .authorized ? Theme.lima : Theme.surface)
+                            Pill(notifStatus == .authorized ? "Activado" : "Activar", fill: notifStatus == .authorized ? Theme.lima : Theme.surface).papel()
                         }
                         if session.canUseFaceId {
                             row(.faceId, 0x98EBC6, "Face ID", session.faceIdEnabled ? "Activado" : "Desactivado", action: {
                                 if session.faceIdEnabled { session.disableFaceId() } else { Task { _ = await session.enableFaceId() } }
-                            }) { Pill(session.faceIdEnabled ? "Activado" : "Activar", fill: session.faceIdEnabled ? Theme.lima : Theme.surface) }
+                            }) { Pill(session.faceIdEnabled ? "Activado" : "Activar", fill: session.faceIdEnabled ? Theme.lima : Theme.surface).papel() }
                         }
                     }
                     .padding(.top, 8)
@@ -56,7 +59,11 @@ struct AjustesView: View {
         }
         .task { notifStatus = await Notifier.status() }
         .fullScreenCover(isPresented: $showPassword) { ChangePasswordView() }
-        .dipperSheet(isPresented: $showDelete) { close in DeleteAccountSheet(close: close) }
+        .dipperSheet(isPresented: $showDelete, writes: true) { close in DeleteAccountSheet(close: close) }
+        .dipperSheet(isPresented: $showAspecto) { _ in AspectoSheet() }
+        #if DEBUG
+        .onAppear { if ProcessInfo.processInfo.arguments.contains("-devHojaAspecto") { showAspecto = true } }
+        #endif
     }
 
     private func link(_ icon: Icon, _ color: UInt32, _ title: String, _ subtitle: String, action: @escaping () -> Void) -> some View {
@@ -67,7 +74,7 @@ struct AjustesView: View {
     private func row<T: View>(_ icon: Icon, _ color: UInt32, _ title: String, _ subtitle: String, action: @escaping () -> Void, @ViewBuilder trailing: () -> T) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                IconView(icon).foregroundStyle(Theme.ink).frame(width: 40, height: 40).background(Color(hex: color), in: Circle())
+                IconView(icon).foregroundStyle(Theme.ink).papel().frame(width: 40, height: 40).background(Color(hex: color), in: Circle())
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(DipperFont.label(16)).foregroundStyle(Theme.ink)
                     Text(subtitle).font(DipperFont.text(13)).foregroundStyle(Theme.muted).lineLimit(1)

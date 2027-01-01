@@ -48,6 +48,7 @@ struct DipperApp: App {
 struct RootView: View {
     @Environment(SessionStore.self) private var session
     @Environment(DataStore.self) private var data
+    @AppStorage(Aspecto.key) private var aspecto = Aspecto.claro
 
     var body: some View {
         ZStack {
@@ -60,6 +61,7 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.3), value: session.state)
+        .preferredColorScheme(aspecto.scheme)
         .onChange(of: session.state) { _, s in if s == .signedOut { data.forget() } }
     }
 }

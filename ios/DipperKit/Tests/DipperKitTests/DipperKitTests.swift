@@ -56,10 +56,32 @@ final class APIClientTests: XCTestCase {
 
 final class ThemeTests: XCTestCase {
     func test_tokensCoincidenConLaGuia() {
-        XCTAssertEqual(Theme.Hex.bg, 0xF1EDF9)
-        XCTAssertEqual(Theme.Hex.lima, 0xCDF56B)
-        XCTAssertEqual(Theme.Hex.danger, 0xB3261E)
+        XCTAssertEqual(Theme.Tokens.bg.light.hex, 0xF1EDF9)
+        XCTAssertEqual(Theme.Tokens.bg.dark.hex, 0x17161C)
+        XCTAssertEqual(Theme.Tokens.lima.light, Theme.Tokens.lima.dark)
+        XCTAssertEqual(Theme.Tokens.danger.light.hex, 0xB3261E)
+        XCTAssertEqual(Theme.Tokens.danger.dark.hex, 0xFF9C94)
         XCTAssertEqual(Theme.pastels.count, 6)
+    }
+
+    /// Lo que pinta el navegador con `oklch(from color min(l, .49) min(c, .11) h)`; se admite un paso de 255 por el redondeo.
+    func test_elTinteOscuroEsElDeLaWeb() {
+        let web: [(String, UInt32)] = [
+            ("#CDF56B", 0x546A15), ("#FFC2A1", 0x865133), ("#A9D8FF", 0x396587), ("#FFA8D2", 0x8D436A), ("#CDB6FF", 0x685293),
+            ("#98EBC6", 0x157152), ("#3F5BFF", 0x475C9F), ("#FF6B4A", 0x944634), ("#1B1B1F", 0x1B1B1F), ("#FFC93C", 0x7C5B00),
+        ]
+        for (color, expected) in web {
+            let got = RGB(color).tinte.hex
+            for shift in [16, 8, 0] as [UInt32] {
+                let a = Int((got >> shift) & 0xFF), b = Int((expected >> shift) & 0xFF)
+                XCTAssertLessThanOrEqual(abs(a - b), 1, "\(color): \(String(got, radix: 16))")
+            }
+        }
+    }
+
+    func test_lasMezclasSonLasDeLaWeb() {
+        XCTAssertEqual(RGB(0xCDB6FF).mixed(0.55, with: RGB(0xFFFFFF)).hex, 0xE4D7FF)
+        XCTAssertEqual(RGB(0xCDB6FF).mixed(0.20, with: RGB(0x232229)).hex, 0x454054)
     }
 }
 
@@ -335,10 +357,41 @@ final class WritesTests: XCTestCase {
 
 final class AmountTextTests: XCTestCase {
     func test_textoInicial() {
-        XCTAssertEqual(AmountInput.initialText(cents: 1250), "12,5")
-        XCTAssertEqual(AmountInput.initialText(cents: 1200), "12")
-        XCTAssertEqual(AmountInput.initialText(cents: 1205), "12,05")
-        XCTAssertEqual(AmountInput(text: AmountInput.initialText(cents: 1205)).cents, 1205)
+        XCTAssertEqual(AmountInput.typed(cents: 1250), "12,50")
+        XCTAssertEqual(AmountInput.typed(cents: -1200), "12")
+        XCTAssertEqual(AmountInput.typed(cents: 1205), "12,05")
+        XCTAssertEqual(AmountInput(text: AmountInput.typed(cents: 1205)).cents, 1205)
+    }
+}
+
+/// Los resultados son los que da public/js/cuentas.js con las mismas teclas.
+final class CuentasTests: XCTestCase {
+    func typed(_ keys: String) -> String { keys.reduce("") { Cuentas.press($0, $1) } }
+
+    func test_lasMismasTeclasDanLoMismoQueEnLaWeb() {
+        let web: [(keys: String, text: String, cents: Int, shown: String)] = [
+            ("27×25÷30", "27×25÷30", 2250, "27 × 25 ÷ 30"), ("0,1+0,2", "0,1+0,2", 30, "0,1 + 0,2"), ("5−8", "5−8", -300, "5 − 8"),
+            ("60÷", "60÷", 6000, "60 ÷"), ("5÷0", "5÷0", 0, "5 ÷ 0"), ("10+2×3", "10+2×3", 1600, "10 + 2 × 3"),
+            ("1234,5×2", "1234,5×2", 246_900, "1.234,5 × 2"), ("7+−3", "7−3", 400, "7 − 3"), ("12,+3", "12+3", 1500, "12 + 3"),
+            ("0,509", "0,50", 50, "0,50"), ("1234567", "123456", 12_345_600, "123.456"), ("+5", "5", 500, "5"), ("007", "7", 700, "7"),
+            ("3×,5", "3×0,5", 150, "3 × 0,5"), ("1÷3×3", "1÷3×3", 100, "1 ÷ 3 × 3"),
+        ]
+        for w in web {
+            XCTAssertEqual(typed(w.keys), w.text, w.keys)
+            XCTAssertEqual(Cuentas.cents(w.text), w.cents, w.keys)
+            XCTAssertEqual(Cuentas.shown(w.text), w.shown, w.keys)
+        }
+    }
+
+    func test_conUnaCuentaLaCifraGrandeEsElResultado() {
+        var a = AmountInput(text: "27×2")
+        XCTAssertEqual(a.display, "54"); XCTAssertEqual(a.sum, "27 × 2"); XCTAssertEqual(a.cents, 5400)
+        a.press(.sign("÷")); a.press(.digit(8))
+        XCTAssertEqual(a.display, "6,75")
+        for _ in 0..<5 { a.press(.delete) }
+        XCTAssertEqual(a.text, "2"); XCTAssertEqual(a.sum, "")
+        XCTAssertEqual(AmountInput(text: "5−8").display, "0")   // nunca en negativo
+        XCTAssertEqual(AmountInput(text: "1234,").display, "1.234,")
     }
 }
 

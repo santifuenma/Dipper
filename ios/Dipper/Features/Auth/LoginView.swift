@@ -46,7 +46,7 @@ struct LoginView: View {
                         }
                         .padding(.top, 12)
                     }
-                    .padding(.top, Self.fieldsTop)
+                    .padding(.top, Self.fieldsTop).papel()
 
                     // Entrar y "Crear cuenta", abajo.
                     VStack(spacing: 0) {
@@ -59,7 +59,7 @@ struct LoginView: View {
                         }
                         .frame(maxWidth: .infinity).padding(.top, 14)
                     }
-                    .frame(maxHeight: .infinity)
+                    .frame(maxHeight: .infinity).papel()
                 }
             }
         }
@@ -81,9 +81,7 @@ private struct ForgotSheet: View {
     let close: () -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("¿Olvidaste la contraseña?").font(DipperFont.title(28)).tracking(-0.8).foregroundStyle(Theme.ink).lineSpacing(-2)
-            Text("Dipper no envía correos de recuperación. Si tu sesión sigue abierta en otro dispositivo, cámbiala en Ajustes › Contraseña. Si no, restablécela desde el ordenador con npm run reset-password.")
-                .font(DipperFont.text(16)).foregroundStyle(Theme.muted).padding(.top, 10)
+            SheetTitle("¿Olvidaste la contraseña?", text: "Dipper no envía correos de recuperación. Si tu sesión sigue abierta en otro dispositivo, cámbiala en Ajustes › Contraseña. Si no, restablécela desde el ordenador con npm run reset-password.")
             Button("Entendido") { close() }.buttonStyle(WideButtonStyle(.white)).padding(.top, 18)
         }
     }

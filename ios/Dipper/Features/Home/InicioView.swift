@@ -43,41 +43,35 @@ private struct InicioContent: View {
     @Environment(DataStore.self) private var data
     @Environment(\.zoomNamespace) private var zoomNS
     @State private var fanOpen = false
-    @State private var newExpense = false
     @State private var localOrder: [Int]?
 
     private var fraction: Double { m.monthlyBudgetCents > 0 ? Double(m.totalCents) / Double(m.monthlyBudgetCents) : 0 }
     // Medidas de la PWA a 402×874 (docs/componentes.md): total = min(92, 10,8 % del alto de pantalla).
     private static let above: CGFloat = 330      // de la barra superior al principio de la rejilla de categorías
-    private static let bottomBar: CGFloat = 71 + 12   // recuadro de "por revisar" + botón + (más bajos, sobre la zona del indicador de inicio) y un hueco para que no corte los recuadros
+    private var pendingHeight: CGFloat { m.pendingCount > 0 ? 6 + min(48, max(44, Pantalla.dvh(6.05))) : 0 }
 
     var body: some View {
         GeometryReader { geo in
             VStack(spacing: 0) {
-                ScrollView {
+                SeccionScroll {
                     VStack(alignment: .leading, spacing: 0) {
                         topBar.staggerIn(0, offset: -8).allowsHitTesting(!fanOpen)
                         header(screenHeight: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom).staggerIn(1)
                         SegmentBar(fraction: fraction).padding(.top, 8)
                         fan.padding(.top, 14)
-                        categoryGrid(available: geo.size.height - Self.above - Self.bottomBar).padding(.top, 14).allowsHitTesting(!fanOpen)
+                        if m.pendingCount > 0 { pending.padding(.top, 12).allowsHitTesting(!fanOpen) }
+                        categoryGrid(available: geo.size.height - Self.above - pendingHeight).padding(.top, 14).allowsHitTesting(!fanOpen)
                     }
                     .padding(.horizontal, 20)
                     .contentShape(Rectangle())
                     .onTapGesture { if fanOpen { toggleFan(false) } }
                 }
                 .scrollIndicators(.hidden)
-                bottomBar.allowsHitTesting(!fanOpen)
-                    .overlay { if fanOpen { Color.clear.contentShape(Rectangle()).onTapGesture { toggleFan(false) } } }
             }
         }
-        .fullScreenCover(isPresented: $newExpense) { NuevoGastoView() }
-        #if DEBUG
-        .onAppear { if ProcessInfo.processInfo.arguments.contains("nuevoGasto") { newExpense = true } }
-        #endif
     }
 
-    // MARK: Barra: ‹ mes › y a la derecha Historial, Presupuesto y Ajustes
+    // MARK: Arriba: ‹ mes › y a la derecha Ajustes
     private var topBar: some View {
         HStack(spacing: 0) {
             Button { selection.month = Format.shiftMonth(m.month, by: -1) } label: { IconView(.back).frame(width: 44, height: 44) }
@@ -86,11 +80,7 @@ private struct InicioContent: View {
             Button { selection.month = Format.shiftMonth(m.month, by: 1) } label: { IconView(.forward).frame(width: 44, height: 44) }
                 .disabled(m.month >= m.latest).opacity(m.month >= m.latest ? 0.3 : 1).padding(.leading, 2)
             Spacer(minLength: 8)
-            HStack(spacing: 8) {
-                RoundButton(.clock) { path.append(.historial) }
-                RoundButton(.sliders) { path.append(.presupuesto) }
-                RoundButton(.gear, dashed: true) { path.append(.ajustes) }
-            }
+            RoundButton(.gear, dashed: true) { path.append(.ajustes) }.accessibilityLabel("Ajustes")
         }
         .foregroundStyle(Theme.ink)
         .buttonStyle(PressStyle())
@@ -161,12 +151,12 @@ private struct InicioContent: View {
     private func tile(_ cat: DipperKit.Category, height: CGFloat) -> some View {
         let spent = cat.spentCents ?? 0
         let over = cat.budgetCents > 0 && spent > cat.budgetCents
-        return LiquidBox(color: Color(hexString: cat.color), fraction: cat.budgetCents > 0 ? Double(spent) / Double(cat.budgetCents) : 0) {
+        return LiquidBox(color: cat.color, fraction: cat.budgetCents > 0 ? Double(spent) / Double(cat.budgetCents) : 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
                     CategoryCircle(cat, size: 32)
                     Spacer()
-                    if over { Pill("+\(Format.eurosInt(spent - cat.budgetCents)) €", fill: Theme.ink).colorScheme(.dark) }
+                    if over { OverPill("+\(Format.eurosInt(spent - cat.budgetCents)) €") }
                 }
                 Spacer(minLength: 0)
                 Text(cat.name).font(DipperFont.label(15)).foregroundStyle(Theme.ink).lineLimit(1)
@@ -210,31 +200,19 @@ private struct InicioContent: View {
         Task { try? await data.reorderCategories(ids) }
     }
 
-    // MARK: Abajo: por revisar y +
-    private var bottomBar: some View {
-        HStack(spacing: 12) {
-            Button { path.append(.porRevisar) } label: {
-                HStack(spacing: 12) {
-                    Dots(size: 24, ring: Theme.bg, center: 0xCDB6FF)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(m.pendingCount > 0 ? "\(m.pendingCount) por revisar" : "Nada por revisar").font(DipperFont.title(17))
-                        if m.pendingCount > 0 { Text("Pagos nuevos sin categoría").font(DipperFont.text(13)).foregroundStyle(Theme.muted) }
-                    }
-                    .foregroundStyle(Theme.ink)
-                    Spacer()
-                }
-                .padding(.horizontal, 14).frame(height: 64)
-                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
+    // MARK: Pagos por revisar: franja punteada que lleva a revisarlos (solo si hay)
+    private var pending: some View {
+        Button { path.append(.porRevisar) } label: {
+            HStack(spacing: 10) {
+                IconView(.alert)
+                Text("\(m.pendingCount) \(m.pendingCount == 1 ? "pago" : "pagos") por revisar").font(DipperFont.title(15))
+                Spacer(minLength: 0)
+                IconView(.chevron, size: 16).foregroundStyle(Theme.muted)
             }
-            .buttonStyle(PressStyle())
-            Button { newExpense = true } label: {
-                IconView(.plus, size: 28).foregroundStyle(Theme.ink).frame(width: 64, height: 64)
-                    .background(Theme.lima, in: Circle()).overlay(Circle().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
-            }
-            .buttonStyle(PressStyle()).accessibilityLabel("Nuevo gasto")
+            .foregroundStyle(Theme.ink).padding(.leading, 14).padding(.trailing, 12).frame(height: min(48, max(44, Pantalla.dvh(6.05))))
+            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
+            .contentShape(Rectangle())
         }
-        .staggerIn(9, step: 0.05, offset: 24)
-        .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, -3)   // algo más abajo que el margen estándar (~31 pt del borde)
-        .background(Theme.bg.ignoresSafeArea(edges: .bottom))
+        .buttonStyle(PressStyle())
     }
 }

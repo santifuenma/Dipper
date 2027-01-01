@@ -1,11 +1,8 @@
 import SwiftUI
 
-// Los iconos de la app: los mismos trazos que la PWA (generados por scripts/make-ios-icons.mjs).
+// Los iconos de la app: los mismos trazos que la PWA. `Icon` y `CategoryIcon` los escribe scripts/make-ios-icons.mjs en
+// IconData.generated.swift (`npm run ios:icons`), así que no puede faltar ninguno.
 // Trazo con extremos redondeados; el color lo pone el contenedor con .foregroundStyle, nunca el icono.
-public enum Icon: String, CaseIterable, Sendable {
-    case edit, trash, plus, minus, check, info, alert, chevron, forward, card, applePay, gear, sliders
-    case categories, faceId, bell, clock, calendar, store, keyDelete, close, back, mail, lock, user
-}
 
 enum IconElement: Sendable {
     case path(String, filled: Bool)
@@ -17,11 +14,6 @@ struct IconSpec: Sendable {
     let size: Double
     let stroke: Double
     let elements: [IconElement]
-}
-
-/// Iconos de categoría (datos que elige el usuario): sup, com, tra, oci, rop, sus.
-public enum CategoryIcon {
-    public static let keys = ["sup", "com", "tra", "oci", "rop", "sus"]
 }
 
 /// Dibuja un conjunto de elementos SVG (viewBox 24×24) escalados al tamaño pedido.

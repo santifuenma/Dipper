@@ -19,7 +19,7 @@ struct PorRevisarView: View {
         Screen {
             VStack(alignment: .leading, spacing: 0) {
                 TopBar("Por revisar", onBack: { dismiss() }) {
-                    if open > 0 { Text("\(open)").font(DipperFont.title(15)).foregroundStyle(.white).frame(width: 44, height: 32).background(Theme.ink, in: Capsule()) }
+                    if open > 0 { Text("\(open)").font(DipperFont.title(15)).foregroundStyle(Theme.onInk).frame(width: 44, height: 32).background(Theme.ink, in: Capsule()) }
                 }
                 if let response {
                     if response.items.isEmpty {
@@ -69,7 +69,7 @@ struct PorRevisarView: View {
     /// Tras confirmar: franja del color de la categoría, círculo tinta con check, "Comercio → Categoría · recordado" y Deshacer. Entra con rebote.
     private func resolvedCard(_ item: PendingItem, _ r: Resolved) -> some View {
         HStack(spacing: 12) {
-            Circle().fill(Theme.ink).frame(width: 34, height: 34).overlay(IconView(.check, size: 16).foregroundStyle(.white))
+            Circle().fill(Theme.ink).frame(width: 34, height: 34).overlay(IconView(.check, size: 16).foregroundStyle(Theme.onInk))
             Text("\(item.merchant) → \(r.category?.name ?? "tu categoría")\(r.remember && r.byUser ? " · recordado" : "")")
                 .font(DipperFont.label(16)).foregroundStyle(Theme.ink).lineLimit(2)
             Spacer(minLength: 8)
@@ -78,6 +78,7 @@ struct PorRevisarView: View {
         .padding(14)
         .background(Color(hexString: r.category?.color ?? "#CDF56B"), in: RoundedRectangle(cornerRadius: Theme.Radius.card))
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+        .papel()
         .stickIn()
     }
 

@@ -93,9 +93,7 @@ private struct PagoForm: View {
                 .buttonStyle(WideButtonStyle(.lima, busy: busy)).disabled(!dirty)
         }
         .dipperSheet(isPresented: $editingAmount) { close in
-            AmountSheet(title: "Importe", allowsDecimals: true, suffix: "", initial: AmountInput.initialText(cents: abs(amount)), close: close) { v in
-                if let v, v > 0 { amount = amount < 0 ? -v : v }
-            }
+            AmountSheet(now: amount, close: close) { amount = amount < 0 ? -$0 : $0 }
         }
     }
 
