@@ -222,7 +222,7 @@ final class ModelsTests: XCTestCase {
 
     func test_euros() {
         XCTAssertEqual(Format.euros(123450), "1.234,50 €")
-        XCTAssertEqual(Format.euros(-500), "-5,00 €")
+        XCTAssertEqual(Format.euros(-500), "−5,00 €")
         XCTAssertEqual(Format.euros(5), "0,05 €")
         XCTAssertEqual(Format.eurosInt(128450), "1.285")
         XCTAssertEqual(Format.eurosInt(135300), "1.353")
@@ -576,5 +576,168 @@ final class PendingCountTests: XCTestCase {
         }
         let n = try await api.pendingCount()
         XCTAssertEqual(n, 3)
+    }
+}
+
+/// Las cifras y frases esperadas salen de ejecutar public/js/format.js con los mismos datos.
+final class ResumenTests: XCTestCase {
+    private func month(_ extra: String = "", total: Int = 100_000, budget: Int = 150_000, month: String = "2026-10",
+                       categories: String = "") throws -> MonthResponse {
+        try JSONDecoder().decode(MonthResponse.self, from: Data("""
+        {"month":"\(month)","current":"2026-10","latest":"2026-11","chargesTotalCents":\(total),"monthlyBudgetCents":\(budget),"pendingCount":0,
+         "totalCents":\(total),"leftCents":0,"daysLeft":16,"charges":[],"cards":[],"categories":[\(categories)]\(extra)}
+        """.utf8))
+    }
+    private func category(_ id: Int, _ name: String, budget: Int, spent: Int, extra: String = "") -> String {
+        ##"{"id":\##(id),"icon":"sup","name":"\##(name)","color":"#CDF56B","budgetCents":\##(budget),"spentCents":\##(spent)\##(extra)}"##
+    }
+    private let now = 1_792_000_000_000.0
+
+    func test_cifrasComoEnLaWeb() {
+        XCTAssertEqual([50, 999, 1000, 1049, 1050, -1250, -50, 0].map(Format.eurosInt), ["0,50", "9,99", "10", "10", "11", "−13", "−0,50", "0"])
+        XCTAssertEqual([1049, 1050, -1250, -50].map(Format.wholeEuros), [10, 11, -13, -1])
+        XCTAssertEqual(Format.leftShown(150_000, 141_049), 9000)
+        XCTAssertEqual(Format.leftShown(38_000, 38_049), 0)
+        XCTAssertEqual(Format.leftShown(1000, -1250), 2300)
+        XCTAssertEqual(Format.dateText(now), "14 de octubre")
+        XCTAssertEqual(Format.monthTitle("2026-10", now: now), "octubre")
+        XCTAssertEqual(Format.monthTitle("2025-09", now: now), "sep 2025")
+    }
+
+    func test_loQueQuedaDelMes() throws {
+        let m = try month()
+        XCTAssertEqual(m.label(now: now), "te quedan en octubre")
+        XCTAssertEqual(m.bigCents, 50_000)
+        XCTAssertEqual(m.spentText, "gastado 1.000 de 1.500 €")
+        XCTAssertEqual(m.segments, 13)
+        XCTAssertEqual(try month(total: 160_000).label(now: now), "te has pasado en octubre")
+        XCTAssertEqual(try month(total: 160_000, month: "2026-09").label(now: now), "te pasaste en septiembre")
+        XCTAssertEqual(try month(month: "2026-09").label(now: now), "te quedaron en septiembre")
+        XCTAssertEqual(try month(month: "2026-11").label(now: now), "te quedan en noviembre")
+        let plain = try month(budget: 0)
+        XCTAssertEqual(plain.label(now: now), "gastado en octubre")
+        XCTAssertEqual(plain.bigCents, 100_000)
+        XCTAssertEqual(plain.spentText, "sin presupuesto")
+        // Mientras no se diga que está apartado, el ahorro también se puede gastar.
+        XCTAssertEqual(try month(#","availableCents":180000"#).bigCents, 80_000)
+    }
+
+    func test_ahorroOComparacion() throws {
+        func prev(_ cents: Int) -> String { #","previous":{"month":"2026-09","totalCents":\#(cents),"sameDay":true}"# }
+        XCTAssertEqual(try month().sideText, "comparar")
+        XCTAssertEqual(try month(prev(112_000)).sideText, "120 € menos que en sep")
+        XCTAssertEqual(try month(prev(112_000)).compareText(), "120 € menos que en septiembre a estas alturas")
+        XCTAssertEqual(try month(prev(88_000)).compareText(), "120 € más que en septiembre a estas alturas")
+        XCTAssertEqual(try month(prev(100_049)).compareText(), "Lo mismo que en septiembre a estas alturas")
+        XCTAssertEqual(try month(prev(100_049)).sideText, "igual que en sep")
+        XCTAssertEqual(try month(#","savingsCents":6000,"savingsDone":false"#).sideText, "ahorro 60 €")
+        XCTAssertEqual(try month(#","savingsCents":6000,"savingsDone":true"#).sideText, "60 € apartados")
+        XCTAssertFalse(try month(#","savingsCents":6000,"savingsDone":false"#, month: "2026-09").sideIsSavings)
+    }
+
+    func test_categoria() throws {
+        let m = try month(categories: [
+            category(1, "Súper", budget: 38_000, spent: 21_000, extra: #","cutCents":7000,"limitCents":31000"#),
+            category(2, "Ocio", budget: 10_000, spent: 15_100),
+            category(3, "Ropa", budget: 0, spent: 4000),
+            category(4, "Viajes", budget: 1000, spent: 900),
+            category(5, "Casa", budget: 30_000, spent: 29_500, extra: #","cutCents":400,"limitCents":29600"#),
+        ].joined(separator: ","))
+        XCTAssertEqual(m.categories.map(\.shownCents), [17_000, 5100, 4000, 100, 500])
+        XCTAssertEqual(m.categories.map(\.word), ["restantes", "de más", nil, "restante", "restantes"])
+        XCTAssertEqual(m.categories[0].budgetText, "de 380 €")
+        XCTAssertEqual(m.categories[2].budgetText, "sin presupuesto")
+        XCTAssertEqual(m.categories[1].level, 1)
+        XCTAssertEqual(m.categories[2].level, 0)
+        XCTAssertEqual(m.categories[0].spentText(in: m), "gastado 210 € este mes")
+        XCTAssertEqual(m.categories[2].spentText(in: m), "gastado este mes")
+        XCTAssertEqual(m.categories[0].warning(in: m), "Te has pasado en otras categorías. Aquí puedes gastar 100\u{a0}€ como mucho.")
+        XCTAssertEqual(m.categories[4].warning(in: m), "Te has pasado en otras categorías. Aquí puedes gastar 1\u{a0}€ como mucho.")
+        XCTAssertNil(m.categories[1].warning(in: m))
+    }
+
+    func test_recorte() throws {
+        let cats = category(1, "Súper", budget: 38_000, spent: 21_000) + "," + category(2, "Ocio", budget: 10_000, spent: 17_000)
+        func plan(_ cut: Int, _ uncovered: Int) -> String {
+            #","plan":{"overCents":7000,"outsideCents":0,"spareCents":0,"cutCents":\#(cut),"uncoveredCents":\#(uncovered),"over":[{"categoryId":2,"cents":7000}],"cuts":[{"categoryId":1,"cents":7000}]}"#
+        }
+        let m = try month(plan(7000, 0), categories: cats)
+        XCTAssertEqual(m.planLabel, "recorta 70 €")
+        XCTAssertEqual(m.planTitle, "Gasta menos este mes")
+        XCTAssertEqual(m.planText, "Te has pasado 70\u{a0}€ en Ocio. Para no pasarte este mes, gasta menos en estas categorías:")
+        let out = try month(plan(0, 5000), total: 155_000, categories: cats)
+        XCTAssertEqual(out.planLabel, "mes agotado")
+        XCTAssertEqual(out.planText, "Te has pasado 70\u{a0}€ en Ocio. Este mes ya has gastado 50\u{a0}€ más de lo que tenías.")
+        XCTAssertNil(try month(plan(0, 0), categories: cats).planLabel)
+    }
+
+    func test_pagosYLoQueFaltaPorCobrarse() throws {
+        let m = try month(#","upcoming":[{"id":null,"fixedId":9,"amountCents":72900,"sharedCents":0,"merchant":"Alquiler","noMerchant":1,"concept":"","cardId":null,"categoryId":null,"status":"pending","occurredAt":1792000000000,"fixed":1}],"upcomingTotalCents":72900"#)
+        XCTAssertNil(m.upcoming?.first?.id)
+        XCTAssertEqual(m.upcoming?.first?.title, "Alquiler")
+        XCTAssertEqual(m.upcoming?.first?.detail, "Se cobra el 14 de octubre")
+        func charge(_ concept: String, _ none: Int) throws -> Charge {
+            try JSONDecoder().decode(Charge.self, from: Data(#"{"id":1,"amountCents":1250,"merchant":"Bar Pepe","status":"done","source":"manual","occurredAt":1,"createdAt":1,"concept":\#(concept),"noMerchant":\#(none),"fixed":1}"#.utf8))
+        }
+        XCTAssertEqual(try charge("null", 0).title, "Bar Pepe")
+        XCTAssertNil(try charge("null", 0).place)
+        XCTAssertEqual(try charge(#""Cena""#, 0).title, "Cena")
+        XCTAssertEqual(try charge(#""Cena""#, 0).place, "Bar Pepe")
+        XCTAssertNil(try charge(#""Cena""#, 1).place)
+        XCTAssertTrue(try charge("null", 0).isFixed)
+    }
+
+    func test_olas() {
+        for i in 0..<3 {
+            XCTAssertEqual(OlasMotion.layer(i, at: 0, leaving: nil, down: false), 1.12, accuracy: 0.001)
+            XCTAssertEqual(OlasMotion.layer(i, at: OlasMotion.covered, leaving: nil, down: false), 0, accuracy: 0.001)
+            XCTAssertEqual(OlasMotion.layer(i, at: 1, leaving: 0, down: false), 0, accuracy: 0.001)
+            XCTAssertEqual(OlasMotion.layer(i, at: 1, leaving: OlasMotion.gone, down: false), -1.12, accuracy: 0.001)
+            XCTAssertEqual(OlasMotion.layer(i, at: 1, leaving: OlasMotion.gone, down: true), 1.12, accuracy: 0.001)
+        }
+        XCTAssertEqual(OlasMotion.mark(at: 0, leaving: nil, down: false).opacity, 0)
+        XCTAssertEqual(OlasMotion.mark(at: OlasMotion.covered, leaving: nil, down: false).scale, 1, accuracy: 0.001)
+        XCTAssertEqual(OlasMotion.mark(at: 1, leaving: 0, down: false), OlasMotion.Mark())
+    }
+}
+
+@MainActor
+final class ConsultasTests: XCTestCase {
+    func test_elFiltroSinTarjetaNoSeConfundeConElMesEntero() async throws {
+        let (api, _) = makeClient(token: "t")
+        let store = DataStore(api: api, defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
+        StubProtocol.handler = { req in
+            XCTAssertEqual(req.url?.query, "tarjeta=0")
+            return (200, monthJSON)
+        }
+        try await store.loadMonth(card: 0)
+        XCTAssertNotNil(store.cached(card: 0))
+        XCTAssertNil(store.cached())
+        XCTAssertNil(store.cached(category: 0))
+    }
+
+    func test_buscaConElTextoEscapadoYSabeSiHayConexion() async throws {
+        let (api, _) = makeClient(token: "t")
+        let store = DataStore(api: api, defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
+        StubProtocol.handler = { req in
+            XCTAssertEqual(req.url?.query, "q=caf%C3%A9%20%26%2B")
+            return (200, #"{"charges":[],"count":0,"totalCents":0,"cards":[],"categories":[]}"#)
+        }
+        let r = try await store.search("café &+")
+        XCTAssertEqual(r.count, 0)
+        XCTAssertFalse(store.offline)
+        StubProtocol.handler = { _ in (500, #"{"error":"fallo"}"#) }
+        do { try await store.loadMonth(); XCTFail("debía fallar") } catch {}
+        XCTAssertFalse(store.offline)          // ha contestado el servidor: hay conexión
+    }
+
+    func test_enFrioSeVeElInicioSinPedirNada() async throws {
+        let (api, _) = makeClient(token: "t")
+        let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
+        StubProtocol.handler = { _ in (200, monthJSON) }
+        try await DataStore(api: api, defaults: defaults).loadMonth()
+        let second = DataStore(api: api, defaults: defaults)
+        XCTAssertEqual(second.cached()?.totalCents, 1250)
+        XCTAssertNotNil(second.dataAt)
     }
 }

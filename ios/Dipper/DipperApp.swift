@@ -36,7 +36,10 @@ struct DipperApp: App {
                     if new == .active {
                         Task {
                             await AppEnvironment.queue.flush(using: AppEnvironment.api)   // pagos que quedaron sin enviar
-                            if case .signedIn = session.state { await Notifier.refreshBadge() }
+                            if case .signedIn = session.state {
+                                data.refresh()
+                                await Notifier.refreshBadge()
+                            }
                         }
                     }
                 }

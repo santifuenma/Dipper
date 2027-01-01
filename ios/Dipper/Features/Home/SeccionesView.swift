@@ -12,6 +12,8 @@ extension EnvironmentValues {
 
 /// Lista de una sección: vuelve arriba al tocar su icono en la barra.
 struct SeccionScroll<Content: View>: View {
+    /// Al cambiar (otro filtro, otro mes), la lista empieza desde arriba.
+    var restart: AnyHashable = 0
     @ViewBuilder let content: Content
     @Environment(\.toTop) private var toTop
     var body: some View {
@@ -23,6 +25,7 @@ struct SeccionScroll<Content: View>: View {
                 }
             }
             .onChange(of: toTop) { withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo("arriba", anchor: .top) } }
+            .onChange(of: restart) { proxy.scrollTo("arriba", anchor: .top) }
         }
     }
 }
@@ -57,8 +60,8 @@ struct SeccionesView: View {
 
     @ViewBuilder private var section: some View {
         switch active {
-        case .inicio: InicioView(user: user, path: $path)
-        case .historial: HistorialView(path: $path)
+        case .inicio: InicioView(path: $path, go: select)
+        case .historial: HistorialView(only: nil, path: $path)
         case .comparar: CompararView()
         case .presupuesto: PresupuestoView()
         }

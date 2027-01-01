@@ -49,12 +49,14 @@ public extension View {
 public struct CountUp: View {
     let target: Double
     let format: (Double) -> String
-    var duration: Double = 0.9
+    let duration: Double
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @State private var shown: Double = 0
+    @State private var shown: Double
 
-    public init(_ target: Int, duration: Double = 0.9, format: @escaping (Int) -> String) {
+    /// `from`: la cifra que se veía antes, desde la que empieza a contar.
+    public init(_ target: Int, from: Int = 0, duration: Double = 0.9, format: @escaping (Int) -> String) {
         self.target = Double(target); self.duration = duration; self.format = { format(Int($0.rounded())) }
+        _shown = State(initialValue: Double(from))
     }
 
     public var body: some View {

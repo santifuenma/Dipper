@@ -333,9 +333,11 @@ public struct CardChoice: View {
     let detail: String
     let color: String?
     let selected: Bool
+    /// Ocupa el ancho que le den, para elegirla en una hoja (de dos en dos).
+    let wide: Bool
     let action: () -> Void
-    public init(name: String, detail: String, color: String?, selected: Bool, action: @escaping () -> Void) {
-        self.name = name; self.detail = detail; self.color = color; self.selected = selected; self.action = action
+    public init(name: String, detail: String, color: String?, selected: Bool, wide: Bool = false, action: @escaping () -> Void) {
+        self.name = name; self.detail = detail; self.color = color; self.selected = selected; self.wide = wide; self.action = action
     }
     public var body: some View {
         let fg = color.map { CardStyle.fg($0) } ?? Theme.ink
@@ -344,9 +346,11 @@ public struct CardChoice: View {
                 Text(name).font(DipperFont.title(15)).lineLimit(1)
                 Text(detail).font(.dipper(12, .semibold)).tracking(1.2).lineLimit(1)
             }
-            .foregroundStyle(fg).padding(.horizontal, 14).frame(width: 128, height: 56, alignment: .leading)
+            .foregroundStyle(fg).padding(.horizontal, wide ? 13.5 : 14)
+            .frame(maxWidth: wide ? .infinity : 128, alignment: .leading).frame(width: wide ? nil : 128, height: 56, alignment: .leading)
             .background(color.map { Color.tinte($0) } ?? Theme.surface, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(selected ? Theme.ink : (color.map { CardStyle.border($0) } ?? Theme.line), lineWidth: selected ? 2.5 : Theme.lineWidth))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(selected && !wide ? Theme.ink : (color.map { CardStyle.border($0) } ?? Theme.line), lineWidth: selected && !wide ? 2.5 : Theme.lineWidth))
+            .overlay { if selected && wide { RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.ink, lineWidth: 2).padding(-4) } }
         }
         .buttonStyle(PressStyle())
     }

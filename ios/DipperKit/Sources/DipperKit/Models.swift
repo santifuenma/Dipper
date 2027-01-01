@@ -34,6 +34,9 @@ public struct Category: Codable, Equatable, Identifiable, Sendable {
     public let leftCents: Int?
     public let perDayCents: Int?
     public let byCard: [CardShare]?
+    /// Con el recorte del mes: cuánto se le quita y hasta dónde se puede gastar de verdad.
+    public let cutCents: Int?
+    public let limitCents: Int?
 
     public struct CardShare: Codable, Equatable, Sendable { public let cardId: Int; public let spentCents: Int }
 }
@@ -51,9 +54,46 @@ public struct Charge: Codable, Equatable, Identifiable, Sendable {
     public let occurredAt: Double
     public let createdAt: Double
     public let concept: String?
+    /// Lo que pagó otra persona (`amountCents` es solo la parte propia).
+    public let sharedCents: Int?
+    /// Parece el mismo pago apuntado dos veces: el id del primero.
+    public let repeatedOf: Int?
+    // El servidor los manda como 0 o 1.
+    let fixed: Int?
+    let noMerchant: Int?
 
+    public var isFixed: Bool { fixed == 1 }
     public var isPending: Bool { status == "pending" }
     public var isApplePay: Bool { source == "applepay" }
+}
+
+/// Un pago que todavía no ha llegado a su día. Sin `id` es un gasto fijo que aún no está apuntado.
+public struct UpcomingCharge: Codable, Equatable, Sendable {
+    public let id: Int?
+    public let fixedId: Int?
+    public let amountCents: Int
+    public let merchant: String
+    public let concept: String?
+    public let categoryId: Int?
+    public let occurredAt: Double
+}
+
+/// Recorte del mes: cuánto se ha pasado y de qué categorías se descuenta (`cutPlan` en src/budget.js).
+public struct CutPlan: Codable, Equatable, Sendable {
+    public struct Part: Codable, Equatable, Sendable { public let categoryId: Int; public let cents: Int }
+    public let overCents: Int
+    public let outsideCents: Int
+    public let cutCents: Int
+    public let uncoveredCents: Int
+    public let over: [Part]
+    public let cuts: [Part]
+}
+
+/// Lo gastado el mes anterior; `sameDay`: solo hasta el mismo día del mes.
+public struct PreviousMonth: Codable, Equatable, Sendable {
+    public let month: String
+    public let totalCents: Int
+    public let sameDay: Bool
 }
 
 public struct MonthResponse: Codable, Equatable, Sendable {
@@ -69,16 +109,37 @@ public struct MonthResponse: Codable, Equatable, Sendable {
     public let daysLeft: Int
     public let cards: [Card]
     public let categories: [Category]
+    // Pueden faltar en lo guardado por una versión anterior de la app.
+    public let availableCents: Int?
+    public let savingsCents: Int?
+    public let savingsDone: Bool?
+    public let pendingCents: Int?
+    public let noCardCents: Int?
+    public let noCategoryCount: Int?
+    public let previous: PreviousMonth?
+    public let plan: CutPlan?
+    public let upcoming: [UpcomingCharge]?
+    public let upcomingTotalCents: Int?
 
     public var isCurrent: Bool { month == current }
     public func card(_ id: Int?) -> Card? { cards.first { $0.id == id } }
     public func category(_ id: Int?) -> Category? { categories.first { $0.id == id } }
 }
 
-public struct HistoryResponse: Codable, Equatable, Sendable {
+/// Lo encontrado en todos los meses. La lista llega cortada en 200; `count` y `totalCents` son de todo.
+public struct SearchResponse: Codable, Equatable, Sendable {
     public let charges: [Charge]
+    public let count: Int
+    public let totalCents: Int
     public let cards: [Card]
     public let categories: [Category]
+}
+
+/// Cómo va la conexión con el atajo de Apple Pay. `quiet`: hace demasiados días que no llega nada.
+public struct ApplePayStatus: Codable, Equatable, Sendable {
+    public let state: String
+    public let quietDays: Int?
+    public let lastPaymentAt: Double?
 }
 
 public struct ChargeDetailResponse: Codable, Equatable, Sendable {
@@ -105,14 +166,21 @@ public enum Format {
     /// 123450 → "1.234,50 €"
     public static func euros(_ cents: Int) -> String {
         let abs = Swift.abs(cents)
-        return (cents < 0 ? "-" : "") + thousands(abs / 100) + "," + String(format: "%02d", abs % 100) + " €"
+        return (cents < 0 ? "−" : "") + thousands(abs / 100) + "," + String(format: "%02d", abs % 100) + " €"
     }
 
-    /// 128450 → "1.285" (euros redondeados)
+    /// 128450 → "1.285" (euros redondeados). Por debajo de 10 €, con sus céntimos: 50 → "0,50".
     public static func eurosInt(_ cents: Int) -> String {
-        let r = Int((Double(Swift.abs(cents)) / 100).rounded())
-        return (cents < 0 ? "-" : "") + thousands(r)
+        let a = Swift.abs(cents)
+        let text = a < 1000 && a % 100 != 0 ? "\(a / 100)," + String(format: "%02d", a % 100) : thousands((a + 50) / 100)
+        return (cents < 0 ? "−" : "") + text
     }
+
+    /// Euros enteros, redondeando igual los negativos (devoluciones) que los positivos.
+    public static func wholeEuros(_ cents: Int) -> Int { (cents < 0 ? -1 : 1) * ((Swift.abs(cents) + 50) / 100) }
+
+    /// Lo que queda, restado de las cifras redondeadas que se ven: así gastado + queda siempre suma el presupuesto.
+    public static func leftShown(_ budget: Int, _ spent: Int) -> Int { (wholeEuros(budget) - wholeEuros(spent)) * 100 }
 
     static func date(_ ms: Double) -> Date { Date(timeIntervalSince1970: ms / 1000) }
 
@@ -166,6 +234,21 @@ public enum Format {
         let p = m.split(separator: "-").compactMap { Int($0) }
         let thisYear = Int(monthKey(now).prefix(4))!
         return months[p[1] - 1] + (p[0] == thisYear ? "" : " \(p[0])")
+    }
+
+    /// "2026-10" → "octubre", siempre sin año.
+    public static func monthName(_ m: String) -> String { months[(Int(m.suffix(2)) ?? 1) - 1] }
+
+    /// El mes de la barra de arriba: "octubre" o, de otro año, "oct 2025".
+    public static func monthTitle(_ m: String, now: Double = Date().timeIntervalSince1970 * 1000) -> String {
+        let p = monthLabel(m, now: now).split(separator: " ")
+        return p.count > 1 ? p[0].prefix(3) + " " + p[1] : String(p[0])
+    }
+
+    /// "5 de enero"
+    public static func dateText(_ ms: Double) -> String {
+        let key = dayKey(ms)
+        return "\(Int(key.suffix(2))!) de \(monthName(String(key.prefix(7))))"
     }
 
     public static func shiftMonth(_ m: String, by delta: Int) -> String {

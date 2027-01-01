@@ -93,7 +93,7 @@ struct TarjetaFormView: View {
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        PaymentCard(Card(id: 0, name: name.isEmpty ? "Nombre de la tarjeta" : name, last4: last4, walletName: nil, color: color), large: true, height: 140,
+                        PaymentCard(Card(id: 0, name: name.isEmpty ? "Nombre de la tarjeta" : name, last4: last4, walletName: nil, color: color), height: 140,
                                     digits: "···· " + (last4.isEmpty ? "••••" : last4))
                         LabeledField(label: "Nombre", text: $name, placeholder: "Visa, Revolut…")
                             .onChange(of: name) { if name.count > 22 { name = String(name.prefix(22)) } }

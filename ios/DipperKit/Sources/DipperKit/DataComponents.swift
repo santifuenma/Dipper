@@ -18,82 +18,83 @@ public enum CardStyle {
     }
 }
 
-/// Tarjeta de pago. `large` = detalle y formularios (ancho completo, 164 de alto, radio 28, con círculos decorativos);
-/// si no, la del abanico del Inicio (204 de ancho, 120 de alto). `badge` = pastilla blanca abajo a la derecha del detalle.
-public struct PaymentCard: View {
-    let card: Card
-    var large = false
-    var spentCents: Int?
-    var height: CGFloat
-    var badge: String?
-    var digitsOverride: String?
-
-    public init(_ card: Card, large: Bool = false, spentCents: Int? = nil, height: CGFloat? = nil, badge: String? = nil, digits: String? = nil) {
-        self.card = card; self.large = large; self.spentCents = spentCents
-        self.height = height ?? (large ? 164 : 120); self.badge = badge; self.digitsOverride = digits
-    }
-
+/// Los dos círculos que llevan las tarjetas arriba a la derecha.
+public struct CardMark: View {
+    let size: CGFloat, line: CGFloat, overlap: CGFloat
+    public init(size: CGFloat, line: CGFloat, overlap: CGFloat) { self.size = size; self.line = line; self.overlap = overlap }
     public var body: some View {
-        let fg = CardStyle.fg(card.color)
-        let radius: CGFloat = large ? 28 : 20
-        let circle: CGFloat = large ? 24 : 18
-        ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: radius).fill(Color.tinte(card.color))
-                .overlay(alignment: .topLeading) {
-                    if large {
-                        // Dos círculos decorativos: luz arriba a la derecha y sombra abajo a la izquierda (no cambian el tamaño).
-                        ZStack(alignment: .topLeading) {
-                            Circle().fill(Color(light: RGB(0xFFFFFF, opacity: 0.26), dark: Theme.Tokens.lineSoft.dark)).frame(width: 200, height: 200).offset(x: 217, y: -54)
-                            Circle().fill(Color(hex: 0x1B1B1F, opacity: 0.07)).frame(width: 150, height: 150).offset(x: -38, y: height - 80)
-                        }
-                    }
-                }
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top) {
-                    Text(card.name).font(.dipper(large ? (height < 150 ? 24 : 26) : 17, .heavy)).tracking(large ? -0.5 : -0.2).foregroundStyle(fg).lineLimit(1)
-                    Spacer()
-                    HStack(spacing: large ? -10 : -8) {
-                        Circle().strokeBorder(fg, lineWidth: 1.8).frame(width: circle, height: circle)
-                        Circle().fill(fg).frame(width: circle, height: circle)
-                    }
-                }
-                Spacer(minLength: 4)
-                HStack(alignment: .bottom) {
-                    VStack(alignment: .leading, spacing: large ? 9 : 9) {
-                        RoundedRectangle(cornerRadius: large ? 7 : 5).strokeBorder(fg, lineWidth: 1.5).frame(width: large ? 36 : 26, height: large ? 26 : 19)
-                        Text(digitsOverride ?? "···· \(card.last4 ?? "")").font(.dipper(large ? 24 : 14, large ? .bold : .semibold)).tracking(large ? 3 : 0).foregroundStyle(fg)
-                    }
-                    Spacer()
-                    if large, let badge {
-                        HStack(spacing: 6) { IconView(.applePay, size: 14); Text(badge).font(DipperFont.label(13)) }
-                            .foregroundStyle(Theme.ink).padding(.horizontal, 11).frame(height: 28).background(.white, in: Capsule()).papel()
-                    } else if let spentCents, !large {
-                        Text(Format.eurosInt(spentCents) + " €").font(DipperFont.title(15)).foregroundStyle(Theme.ink)
-                            .padding(.horizontal, 10).frame(height: 26).background(.white.opacity(0.9), in: Capsule()).papel()
-                    }
-                }
-            }
-            .padding(large ? EdgeInsets(top: 18, leading: 20, bottom: 17, trailing: 20) : EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14))
+        HStack(spacing: -overlap) {
+            Circle().strokeBorder(lineWidth: line).frame(width: size, height: size)
+            Circle().frame(width: size, height: size)
         }
-        .frame(width: large ? nil : 204, height: height)
-        .frame(maxWidth: large ? .infinity : nil)
-        .clipShape(RoundedRectangle(cornerRadius: radius))
-        .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(CardStyle.border(card.color), lineWidth: Theme.lineWidth))
+        .accessibilityHidden(true)
     }
 }
 
-/// Líquido: un rectángulo con el borde superior en "bultitos" redondos (círculos de 9 cada 22) que se desplazan,
-/// como `.fill::before` de la PWA. `level` (0…1) es la altura; `shift` (0…22) lo que han avanzado los bultitos.
+/// Tarjeta de pago grande (Ver tarjeta y su formulario): ancho completo, 164 de alto, radio 28, con dos círculos decorativos.
+/// `badge` = pastilla con visto abajo a la derecha. Las del abanico de Inicio son `FanCard`.
+public struct PaymentCard: View {
+    let card: Card
+    let height: CGFloat
+    let badge: String?
+    let digits: String
+
+    public init(_ card: Card, height: CGFloat = 164, badge: String? = nil, digits: String? = nil) {
+        self.card = card; self.height = height; self.badge = badge; self.digits = digits ?? "···· \(card.last4 ?? "")"
+    }
+
+    public var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 28)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Text(card.name).font(.dipper(26, .heavy)).tracking(-0.5).lineLimit(1)
+                Spacer(minLength: 0)
+                CardMark(size: 24, line: 2.5, overlap: 10)
+            }
+            Spacer(minLength: 4)
+            HStack(alignment: .bottom, spacing: 8) {
+                VStack(alignment: .leading, spacing: 10) {
+                    RoundedRectangle(cornerRadius: 7).strokeBorder(lineWidth: 2.5).frame(width: 36, height: 26)
+                    Text(digits).font(.dipper(24, .bold)).tracking(3).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                if let badge {
+                    HStack(spacing: 6) { IconView(.check, size: 14); Text(badge).font(DipperFont.label(13)).lineLimit(1) }
+                        .foregroundStyle(Theme.ink).padding(.horizontal, 11).padding(.vertical, 6).background(Theme.surface, in: Capsule())
+                }
+            }
+        }
+        .foregroundStyle(CardStyle.fg(card.color))
+        .padding(.horizontal, 18 + Theme.lineWidth).padding(.vertical, 16 + Theme.lineWidth)
+        .frame(maxWidth: .infinity).frame(height: height)
+        .background(alignment: .topTrailing) {
+            Circle().fill(Color(light: RGB(0xFFFFFF, opacity: 0.28), dark: Theme.Tokens.lineSoft.dark)).frame(width: 200, height: 200).offset(x: 56, y: -56)
+        }
+        .background(alignment: .bottomLeading) { Circle().fill(Theme.lineSoft).frame(width: 150, height: 150).offset(x: -40, y: 70) }
+        .background(Color.tinte(card.color))
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(CardStyle.border(card.color), lineWidth: Theme.lineWidth))
+    }
+}
+
+/// Líquido: un rectángulo con el borde superior en "bultitos" redondos (círculos de 9 cada 22) que se desplazan, como `.fill` de la web.
+/// `level` (0…1) es la altura justa; `lift`, los puntos de más o de menos; `grow` va de 0 (sin salir) a 1 (en su sitio).
 struct WaveShape: Shape {
     var level: Double
+    var lift: CGFloat = 0
+    var grow: Double
     var shift: CGFloat
-    var animatableData: Double { get { level } set { level = newValue } }
+    var animatableData: AnimatablePair<Double, Double> {
+        get { AnimatablePair(level, grow) }
+        set { level = newValue.first; grow = newValue.second }
+    }
 
     func path(in rect: CGRect) -> Path {
         var p = Path()
-        guard level > 0 else { return p }
-        let top = rect.height * (1 - level)
-        p.addRect(CGRect(x: 0, y: top, width: rect.width, height: rect.height - top))
+        guard grow > 0 else { return p }
+        // Antes de salir espera 12 puntos por debajo, para que no asome la ola.
+        let top = rect.height - (rect.height * level + lift) * grow + 12 * (1 - grow)
+        if top < rect.height { p.addRect(CGRect(x: 0, y: top, width: rect.width, height: rect.height - top)) }
         var x = -22 + shift + 11
         while x < rect.width + 22 {
             p.addEllipse(in: CGRect(x: x - 9, y: top + 1 - 9, width: 18, height: 18))
@@ -103,32 +104,33 @@ struct WaveShape: Shape {
     }
 }
 
-/// Recuadro que se llena desde abajo con el color de la categoría según lo gastado (tope 100 %).
+/// Recuadro que se llena desde abajo con el color de la categoría: marca exactamente lo gastado (tope 100 %). Sin gasto queda la ola abajo.
 public struct LiquidBox<Content: View>: View {
     let color: String
     let fraction: Double
-    var radius: CGFloat = 20
-    var borderColor: Color = Theme.lineSoft
-    @ViewBuilder let content: Content
+    let lift: CGFloat
+    let radius: CGFloat
+    let borderColor: Color
+    let content: Content
     @State private var shown = false
-    /// Con 0 gastado se siguen viendo las olitas, pero poquito (una franja baja).
-    private static var minLevel: Double { 0.05 }
+    @Environment(\.accessibilityReduceMotion) private var reduce
 
-    /// `color`: el de la categoría ("#CDF56B"); se pinta con su `tinte`.
-    public init(color: String, fraction: Double, radius: CGFloat = 20, borderColor: Color = Theme.lineSoft, @ViewBuilder content: () -> Content) {
-        self.color = color; self.fraction = fraction; self.radius = radius; self.borderColor = borderColor; self.content = content()
+    /// `color`: el de la categoría ("#CDF56B"); se pinta con su `tinte`. `lift`: cuánto sube o baja la ola si no hay gasto.
+    public init(color: String, fraction: Double, lift: CGFloat = 0, radius: CGFloat = 20, borderColor: Color = Theme.lineSoft, @ViewBuilder content: () -> Content) {
+        self.color = color; self.fraction = max(0, min(1, fraction)); self.lift = fraction > 0 ? 0 : lift
+        self.radius = radius; self.borderColor = borderColor; self.content = content()
     }
 
     public var body: some View {
         ZStack {
             Theme.tile
-            TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
-                // 22 puntos cada 4 s, en línea recta (drift de la PWA).
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: reduce)) { ctx in
+                // 22 puntos cada 4 s, en línea recta (drift de la web).
                 let shift = CGFloat((ctx.date.timeIntervalSinceReferenceDate / 4).truncatingRemainder(dividingBy: 1)) * 22
-                WaveShape(level: shown ? max(Self.minLevel, min(1, fraction)) : 0, shift: shift)
+                WaveShape(level: fraction, lift: lift, grow: shown || reduce ? 1 : 0, shift: shift)
                     .fill(Color.tinte(color))
                     .animation(.timingCurve(0.2, 0.9, 0.3, 1, duration: 0.9), value: shown)
-                    .animation(.timingCurve(0.2, 0.9, 0.3, 1, duration: 0.7), value: fraction)
+                    .animation(.timingCurve(0.2, 0.9, 0.3, 1, duration: 0.5), value: fraction)
             }
             content
         }
@@ -138,24 +140,27 @@ public struct LiquidBox<Content: View>: View {
     }
 }
 
-/// Barra de 20 segmentos: gastado ÷ presupuesto del mes. Se llena de izquierda a derecha al aparecer y al cambiar.
+/// Barra de 20 segmentos: gastado ÷ presupuesto del mes. Se encienden uno a uno al aparecer y cada vez que cambia `turn` (el mes).
 public struct SegmentBar: View {
     let fraction: Double
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    @State private var progress: Double = 0
-    public init(fraction: Double) { self.fraction = fraction }
+    let turn: String
+    public init(fraction: Double, turn: String = "") { self.fraction = fraction; self.turn = turn }
     public var body: some View {
-        let lit = Int((max(0, min(1, fraction)) * 20 * (reduce ? 1 : progress)).rounded())
-        HStack(spacing: 3) {
-            ForEach(0..<20, id: \.self) { i in
-                RoundedRectangle(cornerRadius: 4).fill(i < lit ? Theme.ink : Theme.track)
-                    .frame(height: 14)
-                    .scaleEffect(i < lit ? 1 : 0.9)
-                    .animation(.spring(response: 0.3, dampingFraction: 0.6), value: i < lit)
-            }
+        let lit = Int((max(0, min(1, fraction)) * 20).rounded())
+        HStack(spacing: 3) { ForEach(0..<20, id: \.self) { Segment(on: $0 < lit, index: $0) } }
+            .frame(height: 14).id(turn)
+            .accessibilityElement().accessibilityLabel("\(Int((fraction * 100).rounded())) % del presupuesto gastado")
+    }
+
+    private struct Segment: View {
+        let on: Bool, index: Int
+        @State private var shown = false
+        @Environment(\.accessibilityReduceMotion) private var reduce
+        var body: some View {
+            RoundedRectangle(cornerRadius: 4).fill(on ? Theme.ink : Theme.track)
+                .scaleEffect(y: shown || reduce ? 1 : 0.2).opacity(shown || reduce ? 1 : 0.2)
+                .onAppear { withAnimation(.timingCurve(0.3, 1.5, 0.5, 1, duration: 0.42).delay(Double(index) * 0.018)) { shown = true } }
         }
-        .onAppear { withAnimation(.easeOut(duration: 1.0)) { progress = 1 } }
-        .accessibilityLabel("\(Int((fraction * 100).rounded())) % del presupuesto gastado")
     }
 }
 
@@ -184,9 +189,9 @@ public struct SectionLabel: View {
     public var body: some View { Text(text).font(DipperFont.label(13)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, alignment: .leading) }
 }
 
-/// Fila de un pago. Modo categoría (círculo + "Categoría · hora"), tarjeta (punto + "hora · ···· 1234") o historial.
+/// Fila de un pago. Modo categoría (círculo + "Categoría · hora") o tarjeta (punto + "hora · ···· 1234").
 public struct ChargeRow: View {
-    public enum Mode { case category, card, history }
+    public enum Mode: Sendable { case category, card }
     let charge: Charge
     let category: Category?
     let card: Card?
@@ -198,34 +203,37 @@ public struct ChargeRow: View {
 
     private var subtitle: String {
         switch mode {
-        case .category: return "\(category?.name ?? "Sin categoría") · \(Format.time(charge.occurredAt))"
-        case .card: return "\(Format.time(charge.occurredAt)) · ···· \(card?.last4 ?? "----")"
-        case .history: return [category?.name ?? "Sin categoría", card?.name ?? "Efectivo", Format.time(charge.createdAt)].joined(separator: " · ")
+        case .category: return "\(category?.name ?? "Elegir categoría") · \(charge.isFixed ? "fijo" : Format.time(charge.occurredAt))"
+        case .card: return Format.time(charge.occurredAt) + (card.map { " · ···· \($0.last4 ?? "")" } ?? charge.walletCard.map { " · " + $0 } ?? "")
         }
     }
 
     public var body: some View {
         HStack(spacing: 12) {
-            if mode != .card { CategoryCircle(category, size: 40) }
+            if mode == .category { CategoryCircle(category, size: 40) }
             VStack(alignment: .leading, spacing: 0) {
-                Text(charge.merchant).font(DipperFont.label(16)).foregroundStyle(Theme.ink).lineLimit(1)
-                if let concept = charge.concept, !concept.isEmpty {
-                    Text(concept).font(DipperFont.body(13)).foregroundStyle(Theme.ink).lineLimit(1)
-                }
+                Text(charge.title).font(DipperFont.label(16)).foregroundStyle(Theme.ink)
+                if let place = charge.place { Text(place).font(DipperFont.body(13)).foregroundStyle(Theme.muted) }
                 HStack(spacing: 6) {
                     if mode == .card {
-                        Circle().fill(Color(hexString: card?.color ?? "#FFFFFF")).frame(width: 10, height: 10)
-                            .overlay(Circle().strokeBorder(Theme.ink.opacity(0.3), lineWidth: 1))
+                        Circle().fill(card.map { Color(hexString: $0.color) } ?? Theme.surface).frame(width: 10, height: 10)
+                            .overlay(Circle().strokeBorder(Theme.line, lineWidth: 1))
                     }
-                    Text(subtitle).font(DipperFont.text(13)).foregroundStyle(Theme.muted).lineLimit(1)
-                }
-                .padding(.top, 1)
-                if mode == .history, Format.dayKey(charge.occurredAt) != Format.dayKey(charge.createdAt) {
-                    Text("Pago del \(Format.dayFull(charge.occurredAt))").font(DipperFont.text(12)).foregroundStyle(Theme.faint)
+                    Text(subtitle).font(DipperFont.text(13)).foregroundStyle(Theme.muted)
                 }
             }
-            Spacer(minLength: 8)
-            Text(Format.euros(charge.amountCents)).font(DipperFont.title(17)).foregroundStyle(Theme.ink)
+            .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .trailing, spacing: 3) {
+                Text(Format.euros(charge.amountCents)).font(DipperFont.title(17)).foregroundStyle(Theme.ink)
+                if let shared = charge.sharedCents, shared != 0 {
+                    Text("de " + Format.euros(charge.amountCents + shared)).font(DipperFont.body(13)).foregroundStyle(Theme.muted)
+                }
+                if charge.repeatedOf != nil {
+                    Text("¿repetido?").font(DipperFont.label(12)).foregroundStyle(Theme.ink).padding(.horizontal, 7).padding(.vertical, 3)
+                        .overlay(Capsule().strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [3, 3])))
+                }
+            }
+            .fixedSize()
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
         .contentShape(Rectangle())
@@ -233,30 +241,85 @@ public struct ChargeRow: View {
 }
 
 /// Pagos agrupados por día: título del grupo y una caja con las filas separadas por una línea fina.
-public struct ChargeList<Row: View>: View {
+/// `totals`: junto al día, lo gastado en él si hubo más de un pago.
+public struct ChargeList: View {
     let groups: [(title: String, charges: [Charge])]
-    @ViewBuilder let row: (Charge) -> Row
+    let categories: [Category]
+    let cards: [Card]
+    let mode: ChargeRow.Mode
+    let totals: Bool
+    let open: (Charge) -> Void
 
-    public init(_ charges: [Charge], key: @escaping (Charge) -> Double = { $0.occurredAt }, @ViewBuilder row: @escaping (Charge) -> Row) {
-        self.groups = Format.groupByDay(charges, key: key); self.row = row
+    public init(_ charges: [Charge], categories: [Category], cards: [Card], mode: ChargeRow.Mode, totals: Bool = false, open: @escaping (Charge) -> Void) {
+        self.groups = Format.groupByDay(charges); self.categories = categories; self.cards = cards
+        self.mode = mode; self.totals = totals; self.open = open
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             ForEach(groups, id: \.title) { g in
                 VStack(alignment: .leading, spacing: 6) {
-                    SectionLabel(g.title)
+                    HStack(spacing: 12) {
+                        SectionLabel(g.title)
+                        if totals, g.charges.count > 1 {
+                            Text(Format.euros(g.charges.reduce(0) { $0 + $1.amountCents })).font(DipperFont.label(13)).foregroundStyle(Theme.ink).fixedSize()
+                        }
+                    }
                     VStack(spacing: 0) {
                         ForEach(Array(g.charges.enumerated()), id: \.element.id) { i, c in
-                            row(c)
+                            Button { open(c) } label: {
+                                ChargeRow(c, category: categories.first { $0.id == c.categoryId }, card: cards.first { $0.id == c.cardId }, mode: mode)
+                            }
+                            .buttonStyle(PressStyle())
                             if i < g.charges.count - 1 { Theme.lineSoft.frame(height: Theme.lineWidth) }
                         }
                     }
+                    .padding(Theme.lineWidth)
                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
                     .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                 }
             }
         }
+        .padding(.top, 10)
+    }
+}
+
+/// "Todavía no cobrado": caja punteada con lo que aún no ha llegado a su día. Solo se pueden abrir los que ya están apuntados.
+public struct UpcomingList: View {
+    let charges: [UpcomingCharge]
+    let categories: [Category]
+    let open: (Int) -> Void
+    public init(_ charges: [UpcomingCharge], categories: [Category], open: @escaping (Int) -> Void) {
+        self.charges = charges; self.categories = categories; self.open = open
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            SectionLabel("Todavía no cobrado")
+            VStack(spacing: 0) {
+                ForEach(Array(charges.enumerated()), id: \.offset) { i, c in
+                    if let id = c.id { Button { open(id) } label: { row(c) }.buttonStyle(PressStyle()) } else { row(c) }
+                    if i < charges.count - 1 { Theme.lineSoft.frame(height: Theme.lineWidth) }
+                }
+            }
+            .padding(Theme.lineWidth)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
+        }
+        .padding(.top, 10)
+    }
+
+    private func row(_ c: UpcomingCharge) -> some View {
+        HStack(spacing: 12) {
+            CategoryCircle(categories.first { $0.id == c.categoryId }, size: 40)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(c.title).font(DipperFont.label(16)).foregroundStyle(Theme.ink)
+                Text(c.detail).font(DipperFont.text(13)).foregroundStyle(Theme.muted)
+            }
+            .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            Text(Format.euros(c.amountCents)).font(DipperFont.title(17)).foregroundStyle(Theme.muted).fixedSize()
+        }
+        .padding(.horizontal, 14).padding(.vertical, 8).frame(minHeight: 56).contentShape(Rectangle())
     }
 }
 
@@ -280,12 +343,22 @@ public extension Pill where Lead == EmptyView {
     init(_ text: String, fill: Color = Theme.surface, large: Bool = false, dark: Bool = false) { self.init(text, fill: fill, large: large, dark: dark) { EmptyView() } }
 }
 
-/// Cuánto se ha pasado una categoría (`.de-mas`): pastilla oscura en los dos modos, con letra melocotón.
-public struct OverPill: View {
+/// Lo que va detrás de la cifra de una categoría: "de más" en una pastilla oscura con letra melocotón (`.de-mas`, en los dos modos) y
+/// "restantes" como texto. `figure`: tamaño de la cifra, para centrar la pastilla con ella.
+public struct AmountWord: View {
     let text: String
-    public init(_ text: String) { self.text = text }
+    let over: Bool
+    let size, figure, h, v: CGFloat
+    public init(_ text: String, over: Bool, size: CGFloat = 12, figure: CGFloat = 24, h: CGFloat = 8, v: CGFloat = 3) {
+        self.text = text; self.over = over; self.size = size; self.figure = figure; self.h = h; self.v = v
+    }
     public var body: some View {
-        Text(text).font(DipperFont.title(12)).foregroundStyle(Color(hex: 0xFFC2A1)).lineLimit(1).padding(.horizontal, 8).padding(.vertical, 3)
-            .background(Color(light: Theme.Tokens.ink.light, dark: Theme.Tokens.bg.dark), in: Capsule())
+        if over {
+            Text(text).font(DipperFont.title(size)).foregroundStyle(Color(hex: 0xFFC2A1)).lineLimit(1).padding(.horizontal, h).padding(.vertical, v)
+                .background(Color(light: Theme.Tokens.ink.light, dark: Theme.Tokens.bg.dark), in: Capsule())
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + figure * 0.33 }
+        } else {
+            Text(text).font(DipperFont.label(size)).foregroundStyle(Theme.ink).lineLimit(1)
+        }
     }
 }

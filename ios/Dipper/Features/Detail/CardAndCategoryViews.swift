@@ -1,170 +1,204 @@
 import SwiftUI
 import DipperKit
 
+/// "Movimientos" de una tarjeta o categoría: los que quepan en lo que queda de pantalla, sin scroll. "Ver todos" sale si falta alguno.
+private struct Movimientos: View {
+    let m: MonthResponse
+    let mode: ChargeRow.Mode
+    let empty: String
+    let filter: HistorialFilter
+    @Binding var path: [Route]
+
+    var body: some View {
+        let n = m.charges.count, waiting = !(m.upcoming ?? []).isEmpty   // los que faltan por cobrarse están en Historial
+        Group {
+            if n == 0 {
+                VStack(alignment: .leading, spacing: 0) { title(all: waiting); EmptyNote(empty).padding(.top, 10) }
+            } else {
+                // Del que enseña más al que enseña uno: se queda el primero que cabe. Más de 14 no caben en ningún iPhone.
+                ViewThatFits(in: .vertical) {
+                    ForEach((1...min(n, 14)).reversed(), id: \.self) { k in
+                        VStack(alignment: .leading, spacing: 0) {
+                            title(all: k < n || waiting)
+                            ChargeList(Array(m.charges.prefix(k)), categories: m.categories, cards: m.cards, mode: mode) { path.append(.pago($0.id)) }
+                        }
+                    }
+                }
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: .top).padding(.top, 24)
+    }
+
+    private func title(all: Bool) -> some View {
+        HStack(spacing: 12) {
+            SectionTitle("Movimientos")
+            if all {
+                Button { path.append(.historial(filter)) } label: {
+                    HStack(spacing: 2) { Text("Ver todos").font(DipperFont.label(15)); IconView(.chevron, size: 16) }
+                        .foregroundStyle(Theme.ink).fixedSize().padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
+                }
+                .buttonStyle(PressStyle())
+            }
+        }
+    }
+}
+
+/// Ver tarjeta (public/js/views/ver-tarjeta.js).
 struct VerTarjetaView: View {
     let id: Int
     @Binding var path: [Route]
     @Environment(DataStore.self) private var data
     @Environment(MonthSelection.self) private var selection
+    @Environment(Olas.self) private var olas
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         let month = selection.month
-        Screen {
-            VStack(alignment: .leading, spacing: 0) {
-                TopBar("Tarjeta", onBack: { dismiss() }) { RoundButton(.edit) { path.append(.tarjetaForm(id)) } }
-                Loadable(cached: { data.cached(month: month, card: id) }, load: { try await data.loadMonth(month, card: id) }, id: "\(month ?? "")") { m in
-                    if let card = m.card(id) {
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 0) {
-                                let hasWallet = !(card.walletName ?? "").isEmpty
-                                PaymentCard(card, large: true, badge: hasWallet ? "Apple Pay activo" : nil).cardIn().padding(.top, 8)
-                                Text("con esta tarjeta en \(Format.monthLabel(m.month))").font(DipperFont.body(15)).foregroundStyle(Theme.muted).padding(.top, 14)
-                                HStack(alignment: .lastTextBaseline, spacing: 0) {
-                                    Text(Format.eurosInt(card.spentCents ?? 0)).font(.dipper(64, .heavy)).tracking(-2.5)
-                                    Text("€").font(.dipper(28, .bold)).padding(.leading, 2)
-                                    Text("\(card.percentOfTotal ?? 0) % de lo gastado").font(DipperFont.label(15)).padding(.leading, 13)
-                                }
-                                .foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.6)
-
-                                let shares = card.byCategory ?? []
-                                if shares.isEmpty {
-                                    EmptyNote("Todavía no hay pagos con esta tarjeta este mes.").padding(.top, 16)
-                                } else {
-                                    SectionTitle("Su parte de cada categoría").padding(.top, 14)
-                                    ScrollView(.horizontal) {
-                                        HStack(spacing: 10) {
-                                            ForEach(Array(shares.enumerated()), id: \.element.categoryId) { idx, s in
-                                                if let cat = m.category(s.categoryId) {
-                                                    LiquidBox(color: cat.color, fraction: cat.budgetCents > 0 ? Double(s.spentCents) / Double(cat.budgetCents) : 0) {
-                                                        VStack(alignment: .leading, spacing: 0) {
-                                                            Text(cat.name).font(DipperFont.label(13)).lineLimit(1).minimumScaleFactor(0.8)
-                                                            Spacer(minLength: 0)
-                                                            Text(Format.eurosInt(s.spentCents) + " €").font(DipperFont.title(22)).tracking(-0.5)
-                                                        }
-                                                        .foregroundStyle(Theme.ink).padding(.horizontal, 14).padding(.top, 11).padding(.bottom, 10)
-                                                        .frame(width: 112, height: 96, alignment: .leading)
-                                                    }
-                                                    .staggerIn(idx, step: 0.07, offset: 0, scale: 0.8)
-                                                }
-                                            }
-                                        }
-                                    }
-                                    .scrollIndicators(.hidden).edgeToEdgeRow().padding(.top, 10)
-                                    SectionTitle("Movimientos").padding(.top, 18)
-                                    ChargeList(Array(m.charges.prefix(5))) { c in
-                                        Button { path.append(.pago(c.id)) } label: { ChargeRow(c, category: m.category(c.categoryId), card: card, mode: .category) }.buttonStyle(.plain)
-                                    }
-                                    .padding(.top, 9)
-                                    Button("Ver todos los movimientos") { path.append(.movimientos(card: id, category: nil)) }
-                                        .buttonStyle(WideButtonStyle(.white)).padding(.top, 14)
-                                }
-                            }
-                            .padding(.bottom, 8)
-                        }
-                        .scrollIndicators(.hidden).edgeToEdgeScroll()
-                    }
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            TopBar("Tarjeta", onBack: { dismiss() }) { RoundButton(.edit) { path.append(.tarjetaForm(id)) }.accessibilityLabel("Editar tarjeta") }
+            Loadable(cached: { data.cached(month: month, card: id) }, load: { try await data.loadMonth(month, card: id) }, id: month ?? "now") { m in
+                if let card = m.card(id) { content(m, card) } else { ErrorText("Esa tarjeta ya no existe.").padding(.top, 8) }
             }
         }
+        .detalle().detrasDeLasOlas()
+    }
+
+    private func content(_ m: MonthResponse, _ card: Card) -> some View {
+        let shares = Dictionary((card.byCategory ?? []).map { ($0.categoryId, $0.spentCents) }, uniquingKeysWith: +)
+        let used = m.categories.filter { (shares[$0.id] ?? 0) != 0 }
+        return VStack(alignment: .leading, spacing: 0) {
+            PaymentCard(card, badge: (card.walletName ?? "").isEmpty ? nil : "Apple Pay activo").cardIn().padding(.top, 8)
+            Text("con esta tarjeta en \(Format.monthLabel(m.month))").font(DipperFont.body(15)).foregroundStyle(Theme.muted).padding(.top, 16)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(Format.eurosInt(card.spentCents ?? 0)).font(.dipper(64, .heavy)).tracking(-2.5)
+                Text("€").font(.dipper(28, .bold))
+                Text("\(card.percentOfTotal ?? 0) % de lo gastado").font(DipperFont.label(15)).padding(.leading, 8)
+            }
+            .foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.6).frame(height: 64)
+            if !used.isEmpty {
+                SectionTitle("En qué la has usado").padding(.top, 24)
+                ScrollView(.horizontal) {
+                    HStack(spacing: 10) { ForEach(used) { c in tile(c, shares[c.id] ?? 0, month: selection.month) } }.padding(.vertical, 2)
+                }
+                .scrollIndicators(.hidden).edgeToEdgeRow().padding(.top, 8)
+            }
+            Movimientos(m: m, mode: .category, empty: "Todavía no hay pagos con esta tarjeta este mes.", filter: .card(id), path: $path)
+        }
+    }
+
+    private func tile(_ c: DipperKit.Category, _ cents: Int, month: String?) -> some View {
+        Button {
+            Task { _ = try? await data.loadMonth(month, category: c.id) }
+            olas.open(c) { path.append(.categoria(c.id)) }
+        } label: {
+            LiquidBox(color: c.color, fraction: cents <= 0 ? 0 : c.hasBudget ? Double(cents) / Double(c.budgetCents) : 1, borderColor: Theme.line) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(c.name).font(DipperFont.label(13)).lineLimit(2).multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    Text("\(Format.eurosInt(cents)) €").font(DipperFont.title(22)).tracking(-0.5).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .foregroundStyle(Theme.ink).padding(.horizontal, 12).padding(.vertical, 10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            }
+            .frame(width: 112, height: 96)
+        }
+        .buttonStyle(PressStyle())
     }
 }
 
+/// Ver categoría (public/js/views/ver-categoria.js). Entra y sale con olas de su color.
 struct VerCategoriaView: View {
     let id: Int
     @Binding var path: [Route]
     @Environment(DataStore.self) private var data
     @Environment(MonthSelection.self) private var selection
-    @Environment(\.dismiss) private var dismiss
+    @Environment(Olas.self) private var olas
 
     var body: some View {
         let month = selection.month
-        Screen {
-            Loadable(cached: { data.cached(month: month, category: id) }, load: { try await data.loadMonth(month, category: id) }, id: "\(month ?? "")") { m in
-                if let cat = m.category(id) {
-                    let spent = cat.spentCents ?? 0
-                    let left = cat.leftCents ?? cat.budgetCents
-                    VStack(alignment: .leading, spacing: 0) {
-                        TopBar(cat.name, onBack: { dismiss() }) { RoundButton(.edit) { path.append(.categoriaForm(id)) } }
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 0) {
-                                LiquidBox(color: cat.color, fraction: cat.budgetCents > 0 ? Double(spent) / Double(cat.budgetCents) : 0, radius: 28, borderColor: Theme.line) {
-                                    VStack(alignment: .leading, spacing: 0) {
-                                        HStack(alignment: .top) {
-                                            IconView(category: cat.icon, size: 34)
-                                            Spacer()
-                                            if cat.budgetCents > 0 { Pill(left >= 0 ? "quedan \(Format.eurosInt(left)) €" : "te pasas \(Format.eurosInt(-left)) €", dark: true) }
-                                        }
-                                        Spacer(minLength: 0)
-                                        HStack(alignment: .lastTextBaseline, spacing: 7) {
-                                            Text(Format.eurosInt(spent)).font(.dipper(64, .heavy)).tracking(-2.5)
-                                            Text("€").font(.dipper(30, .bold))
-                                        }
-                                        Text("de \(Format.eurosInt(cat.budgetCents)) € este mes").font(DipperFont.label(16)).padding(.top, 2)
-                                    }
-                                    .foregroundStyle(Theme.ink).padding(EdgeInsets(top: 16, leading: 20, bottom: 15, trailing: 20))
-                                    .frame(maxWidth: .infinity, minHeight: 164, maxHeight: 164, alignment: .leading)
-                                }
-                                .padding(.top, 8)
-                                if m.isCurrent, cat.budgetCents > 0 { paceNotice(cat, daysLeft: m.daysLeft, left: left).padding(.top, 10) }
+        Loadable(cached: { data.cached(month: month, category: id) }, load: { try await data.loadMonth(month, category: id) }, id: month ?? "now") { m in
+            VStack(alignment: .leading, spacing: 0) {
+                TopBar(m.category(id)?.name ?? "", onBack: back) { RoundButton(.edit) { path.append(.categoriaForm(id)) }.accessibilityLabel("Editar categoría") }
+                if let c = m.category(id) { content(m, c) } else { ErrorText("Esa categoría ya no existe.").padding(.top, 8) }
+            }
+        }
+        .detalle()
+    }
 
-                                let shares = cat.byCard ?? []
-                                if !shares.isEmpty {
-                                    SectionTitle("Por tarjeta").padding(.top, 16)
-                                    FlowLayout(spacing: 8) {
-                                        ForEach(shares, id: \.cardId) { s in
-                                            if let card = m.card(s.cardId) {
-                                                Pill("\(card.name) · \(Format.eurosInt(s.spentCents)) €", large: true) {
-                                                    Circle().fill(Color(hexString: card.color)).frame(width: 16, height: 16).overlay(Circle().strokeBorder(Theme.ink.opacity(0.3), lineWidth: 1))
-                                                }
-                                            }
-                                        }
-                                    }
-                                    .padding(.top, 8)
-                                }
-                                if m.charges.isEmpty {
-                                    EmptyNote("Todavía no hay pagos en esta categoría este mes.").padding(.top, 16)
-                                } else {
-                                    SectionTitle("Movimientos").padding(.top, 16)
-                                    ChargeList(Array(m.charges.prefix(5))) { c in
-                                        Button { path.append(.pago(c.id)) } label: { ChargeRow(c, category: cat, card: m.card(c.cardId), mode: .card) }.buttonStyle(.plain)
-                                    }
-                                    .padding(.top, 9)
-                                    Button("Ver todos los movimientos") { path.append(.movimientos(card: nil, category: id)) }
-                                        .buttonStyle(WideButtonStyle(.white)).padding(.top, 14)
-                                }
+    private func back() { olas.close(id) { if !path.isEmpty { path.removeLast() } } }
+
+    private func content(_ m: MonthResponse, _ c: DipperKit.Category) -> some View {
+        let shares = Dictionary((c.byCard ?? []).map { ($0.cardId, $0.spentCents) }, uniquingKeysWith: +)
+        let used = m.cards.filter { (shares[$0.id] ?? 0) != 0 }
+        return VStack(alignment: .leading, spacing: 0) {
+            header(m, c).padding(.top, 8)
+            if let warning = c.warning(in: m) {
+                HStack(spacing: 8) {
+                    IconView(.alert, size: 18)
+                    Text(warning).font(DipperFont.label(14)).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(Theme.ink).padding(.horizontal, 16).padding(.vertical, 10)
+                .background(Color(hex: 0xFFC2A1), in: RoundedRectangle(cornerRadius: 20))
+                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.line, lineWidth: Theme.lineWidth)).papel().padding(.top, 12)
+            }
+            if !used.isEmpty {
+                SectionTitle("Por tarjeta").padding(.top, 24)
+                FlowLayout(spacing: 8) {
+                    ForEach(used) { k in
+                        Button { path.append(.tarjeta(k.id)) } label: {
+                            HStack(spacing: 8) {
+                                Circle().fill(Color(hexString: k.color)).frame(width: 16, height: 16).overlay(Circle().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+                                Text("\(k.name) · \(Format.eurosInt(shares[k.id] ?? 0)) €").font(DipperFont.label(15)).lineLimit(1)
                             }
-                            .padding(.bottom, 8)
+                            .foregroundStyle(Theme.ink).padding(.leading, 10).padding(.trailing, 14).frame(height: 44)
+                            .background(Theme.surface, in: Capsule()).overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
                         }
-                        .scrollIndicators(.hidden).edgeToEdgeScroll()
+                        .buttonStyle(PressStyle())
                     }
                 }
+                .padding(.top, 8)
             }
+            Movimientos(m: m, mode: .card, empty: "Todavía no hay pagos en esta categoría este mes.", filter: .category(id), path: $path)
         }
     }
 
-    /// Aviso punteado con reloj: "Te quedan 20 días. Para llegar a fin de mes, tocan unos 15,79 € al día."
-    @ViewBuilder private func paceNotice(_ cat: DipperKit.Category, daysLeft: Int, left: Int) -> some View {
-        let text: Text? = left < 0 ? Text("Te has pasado \(Format.eurosInt(-left)) € este mes.")
-            : daysLeft <= 0 ? Text("Último día del mes. Te quedan \(Format.eurosInt(left)) €.")
-            : cat.perDayCents.map { Text("Te quedan \(daysLeft) días. Para llegar a fin de mes, tocan unos ") + Text("\(Format.euros($0)) al día").fontWeight(.heavy) + Text(".") }
-        if let text {
-            HStack(alignment: .top, spacing: 10) {
-                IconView(.clock, size: 22)
-                text.font(DipperFont.body(16)).fixedSize(horizontal: false, vertical: true)
+    /// Igual que en Inicio: en grande lo que queda; sin presupuesto, lo gastado.
+    private func header(_ m: MonthResponse, _ c: DipperKit.Category) -> some View {
+        let amount = Format.eurosInt(c.shownCents)
+        return LiquidBox(color: c.color, fraction: c.level, radius: 28, borderColor: Theme.line) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top) {
+                    IconView(category: c.icon, size: 34, stroke: 2)
+                    Spacer()
+                    Text(c.budgetText).font(DipperFont.label(16))
+                }
+                Spacer(minLength: 0)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(amount).font(.dipper(amount.count > 5 ? 54 : 64, .heavy)).tracking(-2.5)
+                    Text("€").font(.dipper(30, .bold))
+                    if let word = c.word { AmountWord(word, over: c.isOver, size: 15, figure: 64, h: 12, v: 5) }
+                }
+                .lineLimit(1).frame(height: 64)
+                Text(c.spentText(in: m)).font(DipperFont.label(16))
             }
-            .foregroundStyle(Theme.ink).padding(.horizontal, 16).padding(.vertical, 13).frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
+            .foregroundStyle(Theme.ink).padding(.horizontal, 18).padding(.vertical, 14).padding(Theme.lineWidth)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
+        .frame(height: 164)
+    }
+}
+
+private extension View {
+    /// Pantalla de detalle que cabe entera: márgenes de 20 y, abajo, 16 o la zona de gestos del iPhone.
+    func detalle() -> some View {
+        padding(.horizontal, 20).padding(.bottom, max(0, 16 - Pantalla.insets.bottom))
+            .frame(maxWidth: 480, maxHeight: .infinity, alignment: .top).frame(maxWidth: .infinity)
+            .background(Theme.bg.ignoresSafeArea())
     }
 }
 
 /// Pastillas que saltan de línea cuando no caben.
-struct FlowRow<Content: View>: View {
-    @ViewBuilder let content: Content
-    var body: some View { FlowLayout(spacing: 8) { content } }
-}
-
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
