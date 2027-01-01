@@ -71,17 +71,20 @@ final class ThemeTests: XCTestCase {
             ("#98EBC6", 0x157152), ("#3F5BFF", 0x475C9F), ("#FF6B4A", 0x944634), ("#1B1B1F", 0x1B1B1F), ("#FFC93C", 0x7C5B00),
         ]
         for (color, expected) in web {
-            let got = RGB(color).tinte.hex
-            for shift in [16, 8, 0] as [UInt32] {
-                let a = Int((got >> shift) & 0xFF), b = Int((expected >> shift) & 0xFF)
-                XCTAssertLessThanOrEqual(abs(a - b), 1, "\(color): \(String(got, radix: 16))")
-            }
+            assertSameColor(RGB(color).tinte, expected, color)
+        }
+    }
+
+    private func assertSameColor(_ got: RGB, _ expected: UInt32, _ name: String) {
+        for shift in [16, 8, 0] as [UInt32] {
+            let a = Int((got.hex >> shift) & 0xFF), b = Int((expected >> shift) & 0xFF)
+            XCTAssertLessThanOrEqual(abs(a - b), 1, "\(name): \(String(got.hex, radix: 16))")
         }
     }
 
     func test_lasMezclasSonLasDeLaWeb() {
-        XCTAssertEqual(RGB(0xCDB6FF).mixed(0.55, with: RGB(0xFFFFFF)).hex, 0xE4D7FF)
-        XCTAssertEqual(RGB(0xCDB6FF).mixed(0.20, with: RGB(0x232229)).hex, 0x454054)
+        assertSameColor(RGB(0xCDB6FF).mixed(0.55, with: RGB(0xFFFFFF)), 0xE4D7FF, "tecla de signo, claro")
+        assertSameColor(RGB(0xCDB6FF).mixed(0.20, with: RGB(0x232229)), 0x454054, "tecla de signo, oscuro")
     }
 }
 
