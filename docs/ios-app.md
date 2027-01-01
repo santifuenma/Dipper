@@ -174,12 +174,49 @@ xtool no compila Dipper: en Windows y Linux todavía no admite App Intents.
 xtool añade un prefijo al identificador (`XTL-….com.santifuenma.dipper`), así que iOS la trata como una app distinta de
 la instalada desde Xcode. La app usa el servidor **real**.
 
-**Sin probar en un iPhone:** que "Registrar pago en Dipper" salga en Atajos tras firmarla con xtool, que Face ID y los
-avisos funcionen, y que un pago real llegue. Mientras se prueba, no quitar la automatización actual.
+**Con Sideloadly, sin WSL (probado el 01-01-2027):** con iTunes de la web de Apple (no el de la Microsoft Store), abrir
+Sideloadly, arrastrar el `.ipa`, poner el Apple ID y pulsar *Start*. Para renovarla o actualizarla se repite con el mismo Apple ID,
+sin borrar antes la app. En el iPhone funcionan la acción "Registrar pago en Dipper" en Atajos, entrar y Face ID.
+
+**Sin probar en un iPhone:** instalarla con xtool, los avisos y que llegue un pago real. Mientras se prueba, no quitar la automatización
+actual; con las dos a la vez, el pago entra dos veces.
 
 ### Animaciones (10-11-2026)
 
 `DipperKit/Motion.swift`: entrada escalonada (`staggerIn`), número que cuenta (`CountUp`), rebote al elegir (`bounceOnChange`) y confeti (`ConfettiBurst`). Se aplican en el Inicio (total y categorías que cuentan, barra que se llena, tarjetas y recuadros que entran uno a uno), listas, Entrar, Por revisar, Presupuesto y el teclado (cifras con `numericText`). Transiciones de zoom del recuadro/tarjeta a su pantalla (iOS 18+; en iOS 17 es el empuje normal). Respuesta háptica al pulsar, elegir, guardar y armar la papelera. Con "Reducir movimiento" todo aparece al instante.
+
+### Ponerla al día con la web (desde el 01-01-2027)
+
+La web ha avanzado mucho desde la primera versión de la app. Se iguala en seis fases, cada una en su rama y con una versión para
+probar en el iPhone; no se empieza la siguiente sin el visto bueno. Referencia: la web en `e2c7f41`.
+
+| Fase | Qué trae | Estado |
+|---|---|---|
+| 1. Base | Modo oscuro y Aspecto, iconos, barra de secciones, hojas, teclado de cuentas | En prueba en el iPhone (`feature/ios-base-visual`) |
+| 2. Consultar | Inicio, Historial, Ver tarjeta, Ver categoría | Por hacer |
+| 3. Apuntar | Nuevo gasto, Pago, Por revisar, gastos sin conexión | Por hacer |
+| 4. Dinero | Presupuesto, ahorro, gastos fijos, lo que sobra | Por hacer |
+| 5. Resto | Comparar, Ajustes, Comercios, Tarjetas, Categorías | Por hacer |
+| 6. Entrada | Bienvenida, Novedades, Conectar Apple Pay, avisos | Por hacer |
+
+Hasta la fase 4, el presupuesto se guarda en la web: la app todavía no envía el mes ni el dinero disponible. Comparar solo enseña un aviso.
+
+**Piezas de la fase 1**
+- **Colores:** `Theme.Tokens`, con el valor claro y el oscuro de cada uno. `.papel()` deja una pieza en claro (pasteles y lima), como la
+  clase de la web; `Color.tinte(hex)` oscurece tarjetas y líquido con la misma fórmula `oklch`.
+- **Aspecto:** `Aspecto.swift`, guardado en el iPhone con la misma clave que la web (`dipper_aspecto`).
+- **Iconos:** `npm run ios:icons` genera también la lista `Icon` y los 26 de categoría.
+- **Secciones:** `SeccionesView` (contenido) y `BarraSecciones` (barra). La animación sale de `BarraMotion` (DipperKit), una función
+  del tiempo con las curvas de `slideTabs`: si cambia una, cambia la otra. No se deja que SwiftUI anime cada pieza por su lado, porque se descolocan.
+- **Hojas:** `dipperSheet`. Dentro de una sección, la hoja se pinta por encima de la barra (`SheetKey`). Con campos de texto, `writes: true`.
+- **Cuentas:** `Cuentas.swift` sigue las reglas de `public/js/cuentas.js`, con los mismos casos en las pruebas.
+
+### Comparar con la web
+
+`.github/workflows/comparar.yml` arranca la web en local con datos inventados (`scripts/comparar/datos.mjs`), captura las mismas pantallas
+en WebKit y en un iPhone 17 simulado, en claro y en oscuro, y las junta en el archivo **comparacion** (`comparar.html`). Las pantallas
+están en `scripts/comparar/pantallas.mjs`. No usa el servidor real. Solo en Debug, la app acepta: `-devRoute`, `-devSeccion`,
+`-devImporte 27×2`, `-devHojaAspecto` y `-devBarraEn 200` (la barra parada a los 200 ms).
 
 ### Revisión visual contra la PWA (10-11-2026)
 
