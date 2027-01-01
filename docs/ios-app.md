@@ -146,6 +146,37 @@ simulador y comprobar contra el servidor de pruebas. Documentos de referencia en
 5. La app apunta al servidor real (`Config.production`, `https://dipper.dipper-app.workers.dev`); entra con tu cuenta de siempre (en el real no se pueden crear cuentas). En el simulador sigue usando `localhost`.
 6. Con cuenta gratuita la app **caduca a los 7 días**: volver a pulsar Run desde Xcode la reinstala (los datos están en el servidor).
 
+### Instalar sin Mac (Windows + cable)
+
+GitHub compila la app en un Mac suyo con Xcode 27.2 (`.github/workflows/ios.yml`) cada vez que se sube un cambio en
+`ios/`. También pasa las pruebas de DipperKit y comprueba que la app lleva la acción "Registrar pago". El resultado es
+un `Dipper.ipa` sin firmar; [xtool](https://github.com/xtool-org/xtool) lo firma con tu Apple ID y lo instala.
+xtool no compila Dipper: en Windows y Linux todavía no admite App Intents.
+
+**Una sola vez**
+
+1. Instalar WSL con Ubuntu y [usbipd-win](https://learn.microsoft.com/es-es/windows/wsl/connect-usb) en Windows.
+2. En Ubuntu: `sudo apt-get install usbmuxd curl unzip`.
+3. Descargar `xtool.AppImage` como dice [su guía](https://xtool.sh/documentation/xtooldocs/installation-linux). Los
+   apartados de Swift y `Xcode.xip` no hacen falta: son para compilar.
+4. `xtool auth login` y elegir *Password*. Usa sistemas privados de Apple; xtool recomienda un Apple ID aparte.
+5. iPhone: Ajustes › Privacidad y seguridad › **Modo desarrollador** (pide reiniciar). Si no aparece, sale tras el
+   primer intento de instalar.
+
+**Cada vez (y cada 7 días con la cuenta gratuita)**
+
+1. GitHub › Actions › *App de iPhone* › última compilación en verde › descargar **Dipper-sin-firmar** y descomprimirlo.
+   Se borra a los 14 días; *Run workflow* crea otro.
+2. Conectar el iPhone por cable, desbloquearlo, pasarlo a WSL con `usbipd` y pulsar «Confiar».
+3. `xtool devices` tiene que enseñar el iPhone. Después, `xtool install Dipper.ipa`.
+4. Si dice «Desarrollador no confiable»: Ajustes › General › VPN y gestión de dispositivos › tu Apple ID › Confiar.
+
+xtool añade un prefijo al identificador (`XTL-….com.santifuenma.dipper`), así que iOS la trata como una app distinta de
+la instalada desde Xcode. La app usa el servidor **real**.
+
+**Sin probar en un iPhone:** que "Registrar pago en Dipper" salga en Atajos tras firmarla con xtool, que Face ID y los
+avisos funcionen, y que un pago real llegue. Mientras se prueba, no quitar la automatización actual.
+
 ### Animaciones (10-11-2026)
 
 `DipperKit/Motion.swift`: entrada escalonada (`staggerIn`), número que cuenta (`CountUp`), rebote al elegir (`bounceOnChange`) y confeti (`ConfettiBurst`). Se aplican en el Inicio (total y categorías que cuentan, barra que se llena, tarjetas y recuadros que entran uno a uno), listas, Entrar, Por revisar, Presupuesto y el teclado (cifras con `numericText`). Transiciones de zoom del recuadro/tarjeta a su pantalla (iOS 18+; en iOS 17 es el empuje normal). Respuesta háptica al pulsar, elegir, guardar y armar la papelera. Con "Reducir movimiento" todo aparece al instante.
