@@ -2,7 +2,7 @@
 import { activeIn, categoriesStmt, choosable } from "./categories.js";
 import { merchantInfo } from "./merchants.js";
 import { notifyUser } from "./push.js";
-import { dateKey, json, monthKey, randomToken, readJson, sha256 } from "./util.js";
+import { dateKey, json, monthKey, randomToken, readJson, sha256, validShared } from "./util.js";
 import { foreignCurrency, parseAmount } from "../public/js/importe.js";
 
 export { parseAmount };
@@ -400,7 +400,7 @@ async function pending(env, user) {
   const [catsRes, pendingRes, cardsRes, rulesRes, merchantsRes] = await env.DB.batch([
     categoriesStmt(env, user.id),
     env.DB.prepare(
-      `SELECT ch.id, ch.amount_cents, ch.merchant_raw, ch.merchant_key, ch.merchant_name, ch.wallet_card, ch.occurred_at, ch.amount_raw,
+      `SELECT ch.id, ch.amount_cents, ch.shared_cents, ch.merchant_raw, ch.merchant_key, ch.merchant_name, ch.wallet_card, ch.occurred_at, ch.amount_raw,
               ch.card_id, ch.card_check, ca.name AS card_name, ca.last4 AS card_last4, ca.color AS card_color
        FROM charges ch LEFT JOIN cards ca ON ca.id = ch.card_id
        WHERE ch.user_id = ? AND ch.status = 'pending'
@@ -425,7 +425,8 @@ async function pending(env, user) {
     const w = (r.wallet_card || "").toLowerCase();
     return {
       id: r.id,
-      amountCents: r.amount_cents,
+      amountCents: r.amount_cents + r.shared_cents, // lo que se pagó
+      sharedCents: r.shared_cents, // lo que te devuelven
       // Texto original si hay que escribir el importe en euros (otra moneda, o ilegible con amountCents = 0).
       amountRaw: r.amount_raw,
       merchantRaw: r.merchant_raw,
@@ -446,9 +447,9 @@ async function pending(env, user) {
 }
 
 async function confirm(request, env, user, id) {
-  const { categoryId, remember, name, cardId } = await readJson(request);
+  const { categoryId, remember, name, cardId, sharedCents } = await readJson(request);
   const charge = await env.DB.prepare(
-    "SELECT id, amount_cents, merchant_key, merchant_name, card_check FROM charges WHERE id = ? AND user_id = ? AND status = 'pending'"
+    "SELECT id, amount_cents, shared_cents, merchant_key, merchant_name, card_check FROM charges WHERE id = ? AND user_id = ? AND status = 'pending'"
   )
     .bind(id, user.id)
     .first();
@@ -464,7 +465,12 @@ async function confirm(request, env, user, id) {
     if (!card) return json({ error: "Elige con qué tarjeta pagaste." }, 400);
   }
 
-  const stmts = [env.DB.prepare("UPDATE charges SET status = 'done', category_id = ? WHERE id = ?").bind(cat.id, charge.id)];
+  // Compartido: del importe se resta lo que te devuelven. Sin sharedCents se queda como estaba.
+  const paid = charge.amount_cents + charge.shared_cents;
+  const shared = sharedCents === undefined ? charge.shared_cents : sharedCents;
+  if (!validShared(shared, paid - shared)) return json({ error: "Lo que te devuelven tiene que ser menos de lo que pagaste." }, 400);
+
+  const stmts = [env.DB.prepare("UPDATE charges SET status = 'done', category_id = ?, amount_cents = ?, shared_cents = ? WHERE id = ?").bind(cat.id, paid - shared, shared, charge.id)];
   if (card) stmts.push(env.DB.prepare("UPDATE charges SET card_id = ? WHERE id = ?").bind(card.id, charge.id));
   if (newName && newName !== charge.merchant_name) {
     // Recordando el comercio, el nombre vale para todos sus pagos; si no, solo para este.

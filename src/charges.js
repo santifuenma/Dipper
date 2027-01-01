@@ -8,7 +8,7 @@ import { leftoverOf, leftoverSaved, leftoversStmt } from "./leftover.js";
 import { isPayday } from "./payday.js";
 import { availableOf, savedStmt, savingsTurn, unsavedOf } from "./savings.js";
 import { cleanMerchantName, merchantsStmt, renameMerchantStmts, toMerchants } from "./payments.js";
-import { dateKey, isFuture, json, justStarted, monthKey, readJson, shiftMonth } from "./util.js";
+import { dateKey, isFuture, json, justStarted, monthKey, readJson, shiftMonth, validShared } from "./util.js";
 
 // Días que quedan del mes después de hoy, en hora de Madrid (para "tocan X € al día").
 export function daysLeftInMonth(now = Date.now()) {
@@ -94,7 +94,7 @@ export function previousMonth(rows, month, isCurrent, now = Date.now()) {
   return any ? { month, totalCents: cents, sameDay: isCurrent } : null;
 }
 
-const CHARGE_COLS = `ch.id, ch.amount_cents AS amountCents, ch.merchant_name AS merchant, ch.merchant_raw AS merchantRaw,
+const CHARGE_COLS = `ch.id, ch.amount_cents AS amountCents, ch.shared_cents AS sharedCents, ch.merchant_name AS merchant, ch.merchant_raw AS merchantRaw,
   ch.card_id AS cardId, ch.wallet_card AS walletCard, ch.category_id AS categoryId, ch.status, ch.source,
   ch.occurred_at AS occurredAt, ch.created_at AS createdAt, ch.concept AS concept,
   ch.amount_raw AS amountRaw, ch.merchant_key = '' AS noMerchant,
@@ -112,7 +112,7 @@ const validDate = (ts, now = Date.now()) => Number.isFinite(ts) && ts >= now - M
 // Marca el segundo con repeatedOf = id del primero, salvo que ya se haya dicho que son dos. Los gastos fijos no cuentan.
 const REPEAT_MS = 10 * 60000;
 export function markRepeated(charges) {
-  const key = (c) => [fold(c.merchant), c.amountCents, c.cardId || fold(c.walletCard)].join("|");
+  const key = (c) => [fold(c.merchant), c.amountCents + (c.sharedCents || 0), c.cardId || fold(c.walletCard)].join("|");
   const last = new Map();
   for (const c of [...charges].sort((a, b) => a.occurredAt - b.occurredAt || a.id - b.id)) {
     c.repeatedOf = null;
@@ -287,8 +287,8 @@ async function getOne(env, user, id) {
   ]);
   const charge = chargeRes.results[0];
   if (!charge) return json({ error: "Ese pago ya no existe." }, 404);
-  const near = await env.DB.prepare(`SELECT ${CHARGE_COLS} FROM charges ch WHERE ch.user_id = ? AND ch.amount_cents = ? AND ch.occurred_at BETWEEN ? AND ?`)
-    .bind(user.id, charge.amountCents, charge.occurredAt - REPEAT_MS, charge.occurredAt + REPEAT_MS)
+  const near = await env.DB.prepare(`SELECT ${CHARGE_COLS} FROM charges ch WHERE ch.user_id = ? AND ch.amount_cents + ch.shared_cents = ? AND ch.occurred_at BETWEEN ? AND ?`)
+    .bind(user.id, charge.amountCents + charge.sharedCents, charge.occurredAt - REPEAT_MS, charge.occurredAt + REPEAT_MS)
     .all();
   const twins = markRepeated(near.results);
   charge.repeatedOf = twins.find((c) => c.id === charge.id).repeatedOf;
@@ -353,7 +353,7 @@ async function search(env, url, user) {
 async function exportCsv(env, user) {
   const { results } = await env.DB.prepare(
     `SELECT ch.occurred_at AS at, ch.merchant_name AS merchant, ch.concept, c.name AS category, k.name AS card, k.last4, ch.wallet_card AS wallet,
-            ch.amount_cents AS cents, ch.source
+            ch.amount_cents AS cents, ch.shared_cents AS shared, ch.source
      FROM charges ch LEFT JOIN categories c ON c.id = ch.category_id LEFT JOIN cards k ON k.id = ch.card_id
      WHERE ch.user_id = ? ORDER BY ch.occurred_at DESC, ch.id DESC`
   )
@@ -373,9 +373,11 @@ async function exportCsv(env, user) {
       cell(r.card ? `${r.card} ${r.last4}` : r.wallet || "Efectivo u otros"),
       (r.cents / 100).toFixed(2).replace(".", ","),
       r.source === "applepay" ? "Apple Pay" : "A mano",
+      ((r.cents + r.shared) / 100).toFixed(2).replace(".", ","),
+      (r.shared / 100).toFixed(2).replace(".", ","),
     ].join(";")
   );
-  return new Response("\ufeff" + ["Fecha;Comercio;Concepto;Categoría;Tarjeta;Importe (€);Origen", ...lines].join("\r\n") + "\r\n", {
+  return new Response("\ufeff" + ["Fecha;Comercio;Concepto;Categoría;Tarjeta;Importe (€);Origen;Pagado (€);Te devuelven (€)", ...lines].join("\r\n") + "\r\n", {
     headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="dipper-pagos.csv"', "cache-control": "no-store" },
   });
 }
@@ -384,7 +386,7 @@ async function exportCsv(env, user) {
 // El nombre se cambia en todos los pagos de ese comercio y se recuerda para los que lleguen.
 async function update(request, env, user, id) {
   const body = await readJson(request);
-  const charge = await env.DB.prepare("SELECT id, merchant_key, amount_cents, category_id, source FROM charges WHERE id = ? AND user_id = ?").bind(id, user.id).first();
+  const charge = await env.DB.prepare("SELECT id, merchant_key, amount_cents, shared_cents, category_id, source FROM charges WHERE id = ? AND user_id = ?").bind(id, user.id).first();
   if (!charge) return json({ error: "Ese pago ya no existe." }, 404);
 
   const stmts = [];
@@ -438,6 +440,11 @@ async function update(request, env, user, id) {
     if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 100000000) return json({ error: "Escribe un importe." }, 400);
     stmts.push(env.DB.prepare("UPDATE charges SET amount_cents = ?, amount_raw = NULL WHERE id = ?").bind(amount, id));
   }
+  // Compartido: lo que te devuelven. Una devolución no se comparte, así que al cambiar a importe negativo se quita.
+  const amountNow = "amountCents" in body ? Math.round(Number(body.amountCents)) : charge.amount_cents;
+  const shared = "sharedCents" in body ? body.sharedCents : amountNow > 0 ? charge.shared_cents : 0;
+  if (!validShared(shared, amountNow)) return json({ error: "Lo que te devuelven tiene que ser menos de lo que pagaste." }, 400);
+  if (shared !== charge.shared_cents || "sharedCents" in body) stmts.push(env.DB.prepare("UPDATE charges SET shared_cents = ? WHERE id = ?").bind(shared, id));
   if (body.notRepeated === true) stmts.push(env.DB.prepare("UPDATE charges SET not_repeated = 1 WHERE id = ?").bind(id));
   if ("date" in body) {
     const when = Number(body.date);
@@ -531,11 +538,12 @@ async function suggest(env, url, user) {
 
 // Gasto añadido a mano (efectivo, Bizum, recibos…): entra ya con su categoría.
 async function createManual(request, env, user) {
-  const { amountCents, merchant, categoryId, cardId, date, repeat, endMonth = null, concept: rawConcept, clientKey } = await readJson(request);
+  const { amountCents, merchant, categoryId, cardId, date, repeat, endMonth = null, concept: rawConcept, clientKey, sharedCents = 0 } = await readJson(request);
   const concept = cleanConcept(rawConcept).slice(0, 80);
   const amount = Math.round(Number(amountCents));
   // Negativo = devolución, como en los pagos de Apple Pay.
   if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 100000000) return json({ error: "Escribe un importe." }, 400);
+  if (!validShared(sharedCents, amount)) return json({ error: "Lo que te devuelven tiene que ser menos de lo que pagaste." }, 400);
   const cat = await env.DB.prepare("SELECT id, name FROM categories WHERE id = ? AND user_id = ?").bind(Number.isInteger(categoryId) ? categoryId : -1, user.id).first();
   if (!cat) return json({ error: "Elige una categoría." }, 400);
   let card = null;
@@ -565,13 +573,13 @@ async function createManual(request, env, user) {
     ).bind(user.id, sent, monthKey(when)).first();
     if (already) return json({ id: already.id, already: true });
   }
-  const fixedId = repeat === true ? await createFixed(env, user.id, { name, key: normalize(typed), concept: concept || null, amount, categoryId: cat.id, cardId: cardUsed, when, clientKey: sent, endMonth }) : null;
+  const fixedId = repeat === true ? await createFixed(env, user.id, { name, key: normalize(typed), concept: concept || null, amount, shared: sharedCents, categoryId: cat.id, cardId: cardUsed, when, clientKey: sent, endMonth }) : null;
   const res = await env.DB.prepare(
     `INSERT INTO charges (user_id, amount_cents, merchant_raw, merchant_key, merchant_name, card_id, wallet_card,
-       category_id, status, source, occurred_at, created_at, concept, ingest_key)
-     VALUES (?, ?, ?, ?, ?, ?, NULL, ?, 'done', 'manual', ?, ?, ?, ?)`
+       category_id, status, source, occurred_at, created_at, concept, ingest_key, shared_cents)
+     VALUES (?, ?, ?, ?, ?, ?, NULL, ?, 'done', 'manual', ?, ?, ?, ?, ?)`
   )
-    .bind(user.id, amount, name, normalize(typed), name, cardUsed, cat.id, when, now, concept || null, fixedId ? `fijo:${fixedId}:${monthKey(when)}` : sent)
+    .bind(user.id, amount, name, normalize(typed), name, cardUsed, cat.id, when, now, concept || null, fixedId ? `fijo:${fixedId}:${monthKey(when)}` : sent, sharedCents)
     .run();
   return json({ id: res.meta.last_row_id }, 201);
 }
