@@ -3,10 +3,10 @@
 import { api, changed, load, onReturn } from "../api.js";
 import { back } from "../nav.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
-import { dayKey, dayTitle, inMonth, monthKey, nameOf, timeOf } from "../format.js";
+import { dayKey, dayTitle, euros, inMonth, monthKey, nameOf, timeOf } from "../format.js";
 import { categoryIcon } from "../icons.js";
 import { writeIn } from "../teclado.js";
-import { amountSheet, cardSheet, categorySheet, deleteCharge, drawEuros, merchantEditor, openSheet, switchRow, undoBar } from "../components.js";
+import { amountSheet, cardSheet, categorySheet, deleteCharge, drawEuros, merchantEditor, openSheet, shareBar, sharedSheet, switchRow, undoBar } from "../components.js";
 
 export function renderPago(params) {
   const id = Number(params.get("id"));
@@ -40,6 +40,12 @@ export function renderPago(params) {
           <button type="button" data-twin-two class="chip" style="justify-content:center">No, son distintos</button>
         </div>
       </div>
+      <button type="button" data-share class="desglose card-box" data-press hidden aria-label="Cambiar cuánto te devuelven">
+        <span><span data-when></span><b data-p></b></span>
+        <span><span>Te devuelven</span><b data-s></b></span>
+        <span data-bar></span>
+        <span class="tuya"><span>Al final pagas</span><b data-m></b></span>
+      </button>
       <div data-rows class="card-box grupo" style="border-radius:26px" hidden></div>
       <div class="error" role="alert"></div>
     </div>
@@ -91,9 +97,27 @@ export function renderPago(params) {
 
   function pickAmount() {
     const old = c.amountCents;
+    // Compartido: se escribe lo que pagaste y lo de los demás se mantiene.
+    if (c.sharedCents) {
+      const was = { amountCents: old, sharedCents: c.sharedCents };
+      return amountSheet({ cents: old + c.sharedCents, raw: null }, (paid) => {
+        const s = c.sharedCents < paid ? c.sharedCents : 0;
+        const next = { amountCents: paid - s, sharedCents: s };
+        if (next.amountCents !== old) change(next, next, put(was));
+      });
+    }
     amountSheet({ cents: old, raw: c.amountRaw }, (cents) => {
       const now = old < 0 ? -cents : cents;
       if (now !== old) change({ amountCents: now, amountRaw: null }, { amountCents: now }, old ? put({ amountCents: old }) : null);
+    });
+  }
+
+  function pickShared() {
+    const was = { amountCents: c.amountCents, sharedCents: c.sharedCents || 0 };
+    const paid = was.amountCents + was.sharedCents;
+    sharedSheet({ paid, shared: was.sharedCents }, ({ cents }) => {
+      const next = { amountCents: paid - cents, sharedCents: cents };
+      if (cents !== was.sharedCents) change(next, next, put(was));
     });
   }
 
@@ -164,6 +188,10 @@ export function renderPago(params) {
   const cardRow = row(ICON.card, "Pagado con", pickCard);
   const dateRow = row(ICON.calendar, "Fecha", null);
   const conceptRow = row(ICON.edit, "Concepto", pickConcept);
+  const shareRow = row(ICON.shared, "Compartido", pickShared);
+  const bar = shareBar();
+  q("[data-bar]").append(bar);
+  q("[data-share]").addEventListener("click", pickShared);
   // El teclado del iPhone no tiene el menos: el signo lo pone este interruptor.
   const refund = switchRow("Es una devolución", false, (on) => {
     const old = c.amountCents;
@@ -171,7 +199,7 @@ export function renderPago(params) {
   });
   refund.classList.add("dato");
   refund.prepend(html(`<span class="dato-ic">${iconSize(ICON.refund, 20)}</span>`));
-  q("[data-rows]").append(catRow, cardRow, dateRow, conceptRow, refund);
+  q("[data-rows]").append(catRow, cardRow, dateRow, conceptRow, shareRow, refund);
 
   // El selector de fecha del sistema, invisible, encima de la fila. Se conserva la hora. En el iPhone avisa con cada día que se
   // toca y sigue abierto: se guarda al cerrarlo o cuando se deja de tocar.
@@ -223,7 +251,18 @@ export function renderPago(params) {
     }
     conceptRow.hidden = !!c.concept; // ya está arriba
     conceptRow.set("Añadir");
-    refund.hidden = !c.amountCents;
+    const shared = c.sharedCents || 0;
+    q("[data-share]").hidden = !shared;
+    if (shared) {
+      q("[data-when]").textContent = "Pagaste · " + dayTitle(c.occurredAt);
+      q("[data-p]").textContent = euros(c.amountCents + shared);
+      q("[data-s]").textContent = "− " + euros(shared);
+      q("[data-m]").textContent = euros(c.amountCents);
+      bar.set(c.amountCents + shared, shared);
+    }
+    shareRow.hidden = !!shared || c.amountCents <= 0; // con el desglose arriba, la fila sobra
+    shareRow.set("No");
+    refund.hidden = !c.amountCents || !!shared;
     refund.set(c.amountCents < 0);
     q("[data-twin]").hidden = !c.repeatedOf;
     if (c.repeatedOf) q("[data-twin-text]").textContent = `Hay otro igual a las ${timeOf(c.repeatedAt)}. ¿Está repetido?`;

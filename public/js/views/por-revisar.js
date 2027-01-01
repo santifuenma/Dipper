@@ -1,9 +1,9 @@
-// Pantalla "Por revisar": los pagos de Apple Pay sin categoría, de uno en uno. Tocar la categoría lo guarda y pasa al siguiente.
+// Pantalla "Por revisar": los pagos de Apple Pay sin categoría, de uno en uno. Se elige la categoría y el botón de abajo lo guarda y pasa al siguiente.
 import { api, changed, onReturn } from "../api.js";
 import { go } from "../app.js";
 import { html, ICON, iconSize } from "../dom.js";
-import { inMonth, monthKey, when } from "../format.js";
-import { amountSheet, cardSheet, categoryTiles, deleteCharge, dots, drawEuros, merchantEditor, openSheet, switchRow, undoBar } from "../components.js";
+import { euros, inMonth, monthKey, when } from "../format.js";
+import { amountSheet, cardSheet, categoryTiles, deleteCharge, dots, drawEuros, merchantEditor, openSheet, sharedSheet, switchRow, undoBar } from "../components.js";
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -34,6 +34,7 @@ export function renderPorRevisar() {
         </div>
         <div data-cats class="tejas noscroll"></div>
         <div data-foot><button type="button" data-skip>Saltar</button></div>
+        <button type="button" data-ok class="btn btn-lima"></button>
       </div>
       <div data-end hidden></div>
       <div class="error" role="alert"></div>
@@ -45,7 +46,7 @@ export function renderPorRevisar() {
   q("[data-foot]").prepend(remember);
 
   // Lo que se va eligiendo de cada pago, encima de lo que manda el servidor.
-  const prepare = (it) => ({ ...it, name: it.merchant, marked: it.suggestedCategoryId, remember: true });
+  const prepare = (it) => ({ ...it, name: it.merchant, marked: it.suggestedCategoryId, remember: true, shared: it.sharedCents || 0, parts: null });
 
   // from: 1 entra desde la derecha (el siguiente), -1 desde la izquierda (vuelve uno), 0 sin moverse.
   function draw(from = 0) {
@@ -55,7 +56,7 @@ export function renderPorRevisar() {
     if (!it) return drawEnd();
     drawSteps();
     drawDiscard();
-    drawEuros(q("[data-amount]"), it.amountCents);
+    drawEuros(q("[data-amount]"), it.amountCents - it.shared);
     q("[data-name] > span").textContent = it.name;
     // Con tarjetas que se llaman igual, la elegida aquí.
     const card = it.cardCheck ? it.cardOptions.find((k) => k.id === it.cardId) : it.card;
@@ -64,6 +65,7 @@ export function renderPorRevisar() {
     remember.set(it.remember);
     q("[data-skip]").hidden = queue.length < 2;
     drawCats(it);
+    drawOk(it);
     if (from && !reduced())
       [q("[data-hero]"), q("[data-cats]")].forEach((part, i) =>
         part.animate([{ translate: `${from * 70}px 0`, opacity: 0 }, { translate: "0 0", opacity: 1 }], { duration: 420, delay: i * 45, easing: "cubic-bezier(.2,.9,.3,1)", fill: "backwards" })
@@ -96,12 +98,37 @@ export function renderPorRevisar() {
     if (it.amountRaw !== null) list.push(chip(ICON.edit, it.amountCents ? `Llegó como ${it.amountRaw} · Escribir en euros` : "Falta el importe · Escribirlo", () => askAmount(it)));
     if (it.cardCheck) list.push(chip(ICON.card, it.cardId ? "Cambiar la tarjeta" : "Elegir la tarjeta", () => askCard(it)));
     else if (!it.card && it.walletCard) list.push(chip(ICON.plus, "Guardar esta tarjeta en Dipper", null, "#/tarjeta?wallet=" + encodeURIComponent(it.walletCard)));
+    // Compartido: arriba queda tu parte y aquí, lo que pagaste y lo que se resta.
+    if (it.amountCents > 0) {
+      const b = chip(ICON.shared, it.shared ? `Pagaste ${euros(it.amountCents)} · te devuelven ${euros(it.shared)}` : "Fue compartido", () =>
+        sharedSheet({ paid: it.amountCents, shared: it.shared, parts: it.parts }, ({ cents, parts }) => {
+          Object.assign(it, { shared: cents, parts });
+          draw();
+        })
+      );
+      if (it.shared) {
+        b.classList.add("papel");
+        b.style.cssText = "background:#A9D8FF;border:1.5px solid var(--line)";
+      }
+      list.push(b);
+    }
     q("[data-extra]").replaceChildren(...list);
+  }
+
+  // Lo habitual ya viene marcado: entonces basta con confirmar.
+  function drawOk(it) {
+    const cat = categories.find((c) => c.id === it.marked);
+    q("[data-ok]").disabled = !cat;
+    q("[data-ok]").textContent = cat ? `Guardar en ${cat.name}` : "Elige una categoría";
   }
 
   function drawCats(it) {
     const box = q("[data-cats]");
-    box.replaceChildren(...categoryTiles(categories, it.marked, monthKey(it.occurredAt), (id) => pick(it, id)));
+    box.replaceChildren(...categoryTiles(categories, it.marked, monthKey(it.occurredAt), (id) => {
+      if (saving || it !== queue[0]) return;
+      it.marked = id;
+      draw();
+    }));
     const mark = box.querySelector("[aria-pressed=true]");
     if (!mark) return;
     if (it.marked === it.suggestedCategoryId) mark.append(html(`<span class="sugerida">Lo habitual</span>`));
@@ -131,8 +158,8 @@ export function renderPorRevisar() {
     amountSheet({ cents: it.amountCents, raw: it.amountRaw }, async (cents) => {
       error.textContent = "";
       try {
-        await api(`/charges/${it.id}`, { amountCents: cents });
-        Object.assign(it, { amountCents: cents, amountRaw: null });
+        await api(`/charges/${it.id}`, { amountCents: cents, sharedCents: 0 });
+        Object.assign(it, { amountCents: cents, amountRaw: null, shared: 0, parts: null });
         draw();
         if (then) then();
       } catch (err) {
@@ -158,7 +185,7 @@ export function renderPorRevisar() {
     saving = true;
     draw();
     try {
-      const body = { categoryId, remember: it.remember };
+      const body = { categoryId, remember: it.remember, sharedCents: it.shared };
       if (it.name !== it.merchant) body.name = it.name;
       if (it.cardCheck) body.cardId = it.cardId;
       const { appliedIds } = await api(`/pending/${it.id}/confirm`, body);
@@ -180,6 +207,8 @@ export function renderPorRevisar() {
       draw();
     }
   }
+
+  q("[data-ok]").addEventListener("click", () => queue[0] && queue[0].marked && pick(queue[0], queue[0].marked));
 
   q("[data-skip]").addEventListener("click", () => {
     if (saving) return;
