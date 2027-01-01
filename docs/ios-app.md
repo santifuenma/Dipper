@@ -166,7 +166,7 @@ xtool no compila Dipper: en Windows y Linux todavía no admite App Intents.
 **Cada vez (y cada 7 días con la cuenta gratuita)**
 
 1. GitHub › Actions › *App de iPhone* › última compilación en verde › descargar **Dipper-sin-firmar** y descomprimirlo.
-   Se borra a los 14 días; *Run workflow* crea otro.
+   Se borra a los 14 días; *Run workflow* crea otro (el botón sale cuando el archivo esté en `main`).
 2. Conectar el iPhone por cable, desbloquearlo, pasarlo a WSL con `usbipd` y pulsar «Confiar».
 3. `xtool devices` tiene que enseñar el iPhone. Después, `xtool install Dipper.ipa`.
 4. Si dice «Desarrollador no confiable»: Ajustes › General › VPN y gestión de dispositivos › tu Apple ID › Confiar.
