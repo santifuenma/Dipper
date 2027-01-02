@@ -7,6 +7,7 @@ import { eurosInt, leftShown, monthLabel, shiftMonth } from "../format.js";
 import { categoryIcon } from "../icons.js";
 import { view } from "./inicio.js";
 import { askAmount, fitBudget, monthNav, openSheet, paydayChip, ROUND, switchRow, tabBar } from "../components.js";
+import { appear } from "../suave.js";
 
 const SAVED = "#98EBC6"; // el color del ahorro en toda la app
 
@@ -62,8 +63,10 @@ export function renderPresupuesto() {
     add.style.display = dirty ? "none" : "flex";
     fixed.style.opacity = dirty ? ".45" : "";
     fixed.inert = dirty;
+    const turned = bar.hidden !== dirty;
     q("[data-foot]").hidden = q("[data-discard]").hidden = !dirty;
     bar.hidden = dirty;
+    if (turned) for (const x of dirty ? [q("[data-foot]"), q("[data-discard]")] : [bar]) appear(x);
   }
   q("[data-discard]").addEventListener("click", () => {
     drafts.clear();
