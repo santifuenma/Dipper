@@ -401,8 +401,9 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 
 /* Comparar: la media y hasta cinco meses a la vista, todos del mismo ancho; los demás, deslizando */
 .comparar [data-box] { flex: none; padding: 8px 0 12px; }
-.comparar .frente { min-height: 27px; }
-.comparar .frente > :empty { display: none; }
+.comparar [data-why] { margin-top: 12px; padding: 12px 14px; border-radius: 20px; display: flex; align-items: center; gap: 12px; }
+.comparar [data-why] b { display: block; font-size: 17px; font-weight: 800; letter-spacing: -.3px; line-height: 1.2; text-wrap: balance; }
+.comparar [data-why] small { display: block; margin-top: 2px; font-size: 14px; font-weight: 500; line-height: 1.3; color: var(--muted); }
 .grafica { container-type: inline-size; margin-top: 18px; }
 .grafica > div { --ancho: min(84px, (100cqw - (var(--columnas) - 1) * 10px) / var(--columnas)); display: flex; gap: 10px; }
 .grafica [data-scroll] { flex: 1; min-width: 0; margin-right: -20px; padding-right: 20px; overflow-x: auto; overscroll-behavior-x: contain; }
@@ -414,19 +415,22 @@ button.mes { cursor: pointer; }
 .mes i { flex: none; width: 100%; box-sizing: border-box; border: 1.5px solid var(--line); border-radius: min(18px, 50%); background: var(--track); background: color-mix(in srgb, #CDB6FF 34%, var(--surface)); transform-origin: 50% 100%; transition: background .25s; }
 .mes em { margin-top: 8px; height: 28px; padding: 0 10px; border-radius: 99px; display: flex; align-items: center; font-size: 14px; font-style: normal; font-weight: 700; }
 .mes small { height: 16px; margin-top: 2px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.mes.base i { border: 2px solid #CDB6FF; }
+.mes.base b { color: var(--ink); }
 .mes[aria-pressed="true"] i { background: #CDB6FF; }
 .mes[aria-pressed="true"] b { color: var(--ink); font-size: 15px; font-weight: 800; }
 .mes[aria-pressed="true"] em { background: var(--ink); color: var(--on-ink); }
 .mes .vacia { border: 1.5px dashed var(--line-dash); border-radius: 18px; background: transparent !important; }
 .comparar h2 { margin: 16px 0 8px; font-size: 17px; font-weight: 800; }
-.comparar [data-cats] > a { padding: 10px 14px; }
-.comparar [data-cats] .ic-circle { box-sizing: border-box; }
+.comparar [data-cats] .grupo { border-radius: 20px; }
+.comparar [data-cats] a { padding: 10px 14px; }
+.comparar .ic-circle { box-sizing: border-box; }
 .comparar [data-n] { flex: 1; min-width: 0; }
 .comparar [data-n] b { display: block; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.comparar [data-n] small { display: block; font-size: 14px; font-weight: 500; color: var(--muted); }
-.comparar [data-n] strong { font-weight: 700; color: var(--ink); }
+.comparar [data-n] small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }
+.comparar [data-n] small span { white-space: nowrap; }
 .comparar [data-cats] .diferencia { font-size: 14px; }
-.comparar .igual { flex: none; font-size: 14px; font-weight: 600; color: var(--muted); }
+.comparar .iguales { margin: 12px 0 0; font-size: 14px; font-weight: 500; color: var(--muted); }
 .comparar .gastado { flex: none; font-size: 17px; font-weight: 800; white-space: nowrap; }
 .comparar [data-empty] { margin-top: 16px; padding: 16px; border: 1.5px dashed var(--line-dash); border-radius: 20px; font-size: 15px; font-weight: 600; color: var(--muted); text-align: center; }
 /* Gastos fijos: el total, el mes con los días de cobro y la lista (lo único que se desplaza) */
