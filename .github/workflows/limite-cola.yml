@@ -1,0 +1,36 @@
+# Tope de espera: "timeout-minutes" solo cuenta cuando el trabajo ya ha empezado, no mientras espera un Mac libre.
+# Esto vigila la ejecución desde un Linux y la cancela si algún trabajo sigue en cola pasado el tope.
+name: Tope de espera en cola
+
+on:
+  workflow_call:
+    inputs:
+      minutos:
+        type: number
+        default: 15
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: write # para poder cancelar la ejecución
+    steps:
+      - name: Cancelar si no hay Mac a tiempo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MINUTOS: ${{ inputs.minutos }}
+          EJECUCION: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          INTENTO: ${{ github.run_attempt }}
+        run: |
+          fin=$((SECONDS + MINUTOS * 60))
+          while true; do
+            # Si GitHub no responde, se vuelve a preguntar: un fallo suelto no cuenta como "ya ha empezado".
+            cola=$(gh api "$EJECUCION/attempts/$INTENTO/jobs" --jq '[.jobs[] | select(.status == "queued" or .status == "waiting" or .status == "pending") | .name] | join(", ")') || cola="(sin respuesta de GitHub)"
+            if [ -z "$cola" ]; then echo "Todos los trabajos han empezado."; exit 0; fi
+            if [ "$SECONDS" -ge "$fin" ]; then break; fi
+            echo "En cola: $cola"
+            sleep 20
+          done
+          echo "::error::Sin Mac libre tras $MINUTOS minutos ($cola). Ejecución cancelada: vuelve a lanzarla más tarde."
+          gh api -X POST "$EJECUCION/cancel"

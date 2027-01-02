@@ -153,6 +153,9 @@ GitHub compila la app en un Mac suyo con Xcode 27.2 (`.github/workflows/ios.yml`
 un `Dipper.ipa` sin firmar; [xtool](https://github.com/xtool-org/xtool) lo firma con tu Apple ID y lo instala.
 xtool no compila Dipper: en Windows y Linux todavía no admite App Intents.
 
+Tiene tope de tiempo: si en 15 minutos no hay un Mac libre, la ejecución se cancela sola
+(`.github/workflows/limite-cola.yml`), y cada trabajo se corta a los 8 minutos de empezar. Si pasa, se vuelve a lanzar.
+
 **Una sola vez**
 
 1. Instalar WSL con Ubuntu y [usbipd-win](https://learn.microsoft.com/es-es/windows/wsl/connect-usb) en Windows.

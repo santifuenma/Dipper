@@ -20,9 +20,14 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 
 jobs:
+  cola:
+    uses: ./.github/workflows/limite-cola.yml
+    permissions:
+      actions: write
+
   pruebas:
     runs-on: xcode-27
-    timeout-minutes: 20
+    timeout-minutes: 8 # suele tardar 1 o 2
     steps:
       - uses: actions/checkout@v7
 
@@ -31,7 +36,7 @@ jobs:
 
   compilar:
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 8 # suele tardar 2
     steps:
       - uses: actions/checkout@v7
 
