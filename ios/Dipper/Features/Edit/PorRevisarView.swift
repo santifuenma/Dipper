@@ -64,8 +64,8 @@ struct PorRevisarView: View {
         VStack(spacing: 8) {
             if total > 1 { steps }
             if sure { Aviso("Toca otra vez la papelera para borrar este pago.") }
-            hero(x).id(turn).entra(x: from * 70, duration: 0.42)
-            tiles(x).id(turn).entra(x: from * 70, duration: 0.42, delay: 0.045)
+            hero(x).entra(x: from * 70, duration: 0.42).id(turn)
+            tiles(x).entra(x: from * 70, duration: 0.42, delay: 0.045).id(turn)
             HStack(spacing: 12) {
                 HStack(spacing: 12) {
                     Text("Recordar para la próxima vez").font(DipperFont.label(15)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.85).frame(maxWidth: .infinity, alignment: .leading)

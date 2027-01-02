@@ -51,7 +51,7 @@ final class ExpenseAmountTests: XCTestCase {
 
     func test_comoQuedaLaCategoriaYEnQueMesesSeUsa() throws {
         func cat(_ budget: Int, _ spent: Int, _ breaks: String = "[]") throws -> DipperKit.Category {
-            try JSONDecoder().decode(DipperKit.Category.self, from: Data(#"{"id":1,"icon":"sup","name":"Súper","color":"#CDF56B","budgetCents":\#(budget),"spentCents":\#(spent),"breaks":\#(breaks)}"#.utf8))
+            try JSONDecoder().decode(DipperKit.Category.self, from: Data(##"{"id":1,"icon":"sup","name":"Súper","color":"#CDF56B","budgetCents":\##(budget),"spentCents":\##(spent),"breaks":\##(breaks)}"##.utf8))
         }
         XCTAssertEqual(try cat(10000, 4000).ending(adding: 1000), .init(what: "te quedarán", over: false, cents: 5000, level: 0.5))
         XCTAssertEqual(try cat(10000, 9000).ending(adding: 900).what, "te quedará")
@@ -123,7 +123,7 @@ final class ExpenseQueueTests: XCTestCase {
 
     func test_nuevoGastoSeAbreSinConexion() async throws {
         let d = freshDefaults(), (api, _) = makeClient(token: "t")
-        StubProtocol.handler = { _ in (200, #"{"categories":[{"id":3,"icon":"sup","name":"Súper","color":"#CDF56B","budgetCents":0,"breaks":[]}],"cards":[{"id":5,"name":"Visa","last4":"1234","color":"#3F5BFF"}],"merchants":[{"name":"Mercadona","categoryId":3}],"cardId":5}"#) }
+        StubProtocol.handler = { _ in (200, ##"{"categories":[{"id":3,"icon":"sup","name":"Súper","color":"#CDF56B","budgetCents":0,"breaks":[]}],"cards":[{"id":5,"name":"Visa","last4":"1234","color":"#3F5BFF"}],"merchants":[{"name":"Mercadona","categoryId":3}],"cardId":5}"##) }
         _ = try await DataStore(api: api, defaults: d).loadForm()
         let store = offlineStore(d)
         let form = try await store.loadForm()
