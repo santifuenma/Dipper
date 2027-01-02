@@ -435,6 +435,7 @@ button.mes { cursor: pointer; }
 .mes[aria-pressed="true"] b { color: var(--ink); font-size: 15px; font-weight: 800; }
 .mes[aria-pressed="true"] em { background: var(--ink); color: var(--on-ink); }
 .mes i { position: relative; overflow: hidden; }
+@keyframes crece { from { height: 36px; opacity: 0; } } /* crece de verdad: con scaleY se aplastarían las esquinas */
 .barra-cats { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 1.5px; background: var(--bg); opacity: 0; transition: opacity .25s; }
 .barra-cats > span { flex: 1 1 0; }
 .mes[aria-pressed="true"] .barra-cats { opacity: 1; }
@@ -495,7 +496,7 @@ button.mes { cursor: pointer; }
 .reparto [data-fit] > span { font-weight: 700; text-decoration: underline; }
 .reparto [data-fit] > span:empty { display: none; }
 .reparto [data-bar] { display: flex; gap: 3px; height: 34px; }
-.reparto [data-bar] > i { flex: 0 1 0; min-width: 7px; box-sizing: border-box; border: 1.5px solid var(--line-soft); border-radius: 9px; background: var(--color); transform-origin: 0 50%; } /* el mismo color que el círculo de su fila, también en oscuro */
+.reparto [data-bar] > i { flex: 0 1 0; min-width: 18px; box-sizing: border-box; border: 1.5px solid var(--line-soft); border-radius: 9px; background: var(--color); } /* el mismo color que el círculo de su fila, también en oscuro */
 .reparto [data-bar] > .resto { border: 1.5px dashed var(--line-dash); background: transparent; }
 .reparto [data-rows] { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 12px -20px 0; padding: 0 20px 4px; display: flex; flex-direction: column; gap: 8px; }
 .reparto .grupo > button { width: 100%; border-width: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
@@ -503,8 +504,8 @@ button.mes { cursor: pointer; }
 .reparto .grupo > button:active { background: var(--surface-2); }
 .reparto [data-rows] [data-n] { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; line-height: 1.2; }
 .reparto [data-rows] [data-n] > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.reparto [data-rows] s { display: block; height: 6px; margin-top: 6px; border-radius: 9px; background: var(--track); overflow: hidden; }
-.reparto [data-rows] s > i { display: block; height: 100%; border-radius: 9px; background: var(--color); transform-origin: 0 50%; }
+.reparto [data-rows] s { display: block; height: 6px; margin-top: 6px; border-radius: 99px; background: var(--track); overflow: hidden; }
+.reparto [data-rows] s > i { display: block; height: 100%; border-radius: 99px; background: var(--color); }
 .reparto [data-rows] .pasada s > i { background: var(--danger); }
 .reparto [data-a] { flex: none; min-width: 68px; text-align: right; white-space: nowrap; }
 .reparto [data-a] > b { display: block; font-size: 18px; font-weight: 800; letter-spacing: -.3px; line-height: 1.2; }
@@ -522,7 +523,7 @@ button.mes { cursor: pointer; }
 .revisar { padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 58px); }
 .revisar > [data-box] { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
 .tramos { flex: none; display: flex; gap: 6px; }
-.tramos > i { flex: 1; height: 7px; border-radius: 9px; background: var(--track); overflow: hidden; }
+.tramos > i { flex: 1; height: 7px; border-radius: 99px; background: var(--track); overflow: hidden; }
 .tramos > .on, .tramos b { background: var(--ink); }
 .tramos b { display: block; height: 100%; transform-origin: 0 50%; }
 .revisar [data-hero] { flex: none; padding: min(18px, 2.2dvh) 0 min(6px, 1dvh); display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center; }
@@ -659,7 +660,7 @@ button.recuadro[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4.
 
 /* Pago compartido. Peso: lo que pagas al final > lo que escribes > lo que pagaste */
 .parte-tuya { display: flex; gap: 3px; height: 12px; width: 100%; }
-.parte-tuya > * { flex: 1 1 0; min-width: 0; border-radius: 4px; transition: flex-grow .5s cubic-bezier(.3, 1.3, .5, 1); }
+.parte-tuya > * { flex: 1 1 0; min-width: 8px; border-radius: 4px; transition: flex-grow .5s cubic-bezier(.3, 1.3, .5, 1); }
 .parte-tuya > i { background: var(--ink); }
 .parte-tuya > b { box-sizing: border-box; background: repeating-linear-gradient(115deg, var(--track) 0 3px, transparent 3px 7px); box-shadow: inset 0 0 0 1.5px var(--line); }
 .resta { margin-top: min(16px, 1.8dvh); }

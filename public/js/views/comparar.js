@@ -106,7 +106,7 @@ export function renderComparar() {
       bar.classList.toggle("vacia", !(cents > 0)); // un mes sin pagos o sin ahorro: hueco punteado
       bar.replaceChildren(...(saving || !(cents > 0) ? [] : [split(m, tall(cents / top))]));
       bar.classList.toggle("dividida", !!bar.children.length);
-      if (rise) bar.style.animation = `rise .5s cubic-bezier(.3,1.35,.5,1) ${i * 45}ms backwards`;
+      if (rise) bar.style.animation = `crece .5s cubic-bezier(.3,1.2,.5,1) ${i * 45}ms backwards`;
       if (!same)
         b.addEventListener("click", () => {
           if (sel === m.month) return;

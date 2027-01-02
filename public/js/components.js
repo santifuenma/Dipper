@@ -825,6 +825,7 @@ export function shareBar() {
     const back = paid > 0 ? Math.min(1, shared / paid) : 0;
     el.firstElementChild.style.flexGrow = 1 - back;
     el.lastElementChild.style.flexGrow = back;
+    el.firstElementChild.hidden = back === 1;
     el.lastElementChild.hidden = !back;
   };
   return el;
