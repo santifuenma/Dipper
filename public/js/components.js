@@ -309,7 +309,7 @@ export function rawLine(raw, amountRaw) {
 }
 
 // Franja "Pago borrado · Deshacer": 6 s, 12 px por encima de la barra de secciones (o del borde, donde no hay barra). Va fuera
-// de las pantallas para seguir a la vista al cambiar de una a otra.
+// de las pantallas para seguir a la vista al cambiar de una a otra. Deslizándola hacia abajo se quita antes.
 let undoing = null;
 export function undoBar(text, onUndo) {
   if (undoing) undoing.remove();
@@ -326,28 +326,82 @@ export function undoBar(text, onUndo) {
     const low = document.querySelector("#app .screen:is(.ficha, .revisar)"); // Pago y Por revisar le dejan sitio abajo
     bar.style.bottom = tabs ? tabs.offsetHeight + 2 + "px" : low ? "max(16px, env(safe-area-inset-bottom))" : "calc(max(16px, env(safe-area-inset-bottom)) + 68px)";
   };
-  const close = () => {
+  let closed = false;
+  const close = (down = 0) => {
+    if (closed) return;
+    closed = true;
     clearTimeout(timer);
     window.removeEventListener("hashchange", move);
     if (undoing === bar) undoing = null;
-    bar.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" });
+    bar.style.pointerEvents = "none";
+    const out = innerHeight - bar.getBoundingClientRect().top + down;
+    bar.animate(down ? [{ translate: `0 ${down}px` }, { translate: `0 ${out}px` }] : [{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "ease-out", fill: "forwards" });
     setTimeout(() => bar.remove(), 200);
   };
   const move = () => setTimeout(place, 0);
   window.addEventListener("hashchange", move);
-  const timer = setTimeout(close, 6000);
+  let timer = setTimeout(close, 6000);
+  let busy = false; // deshaciendo: si falla, el letrero lo dice, así que no se puede quitar
+  swipeDown(bar, { can: () => !busy && !closed, onStart: () => clearTimeout(timer), onBack: () => (timer = setTimeout(close, 3000)), onDown: close });
   bar.querySelector("button").addEventListener("click", async () => {
+    if (busy) return;
+    busy = true;
     clearTimeout(timer);
     try {
       await onUndo();
       close();
     } catch (err) {
       bar.querySelector("[data-t]").textContent = err.message;
-      setTimeout(close, 3000);
+      busy = false;
+      timer = setTimeout(close, 3000);
     }
   });
   document.body.append(bar);
   place();
+}
+
+// Sigue al dedo hacia abajo (hacia arriba se resiste). Al soltar pasados 20 px, o con un tirón rápido, onDown(px); si no, vuelve a su sitio.
+function swipeDown(el, { can, onStart, onBack, onDown }) {
+  let g = null;
+  let dragged = false;
+  el.addEventListener("pointerdown", (e) => {
+    dragged = false;
+    if (can() && !g) g = { id: e.pointerId, from: e.clientY, y: 0, v: 0, last: e.clientY, t: e.timeStamp };
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const dy = e.clientY - g.from;
+    if (!dragged) {
+      if (Math.abs(dy) < 6) return;
+      dragged = true;
+      el.setPointerCapture(g.id);
+      onStart();
+    }
+    g.v = (e.clientY - g.last) / Math.max(1, e.timeStamp - g.t);
+    g.last = e.clientY;
+    g.t = e.timeStamp;
+    g.y = dy > 0 ? dy : dy / 6;
+    el.style.translate = `0 ${g.y}px`;
+  });
+  const end = (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const { y, v } = g;
+    g = null;
+    if (!dragged) return;
+    if (e.type === "pointerup" && y > 0 && (y > 20 || v > 0.4)) return onDown(y);
+    el.style.translate = "";
+    el.animate([{ translate: `0 ${y}px` }, { translate: "0 0" }], { duration: 250, easing: "cubic-bezier(.2,.9,.3,1)" });
+    onBack();
+  };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+  // Arrastrar empezando sobre el botón no lo pulsa.
+  el.addEventListener("click", (e) => {
+    if (!dragged) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragged = false;
+  }, true);
 }
 
 // Borra un pago y deja deshacerlo (el servidor lo guarda 30 días).
