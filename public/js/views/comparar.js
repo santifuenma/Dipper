@@ -12,6 +12,9 @@ import { appear, smooth } from "../suave.js";
 import { view } from "./inicio.js";
 
 const HEIGHT = 148; // la barra más alta
+const LOW = 36; // la más baja: con menos, las esquinas de 18 ya no cabrían y se aplastarían
+const TRUE = 50; // desde aquí el alto es el que toca; por debajo se aprieta entre LOW y TRUE, y la que es menos sigue siendo más baja
+const tall = (part) => Math.round(part * HEIGHT >= TRUE ? part * HEIGHT : LOW + part * HEIGHT * (1 - LOW / TRUE));
 const SAVED = { name: "Ahorro", color: "#98EBC6", icon: "aho" };
 const VISIBLE = 5; // meses a la vista; los demás, deslizando
 
@@ -56,9 +59,9 @@ export function renderComparar() {
 
   // La barra por dentro: un tramo por categoría, con su color, el mayor arriba. Solo se ve en el mes elegido.
   // Lo muy pequeño se dibuja de 3 px para que no desaparezca, si la barra da para ello.
-  function split(m, tall) {
+  function split(m, high) {
     const cats = m.categories.filter((x) => x.cents > 0).sort((a, b) => b.cents - a.cents);
-    const fits = tall >= cats.length * 5;
+    const fits = high >= cats.length * 5;
     const box = html(`<span class="barra-cats" aria-hidden="true"></span>`);
     box.style.gap = fits ? "" : "0";
     for (const x of cats) {
@@ -75,7 +78,7 @@ export function renderComparar() {
     const of = (m) => (saving ? (m.saved ? m.saved.cents : null) : m.totalCents); // null: no se apuntó
     const avg = saving ? data.averageSavedCents : data.averageCents;
     const top = Math.max(1, avg || 0, ...data.months.map((m) => of(m) || 0));
-    const height = (cents) => Math.max(12, Math.round((cents / top) * HEIGHT)) + "px";
+    const height = (cents) => tall(Math.max(0, cents) / top) + "px";
     q("[data-chart]").hidden = data.months.length < 2; // un mes solo no se compara con nada
     q("[data-chart] > div").style.setProperty("--columnas", Math.min(VISIBLE, data.months.length) + (avg > 0 ? 1 : 0));
     q("[data-chart]").classList.toggle("plana", !data.months.some((m) => of(m) > 0)); // sin nada que dibujar, más baja
@@ -99,9 +102,9 @@ export function renderComparar() {
       b.querySelector("em").textContent = short(m.month);
       b.querySelector("small").textContent = now ? "hasta hoy" : "";
       const bar = b.querySelector("i");
-      bar.style.height = cents === null ? "40px" : height(cents);
+      bar.style.height = cents === null ? LOW + "px" : height(cents);
       bar.classList.toggle("vacia", !(cents > 0)); // un mes sin pagos o sin ahorro: hueco punteado
-      bar.replaceChildren(...(saving || !(cents > 0) ? [] : [split(m, Math.max(12, (cents / top) * HEIGHT))]));
+      bar.replaceChildren(...(saving || !(cents > 0) ? [] : [split(m, tall(cents / top))]));
       bar.classList.toggle("dividida", !!bar.children.length);
       if (rise) bar.style.animation = `rise .5s cubic-bezier(.3,1.35,.5,1) ${i * 45}ms backwards`;
       if (!same)
