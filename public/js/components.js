@@ -96,6 +96,7 @@ export function movementGroups(charges, { cats, cards, mode = "category", totals
           </span>
           <span style="flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px">
             <span data-amount style="font-size:17px;font-weight:800;white-space:nowrap"></span>
+            <span data-paid hidden style="font-size:13px;font-weight:600;line-height:1.1;color:var(--muted);white-space:nowrap"></span>
             <span data-twin hidden style="font-size:12px;font-weight:700;line-height:1;padding:3px 7px;border:1.5px dashed var(--line-dash);border-radius:99px">¿repetido?</span>
           </span>
         </a>
@@ -134,6 +135,8 @@ export function movementGroups(charges, { cats, cards, mode = "category", totals
         row.querySelector("[data-merchant]").after(note);
       }
       row.querySelector("[data-amount]").textContent = euros(c.amountCents);
+      row.querySelector("[data-paid]").hidden = !c.sharedCents;
+      if (c.sharedCents) row.querySelector("[data-paid]").textContent = "de " + euros(c.amountCents + c.sharedCents);
       row.querySelector("[data-twin]").hidden = !c.repeatedOf;
       rowsEl.append(row);
     });
@@ -797,6 +800,93 @@ export function amountSheet({ cents: old, raw }, onDone) {
     onDone(cents);
   });
   sheet.append(amount, keys, ok);
+}
+
+// Línea que separa la resta del total, partida en dos: en tinta lo que pagas tú y a rayas lo que te devuelven.
+export function shareBar() {
+  const el = html(`<div class="parte-tuya" aria-hidden="true"><i></i><b></b></div>`);
+  el.set = (paid, shared) => {
+    const back = paid > 0 ? Math.min(1, shared / paid) : 0;
+    el.firstElementChild.style.flexGrow = 1 - back;
+    el.lastElementChild.style.flexGrow = back;
+    el.lastElementChild.hidden = !back;
+  };
+  return el;
+}
+
+// Hoja "Pago compartido": una resta de arriba abajo. Pagaste − te devuelven = al final pagas. paid y shared, en céntimos. onDone recibe
+// { cents, parts }: parts es entre cuántos se ha repartido (null si se ha escrito), para rehacer la cuenta si cambia el importe. cents 0 = ya no es compartido.
+export function sharedSheet({ paid, shared = 0, parts = null }, onDone) {
+  const { sheet, close } = openSheet("¿Cuánto te devuelven?");
+  sheet.classList.add("compartir");
+  const split = (n) => paid - Math.round(paid / n);
+  const typed = (c) => (c / 100).toFixed(c % 100 ? 2 : 0).replace(".", ",");
+  let cents = shared;
+  let by = parts;
+  const sum = html(`
+    <div class="resta">
+      <div class="pagado"><span>Pagaste</span><b data-p></b></div>
+      <div class="escribe"><span>Te devuelven</span><b><span data-sign>−</span><span data-v></span><i class="caret" aria-hidden="true"></i><em>€</em></b></div>
+      <div class="total" aria-live="polite"><span>Al final pagas</span><b data-m></b></div>
+    </div>
+  `);
+  const q = (x) => sum.querySelector(x);
+  const bar = shareBar();
+  const chips = html(`<div class="partes" role="group" aria-label="Repartir a partes iguales"></div>`);
+  const options = [[2, "A medias"], [3, "Entre 3"], [4, "Entre 4"]].map(([n, text]) => {
+    const b = html(`<button type="button" class="chip" data-press>${text}</button>`);
+    b.addEventListener("click", () => {
+      keys.setValue(typed(split(n)));
+      by = n;
+      draw();
+    });
+    b.n = n;
+    return b;
+  });
+  chips.append(...options);
+  const ok = html(`<button type="button" class="btn btn-lima">Listo</button>`);
+  const keys = keypad({
+    ops: true,
+    onChange: (v) => {
+      cents = Math.max(0, calcCents(v));
+      by = null;
+      q("[data-v]").textContent = v === "" ? "0" : isSum(v) ? sumShown(v) : typedAmount(v);
+      q("[data-v]").style.fontSize = q("[data-v]").textContent.length > 8 ? "20px" : "";
+      q(".escribe").classList.toggle("vacio", v === "");
+      draw();
+    },
+  });
+  function draw() {
+    const over = cents >= paid;
+    bar.set(paid, cents);
+    q("[data-p]").textContent = euros(paid);
+    q("[data-m]").textContent = over ? "—" : euros(paid - cents);
+    for (const b of options) {
+      b.classList.toggle("on", b.n === by);
+      b.classList.toggle("papel", b.n === by);
+      b.style.background = b.n === by ? "#A9D8FF" : "";
+      b.setAttribute("aria-pressed", b.n === by ? "true" : "false");
+    }
+    ok.disabled = !cents || over;
+    ok.textContent = over ? "Tiene que ser menos de " + euros(paid) : "Listo";
+  }
+  ok.addEventListener("click", () => {
+    close();
+    onDone({ cents, parts: by });
+  });
+  q(".escribe").after(chips, bar); // los atajos, junto a lo que rellenan
+  sheet.append(sum, keys, ok);
+  if (shared) {
+    const off = html(`<button type="button" class="link-u" style="display:block;margin:12px auto 0;font-size:15px">No fue compartido</button>`);
+    off.addEventListener("click", () => {
+      close();
+      onDone({ cents: 0, parts: null });
+    });
+    sheet.append(off);
+  }
+  keys.setValue(shared ? typed(shared) : "");
+  by = parts;
+  draw();
 }
 
 // Ficha de categoría para las rejillas (.chips-fill): icono y nombre, siempre igual en toda la app.

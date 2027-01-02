@@ -2,7 +2,7 @@
 // No hace falta ninguna tarea programada: al pedir un mes se apuntan los que ya tocaban.
 import { activeIn, categoriesStmt, choosable } from "./categories.js";
 import { normalize } from "./merchants.js";
-import { dateKey, isFuture, json, monthKey, readJson, shiftMonth } from "./util.js";
+import { dateKey, isFuture, json, monthKey, readJson, shiftMonth, validShared } from "./util.js";
 
 const MAX_MONTHS = 120; // lo más lejos que se puede poner el último cobro
 const MAX_BACK = 12; // si no se abre la app en más de un año, no se apuntan los más antiguos
@@ -42,6 +42,7 @@ export function upcomingFixed(rows, month, categories, now = Date.now()) {
         id: null,
         fixedId: f.id,
         amountCents: f.amount_cents,
+        sharedCents: f.shared_cents,
         merchant: f.name,
         noMerchant: f.merchant_key === "" ? 1 : 0,
         concept: f.concept,
@@ -88,9 +89,9 @@ export async function applyFixed(env, userId, rows) {
     for (const m of months) {
       stmts.push(
         env.DB.prepare(
-          `INSERT INTO charges (user_id, amount_cents, merchant_raw, merchant_key, merchant_name, card_id, category_id, status, source, occurred_at, created_at, concept, ingest_key)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?, ?, ?) ON CONFLICT(user_id, ingest_key) DO NOTHING`
-        ).bind(userId, f.amount_cents, f.name, f.merchant_key, f.name, f.card_id, catIn(f, m), catIn(f, m) ? "done" : "pending", dueDate(m, f.day), Date.now(), f.concept, `fijo:${f.id}:${m}`)
+          `INSERT INTO charges (user_id, amount_cents, merchant_raw, merchant_key, merchant_name, card_id, category_id, status, source, occurred_at, created_at, concept, ingest_key, shared_cents)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?, ?, ?, ?) ON CONFLICT(user_id, ingest_key) DO NOTHING`
+        ).bind(userId, f.amount_cents, f.name, f.merchant_key, f.name, f.card_id, catIn(f, m), catIn(f, m) ? "done" : "pending", dueDate(m, f.day), Date.now(), f.concept, `fijo:${f.id}:${m}`, f.shared_cents)
       );
     }
     stmts.push(env.DB.prepare("UPDATE fixed_expenses SET last_month = ? WHERE id = ? AND last_month < ?").bind(months[months.length - 1], f.id, months[months.length - 1]));
@@ -104,10 +105,10 @@ export async function createFixed(env, userId, c) {
   const before = shiftMonth(monthKey(Date.now()), -1);
   const month = monthKey(c.when);
   const res = await env.DB.prepare(
-    `INSERT INTO fixed_expenses (user_id, name, merchant_key, concept, amount_cents, category_id, card_id, day, last_month, created_at, client_key, end_month)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO fixed_expenses (user_id, name, merchant_key, concept, amount_cents, category_id, card_id, day, last_month, created_at, client_key, end_month, shared_cents)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
-    .bind(userId, c.name, c.key, c.concept, c.amount, c.categoryId, c.cardId, Number(dateKey(c.when).slice(8)), month > before ? month : before, Date.now(), c.clientKey, c.endMonth)
+    .bind(userId, c.name, c.key, c.concept, c.amount, c.categoryId, c.cardId, Number(dateKey(c.when).slice(8)), month > before ? month : before, Date.now(), c.clientKey, c.endMonth, c.shared)
     .run();
   return res.meta.last_row_id;
 }
@@ -150,7 +151,7 @@ export function calendarOf(now) {
 async function list(env, user) {
   const [rowsRes, catsRes, cardsRes] = await env.DB.batch([
     env.DB.prepare(
-      `SELECT id, name, merchant_key = '' AS noMerchant, concept, amount_cents AS amountCents, category_id AS categoryId, card_id AS cardId, day, last_month AS lastMonth, end_month AS endMonth
+      `SELECT id, name, merchant_key = '' AS noMerchant, concept, amount_cents AS amountCents, shared_cents AS sharedCents, category_id AS categoryId, card_id AS cardId, day, last_month AS lastMonth, end_month AS endMonth
        FROM fixed_expenses WHERE user_id = ? AND (end_month IS NULL OR end_month > last_month) ORDER BY day, id`
     ).bind(user.id),
     categoriesStmt(env, user.id),
@@ -184,8 +185,10 @@ async function update(request, env, user, id) {
   }
   const typed = String(b.merchant || "").trim().slice(0, 80);
   const concept = String(b.concept || "").trim().slice(0, 80) || null;
-  const old = await env.DB.prepare("SELECT last_month, end_month FROM fixed_expenses WHERE id = ? AND user_id = ?").bind(id, user.id).first();
+  const old = await env.DB.prepare("SELECT last_month, end_month, shared_cents FROM fixed_expenses WHERE id = ? AND user_id = ?").bind(id, user.id).first();
   if (!old) return json({ error: "Ese gasto fijo ya no existe." }, 404);
+  const shared = b.sharedCents === undefined ? (amount > 0 ? old.shared_cents : 0) : b.sharedCents;
+  if (!validShared(shared, amount)) return json({ error: "Lo que te devuelven tiene que ser menos de lo que pagaste." }, 400);
   const wait = (await waitingMonths(env, user.id)).get(id);
   const last = wait ? shiftMonth(wait, -1) : old.last_month;
   const end = b.endMonth === undefined ? old.end_month : b.endMonth;
@@ -195,15 +198,15 @@ async function update(request, env, user, id) {
     ...(paid
       ? [
           env.DB.prepare(
-            "UPDATE charges SET merchant_raw = ?1, merchant_name = ?1, merchant_key = ?2, concept = ?3, amount_cents = ?4, category_id = ?5, card_id = ?6, status = 'done' WHERE id = ?7 AND user_id = ?8"
-          ).bind(typed || cat.name, normalize(typed), concept, amount, cat.id, cardId, paid, user.id),
+            "UPDATE charges SET merchant_raw = ?1, merchant_name = ?1, merchant_key = ?2, concept = ?3, amount_cents = ?4, category_id = ?5, card_id = ?6, shared_cents = ?9, status = 'done' WHERE id = ?7 AND user_id = ?8"
+          ).bind(typed || cat.name, normalize(typed), concept, amount, cat.id, cardId, paid, user.id, shared),
         ]
       : []),
     // El que esperaba a su día se quita y vuelve a salir con los datos nuevos.
     ...(wait ? [dropWaiting(env, user.id, id, wait)] : []),
     env.DB.prepare(
-      "UPDATE fixed_expenses SET name = ?, merchant_key = ?, concept = ?, amount_cents = ?, category_id = ?, card_id = ?, day = ?, last_month = ?, end_month = ? WHERE id = ? AND user_id = ?"
-    ).bind(typed || cat.name, normalize(typed), concept, amount, cat.id, cardId, b.day, last, end, id, user.id),
+      "UPDATE fixed_expenses SET name = ?, merchant_key = ?, concept = ?, amount_cents = ?, category_id = ?, card_id = ?, day = ?, last_month = ?, end_month = ?, shared_cents = ? WHERE id = ? AND user_id = ?"
+    ).bind(typed || cat.name, normalize(typed), concept, amount, cat.id, cardId, b.day, last, end, shared, id, user.id),
   ]);
   return json({ ok: true });
 }

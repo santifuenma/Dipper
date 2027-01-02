@@ -51,6 +51,9 @@ const dateKeyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid",
 export const dateKey = (ts) => dateKeyFmt.format(ts);
 
 // Los días que aún no han llegado no cuentan como gastados.
+// Lo que te devuelven de un pago compartido, en céntimos: entero, de 0 al tope, y solo en un gasto (importe positivo).
+export const validShared = (shared, amount) => Number.isInteger(shared) && shared >= 0 && shared <= 100000000 && (shared === 0 || amount > 0);
+
 export const isFuture = (ts, now = Date.now()) => dateKey(ts) > dateKey(now);
 
 // Mes n meses después (o antes, si es negativo): "2026-12", 1 → "2027-01"

@@ -110,6 +110,7 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
 | Multiplicar, dividir (teclado) | `ICON.times`, `ICON.divide` |
 | Efectivo | `ICON.cash` |
 | Devolución | `ICON.refund` |
+| Pago compartido | `ICON.shared` |
 
 ## Espacios y posiciones
 

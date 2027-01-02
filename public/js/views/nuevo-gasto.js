@@ -7,7 +7,7 @@ import { waves } from "../olas.js";
 import { busy, html, ICON, iconSize } from "../dom.js";
 import { dateText, dayKey, dayLabel, dayTitle, euros, eurosInt, inMonth, leftShown, monthKey, monthLabel, shiftMonth, typedAmount } from "../format.js";
 import { categoryIcon } from "../icons.js";
-import { cardSheet, keypad, limitSheet, newCategorySheet, openSheet } from "../components.js";
+import { cardSheet, keypad, limitSheet, newCategorySheet, openSheet, sharedSheet } from "../components.js";
 
 const MAX = 100000000; // 1.000.000 €, como en el servidor
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -24,7 +24,7 @@ export function renderNuevoGasto(params) {
   const editing = !!(fixedId || wait);
   const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
   let clientKey = wait ? wait.key : newKey(); // la misma mientras se reintenta: no se apunta dos veces
-  const clean = () => ({ refund: false, repeat: false, months: null, picked: false, amount: "", cat: null, date: "hoy", other: null });
+  const clean = () => ({ refund: false, repeat: false, months: null, picked: false, amount: "", cat: null, date: "hoy", other: null, shared: 0, parts: null });
   const st = { ...clean(), repeat: params.get("repetir") === "1", merchants: [], card: null, cats: [], cards: [], month: null, saving: false };
 
   const el = html(`
@@ -39,6 +39,7 @@ export function renderNuevoGasto(params) {
         <div class="cifra">
           <div data-cuenta></div>
           <div data-valor aria-live="polite"><span data-n></span><span class="caret" aria-hidden="true"></span><span style="font-size:.44em;letter-spacing:0;font-weight:700">€</span></div>
+          <button type="button" data-share class="chip compartido" data-press>${ICON.shared}<span></span></button>
         </div>
         <div class="datos"><div data-datos></div><span aria-hidden="true"></span><div data-tipo></div></div>
         <div data-keys-box></div>
@@ -76,7 +77,8 @@ export function renderNuevoGasto(params) {
   `);
 
   const q = (s) => el.querySelector(s);
-  const cents = () => calcCents(st.amount) * (st.refund ? -1 : 1);
+  // Lo que cuenta es tu parte: lo pagado menos lo que ponen los demás.
+  const cents = () => calcCents(st.amount) * (st.refund ? -1 : 1) - st.shared;
   const valid = () => calcCents(st.amount) > 0 && calcCents(st.amount) <= MAX;
   const fail = (text) => el.querySelectorAll(".error").forEach((e) => (e.textContent = text));
 
@@ -101,10 +103,26 @@ export function renderNuevoGasto(params) {
     n.style.color = st.amount === "" ? "var(--line-dash)" : "";
     const long = n.textContent.length;
     q("[data-valor]").style.setProperty("--k", long <= 5 ? 1 : long <= 6 ? 0.86 : long <= 8 ? 0.66 : long <= 10 ? 0.53 : 0.4);
+    // Si cambia el importe, se rehace el reparto; si lo de los demás ya no cabe, se quita.
+    if (st.parts) st.shared = value - Math.round(value / st.parts);
+    if (st.refund || st.shared >= value) Object.assign(st, { shared: 0, parts: null });
+    const share = q("[data-share]");
+    share.style.visibility = valid() && !st.refund ? "visible" : "hidden";
+    share.lastElementChild.textContent = st.shared ? `Al final pagas ${euros(cents())}` : "Fue compartido";
+    share.classList.toggle("on", !!st.shared);
+    share.classList.toggle("papel", !!st.shared);
+    share.style.background = st.shared ? "#A9D8FF" : "";
     const next = q("[data-next]");
     next.disabled = !valid();
     next.textContent = value > MAX ? "Es demasiado dinero" : valid() ? "Elegir categoría" : sum && !/[+−×÷]$/.test(st.amount) ? "La cuenta tiene que dar más de 0 €" : "Escribe el importe";
   }
+
+  q("[data-share]").addEventListener("click", () =>
+    sharedSheet({ paid: calcCents(st.amount), shared: st.shared, parts: st.parts }, ({ cents, parts }) => {
+      Object.assign(st, { shared: cents, parts });
+      drawAmount();
+    })
+  );
 
   // En una sola línea: a la izquierda, fecha y con qué se paga (ya rellenas, abren una hoja); a la derecha, lo que se enciende.
   const pill = (icon, text, onClick) => {
@@ -456,7 +474,7 @@ export function renderNuevoGasto(params) {
     done.style.setProperty("--color", cat.color);
     done.querySelector(".ic-circle").style.background = cat.color;
     done.querySelector("[data-title]").textContent = "Guardado en " + cat.name;
-    done.querySelector("[data-sub]").textContent = `${euros(body.amountCents)} · ${card ? card.name : "Efectivo"} · ${body.repeat ? "cada mes" + (body.endMonth ? " hasta " + monthLabel(body.endMonth) : "") : dayLabel(body.date)}`;
+    done.querySelector("[data-sub]").textContent = `${body.sharedCents ? `Pagas ${euros(body.amountCents)} de ${euros(body.amountCents + body.sharedCents)}` : euros(body.amountCents)} · ${card ? card.name : "Efectivo"} · ${body.repeat ? "cada mes" + (body.endMonth ? " hasta " + monthLabel(body.endMonth) : "") : dayLabel(body.date)}`;
     const left = done.querySelector("[data-left]");
     if (offline) {
       left.textContent = "Pendiente de enviar";
@@ -521,7 +539,7 @@ export function renderNuevoGasto(params) {
     done.animate([{ transform: "none" }, { transform: "translateY(-102%)" }], { duration: 420, easing: "cubic-bezier(.5,0,.3,1)", fill: "forwards" }).finished.then(() => done.remove(), () => done.remove());
   }
 
-  const dataNow = () => ({ amountCents: cents(), merchant: merchant.value.trim(), concept: conceptOf(), categoryId: st.cat, cardId: st.card });
+  const dataNow = () => ({ amountCents: cents(), sharedCents: st.shared, merchant: merchant.value.trim(), concept: conceptOf(), categoryId: st.cat, cardId: st.card });
 
   // Gasto fijo con el pago de este mes ya cobrado: se pregunta si el cambio vale también para él. Cerrar la hoja no guarda nada.
   function askThisMonth() {
@@ -559,7 +577,7 @@ export function renderNuevoGasto(params) {
         const res = await api("/charges", body);
         if (wait) {
           // Había llegado al servidor sin que lo supiéramos: se le pasan las correcciones.
-          if (res.already) await api("/charges/" + res.id, { amountCents: body.amountCents, categoryId: body.categoryId, cardId: body.cardId, date: body.date, concept: body.concept, ...(body.merchant ? { merchant: body.merchant } : {}) });
+          if (res.already) await api("/charges/" + res.id, { amountCents: body.amountCents, sharedCents: body.sharedCents, categoryId: body.categoryId, cardId: body.cardId, date: body.date, concept: body.concept, ...(body.merchant ? { merchant: body.merchant } : {}) });
           dequeue(wait.key);
           return back("/historial");
         }
@@ -617,7 +635,7 @@ export function renderNuevoGasto(params) {
         const f = data.items.find((x) => x.id === fixedId);
         if (!f) throw new Error("Ese gasto fijo ya no existe.");
         const cat = data.categories.find((c) => c.id === f.categoryId);
-        Object.assign(st, { cats: data.categories, cards: data.cards, cat: f.categoryId, firstCat: f.categoryId, card: f.cardId, picked: true, refund: f.amountCents < 0, date: "otra" });
+        Object.assign(st, { cats: data.categories, cards: data.cards, cat: f.categoryId, firstCat: f.categoryId, card: f.cardId, picked: true, refund: f.amountCents < 0, shared: f.sharedCents || 0, date: "otra" });
         // El 31 se conserva aunque el próximo mes sea más corto.
         st.other = new Date(2026, 0, f.day, 12).getTime();
         st.next = f.nextMonth;
@@ -626,7 +644,7 @@ export function renderNuevoGasto(params) {
         concept.value = f.concept || "";
         if (merchant.value) showPlace();
         st.firstCard = f.cardId;
-        keys.setValue(typed(f.amountCents));
+        keys.setValue(typed(f.amountCents + st.shared));
         st.charged = f.charged;
         st.before = JSON.stringify(dataNow());
         drawData();
@@ -643,11 +661,11 @@ export function renderNuevoGasto(params) {
       st.firstCard = st.card = data.cardId; // la del último gasto a mano
       if (wait) {
         const w = wait.body;
-        Object.assign(st, { cat: st.cats.some((c) => c.id === w.categoryId) ? w.categoryId : null, card: w.cardId, picked: true, refund: w.amountCents < 0, repeat: !!w.repeat, months: w.endMonth ? monthsFrom(monthKey(w.date), w.endMonth) : null, date: { hoy: "hoy", ayer: "ayer" }[dayLabel(w.date)] || "otra", other: w.date });
+        Object.assign(st, { cat: st.cats.some((c) => c.id === w.categoryId) ? w.categoryId : null, card: w.cardId, picked: true, refund: w.amountCents < 0, shared: w.sharedCents || 0, repeat: !!w.repeat, months: w.endMonth ? monthsFrom(monthKey(w.date), w.endMonth) : null, date: { hoy: "hoy", ayer: "ayer" }[dayLabel(w.date)] || "otra", other: w.date });
         merchant.value = w.merchant || "";
         concept.value = w.concept || "";
         if (merchant.value) showPlace();
-        keys.setValue(typed(w.amountCents));
+        keys.setValue(typed(w.amountCents + st.shared));
       }
       drawData();
       if (!q('[data-paso="2"]').hidden) drawCats();

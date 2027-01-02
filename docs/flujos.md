@@ -256,3 +256,15 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 | Deshacer un borrado | El pago pasa a `deleted_charges` y vuelve igual con `/restore`. A los 30 días se borra del todo (también con la cuenta). Si su categoría ya no existe, vuelve a Por revisar. | `remove()` y `restore()` en `charges.js` |
 | Comparar meses | De 6 a 12 meses con total, presupuesto de cada uno, el anterior y su reparto por categoría. El mes en marcha se compara hasta el mismo día. | `compare()` en `charges.js` |
 | Lo que queda | `leftCents` = presupuesto del mes − total. Es la cifra grande del Inicio: "te quedan" o "te has pasado". | `monthSummary()` en `charges.js` |
+
+## Pago compartido
+
+| Regla | Detalle | Dónde |
+|---|---|---|
+| Qué se guarda | `amount_cents` es lo que pagas al final y `shared_cents`, lo que te devuelven; lo que se pagó es la suma. Así todas las cifras (mes, presupuesto, avisos) cuentan solo tu parte sin tocar sus consultas. | `0023_pago_compartido.sql` |
+| Cuándo cuenta | Desde que se marca, aunque aún no te lo hayan devuelto. | |
+| Dónde se marca | Nuevo gasto, Pago y Por revisar, con la misma hoja (`sharedSheet`). Una devolución no se puede compartir. | `components.js` |
+| Cada mes | El gasto fijo guarda también lo que te devuelven y lo repite en cada cobro. | `fixed.js` |
+| Repetidos | Se comparan por lo que se pagó, no por lo que queda tras la resta. | `markRepeated()` |
+| CSV | "Importe" es lo que pagas al final; "Pagado" y "Te devuelven" van en dos columnas al final. | `exportCsv()` |
+| Por revisar | Elegir la categoría la marca; se guarda con el botón de abajo. Lo habitual viene ya marcado. | `por-revisar.js` |
