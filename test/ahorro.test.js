@@ -3,7 +3,7 @@ import { env } from "cloudflare:test";
 import { expect, it } from "vitest";
 import { isPayday, lastPay, lastWorkday } from "../src/payday.js";
 import { savingsNotice } from "../src/notices.js";
-import { savingsTurn } from "../src/savings.js";
+import { savingsTurn, spareOf } from "../src/savings.js";
 import { cuenta } from "./ayuda.js";
 
 const mover = (m, n) => { const [y, mo] = m.split("-").map(Number); return new Date(Date.UTC(y, mo - 1 + n, 1)).toISOString().slice(0, 7); };
@@ -114,4 +114,55 @@ it("el recorte protege el ahorro, pero el mes no está agotado mientras quede si
   expect(await mesDe(a)).toMatchObject({ leftCents: 70000, plan: { uncoveredCents: 0 } });
   await a.call("/savings", { month: hoy, cents: 80000 });
   expect(await mesDe(a)).toMatchObject({ leftCents: -10000, plan: { uncoveredCents: 10000 } });
+});
+
+it("comparar el ahorro: lo apartado más lo que sobró, y los meses sin apuntar", async () => {
+  const { a, hoy } = await conNomina({ savingsCents: 30000 });
+  const comparar = async () => (await a.call("/compare")).data;
+  expect(await comparar()).toMatchObject({ savedTotalCents: 0, averageSavedCents: null, toSave: { month: hoy, cents: 30000, leftCents: 170000 }, months: [{ saved: null }] });
+  await a.call("/savings", { month: hoy, cents: 30000 });
+  const [uid] = (await env.DB.prepare("SELECT user_id AS id FROM savings").all()).results;
+  await env.DB.prepare("INSERT INTO leftovers (user_id, month, choice, cents, created_at) VALUES (?, ?, 'ahorro', 12000, 0), (?, ?, 'nada', 9900, 0)").bind(uid.id, mover(hoy, -1), uid.id, mover(hoy, -2)).run();
+  const { months, ...d } = await comparar();
+  expect(d).toMatchObject({ savedTotalCents: 42000, toSave: null, averageSavedCents: null });
+  expect(months.map((m) => m.saved && m.saved.cents)).toEqual([12000, 30000]); // empieza en el primer mes con ahorro; "nada" no lo es
+  expect(months[1]).toMatchObject({ savedBeforeCents: 12000, saved: { asideCents: 30000, leftoverCents: 0, past: false } });
+});
+
+it("ahorro de un mes pasado: se apunta, se cambia y se quita sin tocar su presupuesto", async () => {
+  const { a, hoy } = await conNomina({ savingsCents: 30000 });
+  const antes = mover(hoy, -1);
+  await a.call("/budget", { month: antes, only: true, incomeCents: 200000, savingsCents: 30000, monthlyBudgetCents: 0, categories: [] });
+  const previo = await mesDe(a, antes);
+  const apuntar = async (month, cents) => (await a.call("/savings/past", { month, cents })).status;
+  const mes = async (m) => (await a.call("/compare")).data.months.find((x) => x.month === m);
+  for (const [m, c] of [[hoy, 100], [mover(hoy, -13), 100], ["x", 100], [antes, -1], [antes, 1.5], [antes, 100000001]]) expect(await apuntar(m, c)).toBe(400);
+  expect(await apuntar(antes, 20000)).toBe(200);
+  expect(await apuntar(antes, 25000)).toBe(200);
+  expect((await mes(antes)).saved).toEqual({ cents: 25000, asideCents: 25000, past: true, leftoverCents: 0 });
+  const { savedTotalCents, ...despues } = await mesDe(a, antes);
+  expect(savedTotalCents).toBe(25000);
+  expect({ ...despues, savedTotalCents: 0 }).toEqual(previo); // todo lo demás de aquel mes, igual
+  expect((await a.call("/savings/undo", { month: antes })).status).toBe(404); // no es de los confirmados
+  // Cambiar el presupuesto de aquel mes no cambia lo apuntado a mano.
+  await a.call("/budget", { month: antes, only: true, incomeCents: 200000, savingsCents: 10000, monthlyBudgetCents: 0, categories: [] });
+  expect((await mes(antes)).saved.cents).toBe(25000);
+  expect(await apuntar(antes, 0)).toBe(200);
+  expect((await a.call("/compare")).data.savedTotalCents).toBe(0);
+  // Si ya estaba confirmado, no se pisa.
+  await a.call("/savings", { month: antes, cents: 10000 });
+  expect(await apuntar(antes, 5000)).toBe(409);
+  // Confirmarlo después sí manda sobre lo apuntado a mano.
+  const mas = mover(hoy, -2);
+  await a.call("/budget", { month: mas, only: true, incomeCents: 200000, savingsCents: 10000, monthlyBudgetCents: 0, categories: [] });
+  await apuntar(mas, 5000);
+  await a.call("/savings", { month: mas, cents: 10000 });
+  expect((await mes(mas)).saved).toMatchObject({ cents: 10000, past: false });
+});
+
+it("lo apuntado a mano no se vuelve a ofrecer como dinero que sobró", () => {
+  const budget = { monthly: 170000, savingsCents: 30000 };
+  expect(spareOf(budget, [], "2026-12")).toBe(200000);
+  expect(spareOf(budget, [{ month: "2026-12", cents: 30000, past: 1 }], "2026-12")).toBe(170000);
+  expect(spareOf(budget, [{ month: "2026-12", cents: 30000, past: 0 }], "2026-12")).toBe(170000);
 });

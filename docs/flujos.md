@@ -254,7 +254,9 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 | Repartir / Ajustar | `POST /api/budget/fit` devuelve el reparto que suma justo el objetivo, en euros enteros y en proporción a lo que tiene cada una (las de 0 siguen a 0; si todas lo están, a partes iguales). No guarda nada. Con `start: true`, el reparto de la bienvenida. | `fitBudget()` en `budget.js` |
 | Pago repetido | Mismo comercio, importe y tarjeta en 10 minutos: el segundo lleva `repeatedOf`. No cuentan los gastos fijos. "No, son distintos" (`notRepeated`) lo recuerda en `charges.not_repeated`. | `markRepeated()` en `charges.js` |
 | Deshacer un borrado | El pago pasa a `deleted_charges` y vuelve igual con `/restore`. A los 30 días se borra del todo (también con la cuenta). Si su categoría ya no existe, vuelve a Por revisar. | `remove()` y `restore()` en `charges.js` |
-| Comparar meses | Hasta 12 meses, desde el primero con pagos, con total, presupuesto de cada uno, el anterior y su reparto por categoría. El mes en marcha se compara hasta el mismo día. | `compare()` en `charges.js` |
+| Comparar meses | Hasta 12 meses, desde el primero con pagos o ahorro, con total, presupuesto de cada uno, el anterior y su reparto por categoría. El mes en marcha se compara hasta el mismo día. | `compare()` en `charges.js` |
+| Comparar el ahorro | `saved` de cada mes = lo apartado (`savings`) + lo que sobró y se guardó (`leftovers`), o null si no se apuntó nada. Nunca se calcula restando los gastos al dinero del mes: un pago sin apuntar parecería ahorro. | `compare()` en `charges.js` |
+| Ahorro de un mes pasado | `POST /api/savings/past` { month, cents }, hasta 12 meses atrás y solo si ese mes no tiene ahorro apuntado; 0 lo quita. Se guarda con `savings.planned_cents = -1`: suma en lo ahorrado, no cambia el presupuesto de aquel mes y se descuenta de lo que sobró de él, para no contarlo dos veces. | `savings.js` |
 | Lo que queda | `leftCents` = presupuesto del mes − total. Es la cifra grande del Inicio: "te quedan" o "te has pasado". | `monthSummary()` en `charges.js` |
 
 ## Pago compartido

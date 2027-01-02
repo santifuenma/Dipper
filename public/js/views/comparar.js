@@ -1,19 +1,23 @@
 // Pantalla "Comparar": la conclusión (cuánto más o menos que el mes anterior y por qué), una barra por mes junto a la media y, debajo, en qué
 // se ha gastado más y en qué menos, con las cifras de los dos meses.
+// Arriba, lo gastado y lo ahorrado del mes: el que se toca manda en la conclusión, la gráfica y la lista.
 // Los primeros días del mes no se compara (ver compareParts). Las cifras vienen calculadas de /api/compare.
-import { onReturn, swr } from "../api.js";
-import { html, ICON } from "../dom.js";
+import { api, changed, onReturn, swr } from "../api.js";
+import { html, ICON, iconSize } from "../dom.js";
 import { changeText, COMPARE_FROM, compareParts, conclusion, eurosInt, monthLabel, shiftMonth } from "../format.js";
 import { categoryIcon } from "../icons.js";
-import { tabBar } from "../components.js";
+import { askAmount, savingsSheet, tabBar, undoBar } from "../components.js";
+import { go } from "../nav.js";
 import { view } from "./inicio.js";
 
 const HEIGHT = 148; // la barra más alta
+const SAVED = { name: "Ahorro", color: "#98EBC6", icon: "aho" };
 const VISIBLE = 5; // meses a la vista; los demás, deslizando
 
 export function renderComparar() {
   let data = null;
   let sel = view.month;
+  let saving = false; // se está viendo el ahorro
 
   const el = html(`
     <div class="screen seccion comparar">
@@ -22,7 +26,10 @@ export function renderComparar() {
       </div>
       <div data-box hidden>
         <div data-what class="que-es"></div>
-        <div data-total class="euros"><span></span><em>€</em></div>
+        <div class="dos">
+          <button type="button" data-spent data-press><small>Has gastado</small><b></b></button>
+          <button type="button" data-saved data-press><small>Has ahorrado</small><b></b></button>
+        </div>
         <div data-why class="card-box" hidden><span data-ic class="ic-circle"></span><span><b></b><small></small></span></div>
         <div data-note class="frente"></div>
         <div data-chart class="grafica">
@@ -33,6 +40,7 @@ export function renderComparar() {
         </div>
         <div data-cats></div>
         <div data-empty hidden>No hay pagos en este mes ni en el anterior.</div>
+        <div data-more></div>
       </div>
       <div class="error" role="alert"></div>
     </div>
@@ -44,27 +52,31 @@ export function renderComparar() {
   const catOf = (id) => data.categories.find((c) => c.id === id) || { name: "Por revisar" };
 
   function bars(rise) {
-    const avg = data.averageCents;
-    const top = Math.max(1, avg || 0, ...data.months.map((m) => m.totalCents));
+    const of = (m) => (saving ? (m.saved ? m.saved.cents : null) : m.totalCents); // null: no se apuntó
+    const avg = saving ? data.averageSavedCents : data.averageCents;
+    const top = Math.max(1, avg || 0, ...data.months.map((m) => of(m) || 0));
     const height = (cents) => Math.max(12, Math.round((cents / top) * HEIGHT)) + "px";
     q("[data-chart]").hidden = data.months.length < 2; // un mes solo no se compara con nada
     q("[data-chart] > div").style.setProperty("--columnas", Math.min(VISIBLE, data.months.length) + (avg > 0 ? 1 : 0));
+    q("[data-chart]").classList.toggle("plana", !data.months.some((m) => of(m) > 0)); // sin nada que dibujar, más baja
     const mean = q("[data-avg]");
     mean.hidden = !(avg > 0);
     mean.querySelector("b").textContent = eurosInt(avg || 0);
     mean.querySelector("i").style.height = height(avg || 0);
+    q("[data-bars]").setAttribute("aria-label", saving ? "Ahorro de cada mes" : "Gasto de cada mes");
     q("[data-bars]").replaceChildren(
       ...data.months.map((m, i) => {
         const now = m.month === data.current;
+        const cents = of(m);
         const b = html(`<button type="button" class="mes" data-press><span><b></b><i></i></span><em></em><small></small></button>`);
         b.dataset.month = m.month;
-        b.setAttribute("aria-label", `${monthLabel(m.month)}${now ? ", hasta hoy" : ""}: ${eurosInt(m.totalCents)} €`);
-        b.querySelector("b").textContent = m.totalCents ? eurosInt(m.totalCents) : "";
+        b.setAttribute("aria-label", `${monthLabel(m.month)}${now ? ", hasta hoy" : ""}: ${cents === null ? "sin apuntar" : eurosInt(cents) + " €"}`);
+        b.querySelector("b").textContent = cents === null ? "–" : cents || saving ? eurosInt(cents) : "";
         b.querySelector("em").textContent = short(m.month);
         b.querySelector("small").textContent = now ? "hasta hoy" : "";
         const bar = b.querySelector("i");
-        bar.style.height = height(m.totalCents);
-        bar.classList.toggle("vacia", m.totalCents <= 0); // un mes sin pagos: hueco punteado
+        bar.style.height = cents === null ? "40px" : height(cents);
+        bar.classList.toggle("vacia", !(cents > 0)); // un mes sin pagos o sin ahorro: hueco punteado
         if (rise) bar.style.animation = `rise .5s cubic-bezier(.3,1.35,.5,1) ${i * 45}ms backwards`;
         b.addEventListener("click", () => {
           sel = m.month;
@@ -78,26 +90,122 @@ export function renderComparar() {
   }
 
   function mark() {
-    const base = compareParts(data.months.find((x) => x.month === sel)) ? shiftMonth(sel, -1) : ""; // con el que se compara
+    const m = data.months.find((x) => x.month === sel);
+    const base = (saving ? savedCompares(m) : compareParts(m)) ? shiftMonth(sel, -1) : ""; // con el que se compara
     for (const b of q("[data-bars]").children) {
       b.setAttribute("aria-pressed", b.dataset.month === sel ? "true" : "false");
       b.classList.toggle("base", b.dataset.month === base);
     }
   }
 
+  // El ahorro del mes en marcha no se compara: al acabar, lo que sobre también puede sumar.
+  const savedCompares = (m) => !!m.saved && m.savedBeforeCents !== null && m.month !== data.current;
+
+  function figures(m) {
+    const put = (btn, text, on) => {
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.classList.toggle("papel", on);
+      const b = btn.querySelector("b");
+      b.textContent = text || "Sin apuntar";
+      b.classList.toggle("sin", !text);
+      b.style.setProperty("--k", !text || text.length <= 6 ? 1 : text.length <= 7 ? 0.84 : 0.66);
+      if (text) b.append(html(`<em>€</em>`));
+    };
+    q("[data-what]").textContent = `En ${nameOf(m.month)}${m.month === data.current ? ", hasta hoy" : ""}`;
+    put(q("[data-spent]"), eurosInt(m.totalCents), !saving);
+    put(q("[data-saved]"), m.saved ? eurosInt(m.saved.cents) : "", saving);
+    el.classList.toggle("ahorrado", saving);
+  }
+
+  for (const [name, on] of [["spent", false], ["saved", true]])
+    q(`[data-${name}]`).addEventListener("click", () => {
+      if (saving === on) return;
+      saving = on;
+      bars(true);
+      detail();
+    });
+
+  // Ahorro: cuánto más o menos que el mes anterior, lo que se lleva en total y de dónde sale.
+  function savedDetail(m) {
+    const last = nameOf(shiftMonth(m.month, -1));
+    const name = nameOf(m.month);
+    const now = m.month === data.current;
+    const why = q("[data-why]");
+    why.hidden = !savedCompares(m);
+    if (!why.hidden) {
+      const { text } = changeText(m.saved.cents, m.savedBeforeCents);
+      why.querySelector("b").textContent = `${text || "Lo mismo"} que en ${last}`;
+      why.querySelector("small").textContent = `Llevas ${eurosInt(data.savedTotalCents)}\u00a0€ ahorrados en total.`;
+      const ic = why.querySelector("[data-ic]");
+      ic.hidden = false;
+      paint(ic, SAVED);
+    }
+    q("[data-note]").hidden = !why.hidden || !m.saved;
+    q("[data-note]").textContent = now ? `Cuando acabe ${name} podrás compararlo con ${last}.` : `No apuntaste ahorro en ${last} para comparar.`;
+    q("[data-empty]").hidden = !!m.saved;
+    q("[data-empty]").textContent = now ? (data.toSave ? `Aún no has apartado tu ahorro de ${name}.` : `Aún no has elegido cuánto ahorrar en ${name}.`) : `No apuntaste ahorro en ${name}.`;
+    const button = (text, run) => {
+      const b = html(`<button type="button" class="btn btn-white"></button>`);
+      b.textContent = text;
+      b.addEventListener("click", run);
+      return b;
+    };
+    q("[data-more]").replaceChildren(
+      ...(m.saved ? [] : [now ? (data.toSave ? button("Apartar mi ahorro", () => savingsSheet(data.toSave)) : button("Elegir mi ahorro", () => ((view.month = data.current), go("/presupuesto")))) : button("Apuntar lo que ahorré", () => pastSheet(m))])
+    );
+    if (!m.saved) return q("[data-cats]").replaceChildren();
+    const line = (cat, title, text, cents) => {
+      const r = html(`<a><span data-ic class="ic-circle"></span><span data-n><b></b><small></small></span><span class="gastado"></span></a>`);
+      paint(r.querySelector("[data-ic]"), cat);
+      r.querySelector("b").textContent = title;
+      r.querySelector("small").textContent = text;
+      r.querySelector(".gastado").textContent = eurosInt(cents) + " €";
+      return r;
+    };
+    const box = html(`<div class="card-box grupo"></div>`);
+    if (m.saved.past) {
+      const r = line(SAVED, "Ahorro apuntado", "Toca para cambiarlo", m.saved.asideCents);
+      r.setAttribute("role", "button");
+      r.tabIndex = 0;
+      r.dataset.press = "";
+      r.addEventListener("click", () => pastSheet(m));
+      r.addEventListener("keydown", (e) => e.key === "Enter" && pastSheet(m));
+      box.append(r);
+    } else if (m.saved.asideCents !== null) box.append(line(SAVED, "Apartado", "Lo que confirmaste", m.saved.asideCents));
+    if (m.saved.leftoverCents) box.append(line({ color: "#CDB6FF", svg: ICON.calendar }, "Lo que sobró", "Lo guardaste al acabar el mes", m.saved.leftoverCents));
+    q("[data-cats]").replaceChildren(html(`<h2>De dónde sale</h2>`), box);
+  }
+
+  // Escribir lo que se ahorró en un mes pasado.
+  function pastSheet(m) {
+    const old = m.saved ? m.saved.asideCents : 0;
+    const name = nameOf(m.month);
+    const save = (cents) => api("/savings/past", { month: m.month, cents }).then(changed);
+    const run = async (cents) => {
+      if (cents === old) return;
+      q(".error").textContent = "";
+      try {
+        await save(cents);
+        undoBar(cents ? `${eurosInt(cents)} € de ahorro en ${name}` : `Sin ahorro en ${name}`, () => save(old));
+      } catch (err) {
+        q(".error").textContent = err.message;
+      }
+    };
+    askAmount("Ahorro de " + name, SAVED, run, old || null, { label: "ese mes", text: "Tu presupuesto de ese mes no cambia.", remove: old ? { label: "Quitarlo", run: () => run(0) } : null });
+  }
+
   function detail() {
     const at = data.months.findIndex((x) => x.month === sel);
     const m = data.months[at];
+    figures(m);
+    if (saving) return savedDetail(m);
+    q("[data-more]").replaceChildren();
     const parts = compareParts(m);
     const last = nameOf(shiftMonth(m.month, -1));
     // Por qué no se compara: es pronto, o el mes anterior está vacío.
     const now = m.month === data.current;
     const soon = now && data.today < COMPARE_FROM && at > 0 && data.months[at - 1].totalCents > 0;
     const note = soon ? `Desde el día ${COMPARE_FROM} podrás compararlo con ${last}.` : `No hay pagos en ${last}${now && at > 0 ? ` a día ${data.today}` : ""} para comparar.`;
-    q("[data-what]").textContent = "Has gastado en " + nameOf(m.month);
-    const total = eurosInt(m.totalCents);
-    q("[data-total] > span").textContent = total;
-    q("[data-total]").style.setProperty("--k", total.length <= 5 ? 1 : total.length <= 7 ? 0.88 : 0.7);
     const cats = m.categories.filter((x) => x.cents || (parts && x.beforeCents)).map((x) => ({ ...x, name: catOf(x.id).name, ...changeText(x.cents, x.beforeCents) }));
     const why = q("[data-why]");
     why.hidden = !parts;
@@ -137,11 +245,13 @@ export function renderComparar() {
     q("[data-empty]").textContent = `No hay pagos en ${nameOf(m.month)}.`;
   }
 
-  function paintIcon(ic, id) {
-    const cat = catOf(id);
+  const paintIcon = (ic, id) => paint(ic, catOf(id));
+  // cat: { color, icon } de categoría o { color, svg }; sin icono, "Por revisar".
+  function paint(ic, cat) {
+    if (cat.svg) cat = { ...cat, icon: cat.svg };
     ic.style.background = cat.icon ? cat.color : "";
     ic.style.border = cat.icon ? "" : "1.5px dashed var(--line-dash)";
-    ic.innerHTML = cat.icon ? categoryIcon(cat.icon, 20) : ICON.alert;
+    ic.innerHTML = cat.svg ? iconSize(cat.svg, 20) : cat.icon ? categoryIcon(cat.icon, 20) : ICON.alert;
   }
 
   // Una categoría. Comparando: "nov 117 € → dic 72 €" y la diferencia en su pastilla; si no, solo lo gastado.

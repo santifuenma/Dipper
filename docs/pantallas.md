@@ -310,7 +310,8 @@ Un pago cada vez: se toca la categoría y se pasa al siguiente. No hay botón de
 ## Comparar
 
 - **Barra**: "Comparar", a la izquierda. El mes se elige tocando su barra en la gráfica.
-- **Cabecera**: "Has gastado en diciembre" y la cifra 58/800. Debajo, la *caja de conclusión*: "356 € más que en noviembre" y el porqué, "Sobre todo
+- **Cabecera**: "En diciembre" (o "En enero, hasta hoy") y las *dos cifras*, "Has gastado" y "Has ahorrado". La que se toca se pinta (lila o menta) y
+  manda en todo lo de abajo; al entrar, lo gastado. Debajo, la *caja de conclusión*: "356 € más que en noviembre" y el porqué, "Sobre todo
   por Ocio: 220 € más." (si explica entre la mitad y el total; si no, "Lo que más sube es Ocio: 220 € más."). El mes en marcha no se compara hasta el día 7:
   "Desde el día 7 podrás compararlo con diciembre."; si el anterior está vacío, "No hay pagos en diciembre para comparar."
 - **Gráfica**: primero la media de los meses cerrados, en una barra punteada que no se mueve, y una barra redonda por mes desde el primero con pagos
@@ -319,7 +320,12 @@ Un pago cada vez: se toca la categoría y se pasa al siguiente. No hay botón de
 - **Has gastado más en** / **Has gastado menos en**: las categorías que han cambiado, en dos listas; primero la que explica la conclusión y, en cada
   una, lo que más. Cada fila dice los dos meses, "nov 90 € → dic 310 €", y la diferencia en una pastilla. Al final, "Igual que en noviembre: Casa."
   Cuando no se compara hay una sola lista, **En qué has gastado**, de más a menos. Tocar una fila abre sus movimientos de ese mes.
-- **Datos**: `GET /api/compare`.
+- **Con el ahorro elegido**: la conclusión dice "220 € más que en noviembre" y "Llevas 1.070 € ahorrados en total."; la gráfica, en menta, lo ahorrado cada
+  mes (punteado y con "–", sin apuntar; la media sale con dos meses cerrados o más) y, debajo, **De dónde sale**: "Apartado" y "Lo que sobró". El mes en marcha no se compara:
+  "Cuando acabe enero podrás compararlo con diciembre."
+- **Mes sin ahorro**: "No apuntaste ahorro en noviembre." y **Apuntar lo que ahorré** (blanco), que abre la *Hoja de importe*; tocar después "Ahorro
+  apuntado" lo cambia o lo quita. En el mes en marcha: **Apartar mi ahorro** (abre la *Hoja del ahorro*) o, si no se ha elegido, **Elegir mi ahorro** (Presupuesto).
+- **Datos**: `GET /api/compare`, `POST /api/savings/past`.
 
 ## Ajustes
 
