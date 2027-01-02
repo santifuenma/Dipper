@@ -487,7 +487,7 @@ button.mes { cursor: pointer; }
 .reparto [data-fit] > span { font-weight: 700; text-decoration: underline; }
 .reparto [data-fit] > span:empty { display: none; }
 .reparto [data-bar] { display: flex; gap: 3px; height: 34px; }
-.reparto [data-bar] > i { flex: 0 1 0; min-width: 7px; box-sizing: border-box; border: 1.5px solid var(--line-soft); border-radius: 9px; background: var(--tinte); transform-origin: 0 50%; }
+.reparto [data-bar] > i { flex: 0 1 0; min-width: 7px; box-sizing: border-box; border: 1.5px solid var(--line-soft); border-radius: 9px; background: var(--color); transform-origin: 0 50%; } /* el mismo color que el círculo de su fila, también en oscuro */
 .reparto [data-bar] > .resto { border: 1.5px dashed var(--line-dash); background: transparent; }
 .reparto [data-rows] { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 12px -20px 0; padding: 0 20px 4px; display: flex; flex-direction: column; gap: 8px; }
 .reparto .grupo > button { width: 100%; border-width: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }

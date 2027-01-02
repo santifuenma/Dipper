@@ -124,7 +124,7 @@ El líquido sube al aparecer (900 ms).
 | **Caja de cuenta** | Caja con radio 28: tres bolitas de color + nombre 22/800 y correo 14/500. | `ajustes.js` |
 | **Fila de categoría (Ajustes)** | Caja: círculo de 40 con el icono de la categoría, nombre 16/700, `ICON.chevron`. | `categorias.js` |
 | **Fila de categoría (Presupuesto)** | En filas agrupadas: círculo de 38 con icono, nombre 16/700 con una barrita de 6 debajo (gastado ÷ tope, de su color; `--danger` si se pasa) e importe 18/800, con "te pasas 25 €" 13/700 debajo. Abre la *Hoja de pasos*. | `presupuesto.js` |
-| **Barra de reparto** | Alto 34, hueco 3, tramos de radio 9 con borde `--line-soft`, 7 de ancho como poco. Al cambiar, los tramos se estiran o encogen hasta su sitio. | `.reparto [data-bar]` |
+| **Barra de reparto** | Alto 34, hueco 3, tramos de radio 9 con borde `--line-soft`, del mismo color que el círculo de su fila (también en oscuro, sin apagarlo), 7 de ancho como poco. Al cambiar, los tramos se estiran o encogen hasta su sitio. | `.reparto [data-bar]` |
 | **Hoja "¿Hasta cuándo?"** | Como la hoja de pasos, de mes en mes: "3 meses" 42/800, "Último cobro" y su fecha, botón lima con lo elegido, **Sin límite** y, si ya estaba puesto, **No repetir**. | `limitSheet()` |
 | **Caja punteada** | Lo que aún no cuenta: "Todavía no cobrado" y "Pendiente de enviar". Fila agrupada con borde punteado, importe en `--muted`. "Todavía no cobrado" lleva su total junto al título. | `dashedList()`, `upcomingList()` |
 | **Pastilla de comparación** | 15/800 sobre menta si es menos o igual y melocotón si es más; al lado, con qué se compara 15/600 `--muted`. En Historial; sola (14), en cada categoría de Comparar. | `compareParts()`, `drawCompare()`, `.diferencia` |
