@@ -207,7 +207,8 @@ Historial y Presupuesto.
 
 - **Para qué**: todos los pagos en un solo sitio. Es una sección.
 - **Barra**: a la izquierda ‹ mes › (el mismo mes que las demás secciones); a la derecha, la lupa.
-- **Total**: lo gastado en el mes 58/800; debajo, "14 pagos" y la comparación con el mes anterior. Con un filtro, solo lo suyo.
+- **Total**: "Has gastado" 15/700 `--muted` y la cifra 58/800. Debajo, una *pastilla de comparación* ("230 € menos") y "que en diciembre a día 12";
+  con el mes en marcha no sale hasta el día 7, porque un recibo que cambia de día daría una diferencia que engaña. Con un filtro, solo lo suyo y sin comparar.
 - **Filtros**, que siempre caben enteros:
   - **Todas las tarjetas** abre la hoja "¿Qué tarjeta?" con lo gastado en cada una y **Sin tarjeta**. Al elegir, la ficha lleva su color
     y su nombre. No sale si solo hay una.
@@ -216,7 +217,7 @@ Historial y Presupuesto.
 - **Marcas**: "¿repetido?" punteado bajo el importe si parece apuntado dos veces. Los gastos sin enviar van arriba, en "Pendiente de
   enviar".
 - **Todavía no cobrado**: antes de los pagos, en una caja punteada, los que aún no han llegado a su día ("Se cobra el 5 de enero"), y
-  arriba "Faltan por cobrarse 729,00 €". No están en el total. Tocar uno abre el pago o, si aún no está apuntado, su gasto fijo.
+  junto al título lo que suman. No están en el total. Tocar uno abre el pago o, si aún no está apuntado, su gasto fijo.
 - **Buscar**: la lupa cambia el mes por el campo "Buscar en cualquier mes"; la lista pasa a ser la de todos los meses, con su total.
   **Quitar** vuelve a lo de antes.
 - **Con filtro** (`?tarjeta=` o `?categoria=`, `0` = sin): se abre desde una tarjeta, una categoría o Comparar como pantalla

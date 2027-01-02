@@ -80,7 +80,7 @@ export function monthSummary({ month, current, charges, cards, categories, month
 }
 
 // Lo gastado el mes anterior. Con el mes en marcha, solo hasta el mismo día, para comparar lo mismo con lo mismo.
-// null si no hubo nada (no hay con qué comparar).
+// day: ese día (el último, si el mes anterior es más corto). null si no hubo nada (no hay con qué comparar).
 export function previousMonth(rows, month, isCurrent, now = Date.now()) {
   const today = Number(dateKey(now).slice(8, 10));
   let cents = 0;
@@ -91,7 +91,9 @@ export function previousMonth(rows, month, isCurrent, now = Date.now()) {
     cents += r.cents;
     any = true;
   }
-  return any ? { month, totalCents: cents, sameDay: isCurrent } : null;
+  if (!any) return null;
+  const [y, m] = month.split("-").map(Number);
+  return { month, totalCents: cents, sameDay: isCurrent, day: isCurrent ? Math.min(today, new Date(Date.UTC(y, m, 0)).getUTCDate()) : null };
 }
 
 const CHARGE_COLS = `ch.id, ch.amount_cents AS amountCents, ch.shared_cents AS sharedCents, ch.merchant_name AS merchant, ch.merchant_raw AS merchantRaw,

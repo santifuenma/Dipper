@@ -220,7 +220,7 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 | Volver | La lista sigue por donde iba y el Historial conserva el filtro. | `restoreScroll()` en `nav.js`, `kept` en `historial.js` |
 | Presupuesto sin guardar | La barra se cambia por **Guardar** y **Descartar** hasta decidir. | `presupuesto.js` |
 | Buscar | Por comercio, nombre de Apple Pay, concepto, categoría, tarjeta o importe, en todos los meses; sin distinguir acentos ni mayúsculas. | `/api/search` |
-| Comparar | `previous` trae el mes anterior: en el mes actual, solo lo gastado hasta el mismo día (`sameDay`); en uno pasado, el mes entero. | `/api/month` |
+| Comparar | `previous` trae el mes anterior: en el mes actual, solo lo gastado hasta el mismo día (`sameDay`, y cuál es en `day`); en uno pasado, el mes entero. Historial no compara el mes en marcha hasta el día 7. | `/api/month` |
 | Cuadrar | Las tarjetas más "Sin tarjeta" (`noCardCents`) suman el total; las categorías más lo que está por revisar (`pendingCents`), también. | `/api/month` |
 | Descargar | Todos los pagos en un CSV para Excel o Numbers. En el iPhone se ofrece compartirlo. | `/api/export` |
 
