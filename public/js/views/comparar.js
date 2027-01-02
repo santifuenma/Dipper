@@ -54,6 +54,23 @@ export function renderComparar() {
   const nameOf = (m) => monthLabel(m).split(" ")[0];
   const catOf = (id) => data.categories.find((c) => c.id === id) || { name: "Por revisar" };
 
+  // La barra por dentro: un tramo por categoría, con su color, el mayor arriba. Solo se ve en el mes elegido.
+  // Lo muy pequeño se dibuja de 3 px para que no desaparezca, si la barra da para ello.
+  function split(m, tall) {
+    const cats = m.categories.filter((x) => x.cents > 0).sort((a, b) => b.cents - a.cents);
+    const fits = tall >= cats.length * 5;
+    const box = html(`<span class="barra-cats" aria-hidden="true"></span>`);
+    box.style.gap = fits ? "" : "0";
+    for (const x of cats) {
+      const part = document.createElement("span");
+      part.style.flexGrow = x.cents;
+      part.style.minHeight = fits ? "3px" : "0";
+      part.style.background = catOf(x.id).color || "var(--track)";
+      box.append(part);
+    }
+    return box;
+  }
+
   function bars(rise) {
     const of = (m) => (saving ? (m.saved ? m.saved.cents : null) : m.totalCents); // null: no se apuntó
     const avg = saving ? data.averageSavedCents : data.averageCents;
@@ -84,6 +101,8 @@ export function renderComparar() {
       const bar = b.querySelector("i");
       bar.style.height = cents === null ? "40px" : height(cents);
       bar.classList.toggle("vacia", !(cents > 0)); // un mes sin pagos o sin ahorro: hueco punteado
+      bar.replaceChildren(...(saving || !(cents > 0) ? [] : [split(m, Math.max(12, (cents / top) * HEIGHT))]));
+      bar.classList.toggle("dividida", !!bar.children.length);
       if (rise) bar.style.animation = `rise .5s cubic-bezier(.3,1.35,.5,1) ${i * 45}ms backwards`;
       if (!same)
         b.addEventListener("click", () => {
