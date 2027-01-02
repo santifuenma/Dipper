@@ -103,7 +103,7 @@ final class ExpenseQueueTests: XCTestCase {
         let box = BodyBox()
         StubProtocol.handler = { req in
             let body = bodyData(of: req)
-            if String(decoding: body, as: UTF8.self).contains("999") { return (400, #"{"error":"Elige una categoría."}"#) }
+            if String(decoding: body, as: UTF8.self).contains("\"amountCents\":999") { return (400, #"{"error":"Elige una categoría."}"#) }
             box.set(body)
             return (200, #"{"id":9,"already":true}"#)
         }
