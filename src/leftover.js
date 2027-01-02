@@ -2,7 +2,7 @@
 // Dipper no mueve dinero: solo apunta lo que se elige.
 import { applyBudgets, extraStmts } from "./budget.js";
 import { categoriesStmt } from "./categories.js";
-import { availableOf, savedStmt } from "./savings.js";
+import { savedStmt, spareOf } from "./savings.js";
 import { json, monthKey, readJson, shiftMonth } from "./util.js";
 
 export const leftoversStmt = (env, userId) => env.DB.prepare("SELECT month, choice, cents FROM leftovers WHERE user_id = ?").bind(userId);
@@ -41,7 +41,7 @@ async function choose(request, env, user) {
     savedStmt(env, user.id),
   ]);
   const { b, since } = u.results[0];
-  const left = leftoverOf({ month, rows: rows.results, budget: availableOf(applyBudgets(budgets.results, cats.results, b, month), saved.results, month), chosen: chosen.results, since });
+  const left = leftoverOf({ month, rows: rows.results, budget: spareOf(applyBudgets(budgets.results, cats.results, b, month), saved.results, month), chosen: chosen.results, since });
   if (!left) return json({ error: "Ya no hay nada que elegir de ese mes." }, 409);
   await env.DB.batch([
     env.DB.prepare("INSERT INTO leftovers (user_id, month, choice, cents, created_at) VALUES (?, ?, ?, ?, ?)").bind(user.id, month, choice, left.cents, Date.now()),

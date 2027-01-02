@@ -6,7 +6,7 @@ import { activeStmt, applyFixed, createFixed, upcomingFixed, validEnd } from "./
 import { merchantInfo, normalize } from "./merchants.js";
 import { leftoverOf, leftoverSaved, leftoversStmt } from "./leftover.js";
 import { isPayday } from "./payday.js";
-import { availableOf, savedStmt, savingsTurn, unsavedOf } from "./savings.js";
+import { availableOf, savedStmt, savingsTurn, spareOf, unsavedOf } from "./savings.js";
 import { cleanMerchantName, merchantsStmt, renameMerchantStmts, toMerchants } from "./payments.js";
 import { dateKey, isFuture, json, justStarted, monthKey, readJson, shiftMonth, validShared } from "./util.js";
 
@@ -210,7 +210,7 @@ async function month(env, url, user) {
     // Lo que sobró del mes anterior y se ha sumado a este; ya está dentro del presupuesto.
     extraCents,
     // Lo que sobró del mes anterior, mientras no se elija qué hacer con ello (solo en el mes actual).
-    leftover: m === current && justStarted() ? leftoverOf({ month: shiftMonth(m, -1), rows: prevRes.results, budget: availableOf(budgetOf(shiftMonth(m, -1)), saved, shiftMonth(m, -1)), chosen: leftoversRes.results, since }) : null,
+    leftover: m === current && justStarted() ? leftoverOf({ month: shiftMonth(m, -1), rows: prevRes.results, budget: spareOf(budgetOf(shiftMonth(m, -1)), saved, shiftMonth(m, -1)), chosen: leftoversRes.results, since }) : null,
     // Dinero para el mes (sueldo, paga o lo que se quiera gastar), lo que se aparta de él y lo que queda sin repartir.
     incomeCents,
     savingsCents,
@@ -219,7 +219,7 @@ async function month(env, url, user) {
     // ¿Ha dicho que lo ha apartado? Y todo lo apartado hasta ahora.
     // Empieza el mes: hay que preguntar si tiene el mismo dinero que el anterior.
     monthStart: m === current && monthStarts({ checked, since, income: incomeCents }),
-    savingsDone: saved.some((s) => s.month === m),
+    savingsDone: saved.some((s) => s.month === m && !s.past),
     savedTotalCents: saved.reduce((a, s) => a + s.cents, 0) + leftoverSaved(leftoversRes.results),
     savingsTurn: savingsTurn(payday, saved, budgetOf),
     payday,
@@ -237,13 +237,20 @@ async function compare(env, user) {
   const today = Number(dateKey(now).slice(8, 10));
   const start = shiftMonth(current, -12);
   const [y, mo] = start.split("-").map(Number);
-  const [rowsRes, catsRes, budgetsRes, userRes, savedRes] = await env.DB.batch([
+  const [rowsRes, catsRes, budgetsRes, userRes, savedRes, leftoversRes] = await env.DB.batch([
     env.DB.prepare("SELECT occurred_at AS at, amount_cents AS cents, category_id AS cat FROM charges WHERE user_id = ? AND occurred_at >= ?").bind(user.id, Date.UTC(y, mo - 1, 1) - 86400000),
     categoriesStmt(env, user.id),
     env.DB.prepare("SELECT category_id AS id, cents, from_month AS month FROM budgets WHERE user_id = ? AND from_month <= ? ORDER BY from_month").bind(user.id, current),
     env.DB.prepare("SELECT monthly_budget_cents AS b FROM users WHERE id = ?").bind(user.id),
     savedStmt(env, user.id),
+    leftoversStmt(env, user.id),
   ]);
+  // Lo ahorrado en un mes: lo apartado (o apuntado a mano después) y lo que sobró de él y se guardó. null = no se apuntó nada.
+  const savedIn = (k) => {
+    const aside = savedRes.results.find((s) => s.month === k);
+    const left = leftoversRes.results.find((l) => l.month === k && l.choice === "ahorro");
+    return aside || left ? { cents: (aside ? aside.cents : 0) + (left ? left.cents : 0), asideCents: aside ? aside.cents : null, past: !!(aside && aside.past), leftoverCents: left ? left.cents : 0 } : null;
+  };
   const empty = () => ({ any: false, total: 0, cats: new Map() });
   const months = new Map(Array.from({ length: 13 }, (_, i) => [shiftMonth(start, i), { all: empty(), part: empty() }]));
   const add = (t, r) => {
@@ -260,14 +267,22 @@ async function compare(env, user) {
     if (Number(day.slice(8, 10)) <= today) add(m.part, r); // hasta el día de hoy de aquel mes
   }
   const keys = [...months.keys()];
-  const first = keys.findIndex((k) => months.get(k).all.any);
-  const from = first < 0 ? 12 : Math.max(1, first); // desde el primer mes con pagos
+  const first = keys.findIndex((k) => months.get(k).all.any || savedIn(k));
+  const from = first < 0 ? 12 : Math.max(1, first); // desde el primer mes con pagos o ahorro
   // La media, solo de meses ya cerrados y con pagos: el que está en marcha la bajaría.
   const closed = [...months].slice(0, -1).map(([, t]) => t.all).filter((t) => t.any);
+  const budgetOf = (k) => applyBudgets(budgetsRes.results.filter((b) => b.month <= k), catsRes.results, userRes.results[0].b, k);
+  // La del ahorro, de los meses cerrados en los que se apuntó algo; con uno solo sería la misma cifra.
+  const savedBefore = keys.slice(0, -1).map(savedIn).filter(Boolean);
+  const plan = budgetOf(current);
   return json({
     current,
     today, // qué día es: los primeros, la pantalla no compara
     averageCents: closed.length ? Math.round(closed.reduce((a, t) => a + t.total, 0) / closed.length) : null,
+    averageSavedCents: savedBefore.length > 1 ? Math.round(savedBefore.reduce((a, s) => a + s.cents, 0) / savedBefore.length) : null,
+    savedTotalCents: savedRes.results.reduce((a, s) => a + s.cents, 0) + leftoverSaved(leftoversRes.results),
+    // El ahorro de este mes que aún no se ha dicho que está apartado, o null.
+    toSave: plan.savingsCents > 0 && !savedRes.results.some((s) => s.month === current) ? { month: current, cents: plan.savingsCents, leftCents: plan.monthly, today: false } : null,
     categories: catsRes.results.map(({ id, name, icon, color }) => ({ id, name, icon, color })),
     months: keys.slice(from).map((k) => {
       const mine = months.get(k).all;
@@ -277,7 +292,9 @@ async function compare(env, user) {
       return {
         month: k,
         totalCents: mine.total,
-        budgetCents: availableOf(applyBudgets(budgetsRes.results.filter((b) => b.month <= k), catsRes.results, userRes.results[0].b, k), savedRes.results, k),
+        budgetCents: availableOf(budgetOf(k), savedRes.results, k),
+        saved: savedIn(k),
+        savedBeforeCents: (savedIn(shiftMonth(k, -1)) || { cents: null }).cents,
         previous: before.any ? { month: shiftMonth(k, -1), totalCents: before.total, sameDay, day: sameDay ? Math.min(today, daysIn(shiftMonth(k, -1))) : null } : null,
         categories: ids.map((id) => ({ id, cents: mine.cats.get(id) || 0, beforeCents: before.cats.get(id) || 0 })).sort((a, b) => b.cents - a.cents || b.beforeCents - a.beforeCents),
       };

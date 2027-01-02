@@ -66,7 +66,7 @@ tarjeta y por categoría.
 | **Nuevo gasto** | Gastos y devoluciones a mano (efectivo, Bizum, recibos). Reconoce tus comercios al escribir, propone la categoría y recuerda la última tarjeta. |
 | **Gastos fijos** | Alquiler, recibos o suscripciones: se apuntan solos cada mes en su día, sin límite o hasta el mes que se elija. Hasta entonces salen como "Todavía no cobrado", sin sumar. |
 | **Presupuesto** | Total mensual y reparto por categoría, distinto cada mes si se quiere. Si una categoría se pasa, Dipper recorta el resto del mes y lo avisa en el Inicio y en la notificación. |
-| **Comparar** | Una barra por mes, junto a la media; al elegir uno, cuánto más o menos que el anterior, por qué y en qué categorías. |
+| **Comparar** | Una barra por mes, junto a la media; al elegir uno, cuánto más o menos que el anterior, por qué y en qué categorías. También lo ahorrado cada mes, y se puede apuntar el de meses pasados. |
 | **Tarjetas y categorías** | Crear, editar y borrar. En las listas de Ajustes, deslizar una fila a la izquierda muestra Editar y Borrar. Seis categorías de partida, todas editables. |
 | **Comercios recordados** | Ver qué comercios se colocan solos, cambiarles la categoría u olvidarlos. |
 | **Conexión con Apple Pay** | Dice si el atajo funciona, cuándo llegó el último pago y qué paso falla. El enlace personal se puede cambiar. |
@@ -221,7 +221,8 @@ exigen sesión.
 | `GET` · `POST` | `/api/onboarding` | Bienvenida de las cuentas nuevas: paso, guía y recordatorio, y lo que ya está configurado (`step`, `tourSeen`, `reminderOff`, `restart`) |
 | `GET` | `/api/history?antes=` | Pagos por orden de registro, de 100 en 100 (`next` para pedir los siguientes) |
 | `GET` | `/api/search?q=` | Buscar en todos los meses |
-| `GET` | `/api/compare` | Hasta 12 meses, desde el primero con pagos, con su total, su presupuesto y su reparto por categoría |
+| `GET` | `/api/compare` | Hasta 12 meses, desde el primero con pagos, con su total, su presupuesto, su reparto por categoría y lo ahorrado |
+| `POST` | `/api/savings/past` | Apunta, cambia o quita (0) el ahorro de un mes pasado |
 | `GET` | `/api/export` | Todos los pagos en CSV |
 | `GET` · `POST` | `/api/remembered` | Comercios recordados: listar, cambiar la categoría u olvidar |
 | `GET` | `/api/charges/new` · `/api/suggest?comercio=` | Lo que necesita Nuevo gasto y la categoría que le toca a un comercio |

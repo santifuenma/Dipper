@@ -4,14 +4,14 @@
 import { json, readJson } from "./util.js";
 
 export const NEWS = {
-  id: 3,
+  id: 4,
   // icon: uno de ICON (dom.js) o de categoría (icons.js).
   items: [
-    { icon: "cash", color: "#CDF56B", title: "Tu dinero para el mes", text: "Pon cuánto tienes, aparta tu ahorro y reparte el resto." },
-    { icon: "calendar", color: "#CDB6FF", title: "Cada mes, un repaso", text: "Dipper te pregunta si algo cambia y qué hacer con lo que sobró." },
-    { icon: "sliders", color: "#FFC2A1", title: "Si te pasas, te ayuda", text: "Te dice en qué gastar menos ese mes." },
-    { icon: "repeat", color: "#A9D8FF", title: "Gastos fijos", text: "Se apuntan solos y cuentan el día que se cobran." },
-    { icon: "edit", color: "#FFA8D2", title: "Todo con menos toques", text: "Apunta, revisa y cambia tus pagos más rápido." },
+    { icon: "shared", color: "#CDB6FF", title: "Pagos compartidos", text: "Apunta lo que te devuelven y cuenta solo tu parte." },
+    { icon: "bars", color: "#A9D8FF", title: "Comparar, más claro", text: "Mira si gastas más o menos que el mes anterior, y en qué." },
+    { icon: "aho", color: "#98EBC6", title: "Aparta tu ahorro", text: "Marca que ya lo has apartado y se resta de lo que te queda." },
+    { icon: "calendar", color: "#CDF56B", title: "Tu ahorro, mes a mes", text: "En Comparar verás cuánto has ahorrado cada mes." },
+    { icon: "download", color: "#FFC2A1", title: "Se actualiza sola", text: "Abre Dipper y tendrás siempre la última versión." },
   ],
 };
 

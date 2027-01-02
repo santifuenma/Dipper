@@ -145,7 +145,7 @@ async function save(request, env, user) {
     stmts.push(
       ...(await savingsStmts(env, user.id, from, savings, only === true)),
       // Si el de ese mes ya estaba apartado, el cambio es lo que de verdad se ha apartado.
-      env.DB.prepare(`UPDATE savings SET cents = ?, planned_cents = ? WHERE user_id = ? AND month ${only === true ? "=" : ">="} ?`).bind(savings, savings, user.id, from)
+      env.DB.prepare(`UPDATE savings SET cents = ?, planned_cents = ? WHERE user_id = ? AND planned_cents >= 0 AND month ${only === true ? "=" : ">="} ?`).bind(savings, savings, user.id, from)
     );
   }
   if (payday !== undefined) stmts.push(env.DB.prepare("UPDATE users SET payday = ? WHERE id = ?").bind(payday, user.id));
