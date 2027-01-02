@@ -159,6 +159,7 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
 - **Pantalla vacía**: sin contadores a cero ni instrucciones que no aplican. El aviso empieza a la altura de la primera fila.
 - **Elegido y sin elegir**: lo elegido lleva anillo o borde de tinta. Lo demás no se atenúa, para que se siga leyendo.
 - **Los cortes se desvanecen**: una lista que sigue por debajo de una barra o de un borde nunca se corta en seco; sus últimos 28 px se degradan (`cortes.js`).
+- **El tope es elástico**: una lista que llega al final se estira y vuelve, como en las apps de Apple, y las barras se quedan quietas. Nunca `overscroll-behavior: none` en algo que se desplaza.
 
 ## Movimiento
 

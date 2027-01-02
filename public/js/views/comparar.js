@@ -22,28 +22,30 @@ export function renderComparar() {
 
   const el = html(`
     <div class="screen seccion comparar">
-      <div class="topbar fija">
+      <div class="topbar">
         <span class="title">Comparar</span>
       </div>
-      <div data-box hidden>
-        <div data-what class="que-es"></div>
-        <div class="dos" data-sigue>
-          <button type="button" data-spent data-press><small>Has gastado</small><b></b></button>
-          <button type="button" data-saved data-press><small>Has ahorrado</small><b></b></button>
-        </div>
-        <div data-why class="card-box" hidden><span data-ic class="ic-circle"></span><span><b></b><small></small></span></div>
-        <div data-note class="frente"></div>
-        <div data-chart data-sigue class="grafica">
-          <div>
-            <div data-avg class="mes"><span><b></b><i class="vacia"></i></span><em>media</em><small>al mes</small></div>
-            <div data-scroll class="noscroll"><div data-bars role="group" aria-label="Gasto de cada mes"></div></div>
+      <div class="cuerpo noscroll">
+        <div data-box hidden>
+          <div data-what class="que-es"></div>
+          <div class="dos" data-sigue>
+            <button type="button" data-spent data-press><small>Has gastado</small><b></b></button>
+            <button type="button" data-saved data-press><small>Has ahorrado</small><b></b></button>
           </div>
+          <div data-why class="card-box" hidden><span data-ic class="ic-circle"></span><span><b></b><small></small></span></div>
+          <div data-note class="frente"></div>
+          <div data-chart data-sigue class="grafica">
+            <div>
+              <div data-avg class="mes"><span><b></b><i class="vacia"></i></span><em>media</em><small>al mes</small></div>
+              <div data-scroll class="noscroll"><div data-bars role="group" aria-label="Gasto de cada mes"></div></div>
+            </div>
+          </div>
+          <div data-cats></div>
+          <div data-empty hidden>No hay pagos en este mes ni en el anterior.</div>
+          <div data-more></div>
         </div>
-        <div data-cats></div>
-        <div data-empty hidden>No hay pagos en este mes ni en el anterior.</div>
-        <div data-more></div>
+        <div class="error" role="alert"></div>
       </div>
-      <div class="error" role="alert"></div>
     </div>
   `);
   const q = (s) => el.querySelector(s);

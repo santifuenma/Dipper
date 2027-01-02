@@ -1,4 +1,5 @@
 // Piezas compartidas entre Inicio, Tarjeta, Categoría y Movimientos.
+import { scroller } from "./nav.js";
 import { enablePush } from "./push.js";
 import { api, changed, prefetch } from "./api.js";
 import { busy, html, ICON, iconSize } from "./dom.js";
@@ -41,7 +42,7 @@ export function tabBar(active, onAgain) {
         a.prepend(html(`<i class="tab-luz" style="background:${color}"></i>`));
         a.append(html(`<span>${name}</span>`));
         a.addEventListener("click", () => {
-          nav.closest(".screen").scrollTo({ top: 0, behavior: "smooth" });
+          scroller(nav.closest(".screen")).scrollTo({ top: 0, behavior: "smooth" });
           if (onAgain) onAgain();
         });
       }

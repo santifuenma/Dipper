@@ -44,16 +44,20 @@ function resolve(full) {
   return { route, params: new URLSearchParams(qs || ""), tab: !!route && !!route.tab && !qs };
 }
 
+// Lo que se desplaza en una pantalla: su cuerpo, si lo tiene (Historial, Comparar y Ajustes), o ella entera.
+export const scroller = (el) => el.querySelector(":scope > .cuerpo") || el;
+
 // Al volver, la lista sigue por donde iba. Los datos pueden tardar un poco: se reintenta hasta que haya alto.
 function restoreScroll(el, path) {
   const y = scrolls.get(path);
   if (!y) return;
+  const box = scroller(el);
   let tries = 60;
   const stop = () => (tries = 0);
   el.addEventListener("touchstart", stop, { passive: true, once: true });
   const step = () => {
-    el.scrollTop = y;
-    if (tries-- > 0 && el.scrollTop < y - 1) requestAnimationFrame(step);
+    box.scrollTop = y;
+    if (tries-- > 0 && box.scrollTop < y - 1) requestAnimationFrame(step);
   };
   step();
 }
@@ -137,7 +141,7 @@ function onRoute() {
 
   const el = route.view(params);
   const old = current && current.el;
-  if (mode === "forward" || mode === "up") scrolls.set(current.path, old.scrollTop);
+  if (mode === "forward" || mode === "up") scrolls.set(current.path, scroller(old).scrollTop);
   current = { path, el };
   if (wave && !reduced()) waveTransition(old, el, wave, mode === "back");
   else transition(old, el, mode);
@@ -211,7 +215,7 @@ function slideTabs(oldEl, newEl) {
   });
   to.icons[to.at].animate([{ transform: "rotate(-14deg) scale(.8)" }, { transform: "rotate(8deg) scale(1.15)", offset: 0.6 }, { transform: "none" }], { duration: 460, delay: 80, easing: "ease-out", fill: "backwards" });
   newEl.querySelector(".tab[aria-current] > span").animate([{ opacity: 0, translate: "-10px 0" }, { opacity: 1, translate: "0 0" }], { duration: 260, delay: 240, easing: "ease-out", fill: "backwards" });
-  [...newEl.children].filter((p) => !p.matches(".tabs")).forEach((part, i) =>
+  [...newEl.children].filter((p) => !p.matches(".tabs")).flatMap((p) => (p.matches(".cuerpo") ? [...p.children] : p)).forEach((part, i) =>
     part.animate([{ opacity: 0, translate: `${dir * 36}px 0` }, { opacity: 1, translate: "0 0" }], { duration: 380, delay: Math.min(i, 5) * 35, easing: "cubic-bezier(.2,.9,.3,1)", fill: "backwards" })
   );
 }
