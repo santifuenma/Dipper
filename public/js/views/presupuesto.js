@@ -132,7 +132,7 @@ export function renderPresupuesto() {
   // A dónde va el dinero: un tramo por categoría, del ancho de lo que se lleva, y punteado lo que falta por repartir.
   function drawBar(rest) {
     const bar = q("[data-bar]");
-    const was = new Map([...bar.children].map((s) => [s.dataset.id, s.getBoundingClientRect()]));
+    const was = new Map([...bar.children].map((s) => [s.dataset.id, s.style.flexGrow]));
     const part = (id, cents, color) => {
       const s = html(`<i class="${color ? "tinte" : "resto"}"></i>`);
       s.dataset.id = id;
@@ -145,11 +145,11 @@ export function renderPresupuesto() {
     );
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     for (const s of bar.children) {
+      // Cambia el ancho de verdad: con scaleX las esquinas se estirarían por el camino.
       const a = was.get(s.dataset.id);
-      const b = s.getBoundingClientRect();
+      const b = s.style.flexGrow;
       if (was.size && !a) s.animate([{ opacity: 0 }, { opacity: 1 }], 300);
-      else if (a && b.width && (a.left !== b.left || a.width !== b.width))
-        s.animate([{ transform: `translateX(${a.left - b.left}px) scaleX(${a.width / b.width})` }, { transform: "none" }], { duration: 450, easing: "cubic-bezier(.2,.9,.3,1)" });
+      if (was.size && a !== b) s.animate([{ flexGrow: a || 0 }, { flexGrow: b }], { duration: 450, easing: "cubic-bezier(.2,.9,.3,1)" });
     }
   }
 
@@ -189,7 +189,8 @@ export function renderPresupuesto() {
     b.querySelector("[data-a] > b").textContent = eurosInt(cents) + " €";
     if (spent !== null) {
       const track = html(`<s aria-hidden="true"><i></i></s>`);
-      track.firstElementChild.style.scale = `${cents > 0 ? Math.max(0, Math.min(1, spent / cents)) : 0} 1`;
+      // Se corre hacia la izquierda en vez de encogerse: así la punta sigue redonda.
+      track.firstElementChild.style.translate = `${(cents > 0 ? Math.max(0, Math.min(1, spent / cents)) : 0) * 100 - 100}% 0`;
       b.querySelector("[data-n]").append(track);
     }
     if (over) {

@@ -439,7 +439,7 @@ export function renderInicio() {
     turned = 0;
     if ((!first && !side) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const spring = "cubic-bezier(.3,1.5,.5,1)";
-    [...q("[data-segs]").children].forEach((s, i) => s.animate([{ transform: "scaleY(.2)", opacity: 0.2 }, { transform: "none", opacity: 1 }], { duration: 420, delay: i * 18, easing: spring, fill: "backwards" }));
+    [...q("[data-segs]").children].forEach((s, i) => s.animate([{ transform: "scale(.4)", opacity: 0.2 }, { transform: "none", opacity: 1 }], { duration: 420, delay: i * 18, easing: spring, fill: "backwards" }));
     if (side) {
       for (const [i, part] of [q("[data-label]"), q("[data-total]").parentElement, q("[data-cards]"), q("[data-tiles]")].entries())
         part.animate([{ opacity: 0, translate: `${side * 48}px 0` }, { opacity: 1, translate: "0 0" }], { duration: 420, delay: i * 40, easing: "cubic-bezier(.2,.9,.3,1)", fill: "backwards" });

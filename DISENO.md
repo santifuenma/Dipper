@@ -62,6 +62,14 @@ dentro de las tarjetas (chip, círculos) usan `currentColor`. Las tarjetas negra
 | `28px` | Tarjeta grande de cabecera (detalle de tarjeta o de pago) y recuadro de "Todo al día" |
 | `30px` / `48px` | Hojas: arriba / abajo, concéntricas con la pantalla del iPhone |
 
+**La misma redondez siempre**, mida lo que mida la pieza:
+
+- El radio va en px, nunca en %. Con % cada esquina usa el ancho en un sentido y el alto en el otro, y sale ovalada. `50%` solo en círculos
+  (mismo ancho que alto); para una pastilla, `99px`.
+- **Lado mínimo = 2 × radio.** Si dos esquinas no caben en un lado, el navegador las encoge. Una barra de radio 18 no baja de 36; un tramo de radio 9, de 18.
+- **Una caja dentro de otra: radio de dentro = radio de fuera − hueco.** Así las dos curvas van paralelas.
+- No estirar con `scaleX` o `scaleY` algo con esquinas: se deforman por el camino. Se anima el ancho o el alto de verdad, o una escala igual en los dos sentidos.
+
 ## Botones
 
 - **Ancho** (`.btn`): 56 px de alto, radio 28, letra 18/800. Lima = acción principal, blanco = secundaria,
@@ -166,7 +174,7 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
 - Solo se animan `transform`, `translate`, `scale`, `rotate` y `opacity`: los mueve la GPU a los hercios de la pantalla.
   Nada de animar `left`, `top`, `margin`, `width`, `filter`, `box-shadow` ni `background-position`: obligan a repintar.
   Excepciones puntuales: cambios de color de 0,2–0,35 s, el nivel del líquido al cambiar de valor, el alto de las
-  barras de Comparar y la guía de globos.
+  barras de Comparar, el ancho de los tramos de Presupuesto y la guía de globos.
 - **Nada salta**: si algo cambia en una pantalla que ya se ve, lo que estaba se desliza a su sitio, lo que aparece sube 12 px
   fundiéndose (420 ms), lo que se va se desvanece antes (130 ms) y una cifra grande cuenta hasta la nueva (`suave.js`).
 - Para recolocar una lista se cambia el sitio de una vez y cada fila se anima desde donde estaba.
