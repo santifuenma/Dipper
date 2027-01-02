@@ -1,6 +1,7 @@
 // Dipper: arranque y rutas.
 import { api, changed, forgetData, net } from "./api.js";
 import { queued, sendQueue } from "./cola.js";
+import { watchCortes } from "./cortes.js";
 import { watchKeyboard } from "./teclado.js";
 import { go } from "./nav.js";
 import { startNav } from "./nav.js";
@@ -127,6 +128,7 @@ async function boot() {
   }
   startServiceWorker(go);
   watchKeyboard();
+  watchCortes();
   // Los gastos apuntados sin conexión salen al abrir la app, al volver a ella y al recuperar la red.
   const send = () => document.visibilityState === "visible" && sendQueue();
   check.then(send).catch(() => {});
