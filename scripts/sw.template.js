@@ -8,6 +8,13 @@
 const VERSION = "__VERSION__";
 const ASSETS = __ASSETS__; // archivo: huella de su contenido
 const CACHE = "dipper-app-" + VERSION;
+// Cada versión pide sus archivos en direcciones propias (/v/<versión>/js/app.js): así el iPhone no puede reutilizar los de la anterior,
+// que guarda en memoria, y la app sabe cuál es la suya (actualizar.js). Solo existen aquí: el prefijo se quita al buscarlos.
+const OWN = /^\/v\/[0-9a-f]+(?=\/)/;
+const versioned = async (res) => {
+  const page = (await res.text()).replace(/(src|href)="\/(js\/|style\.css)/g, `$1="/v/${VERSION}/$2`);
+  return new Response(page, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+};
 const FONTS = "dipper-fuentes";
 
 self.addEventListener("install", (e) => {
@@ -27,7 +34,7 @@ async function save(cache, url, hash) {
   const sum = await crypto.subtle.digest("SHA-256", await res.clone().arrayBuffer());
   const hex = [...new Uint8Array(sum)].map((b) => b.toString(16).padStart(2, "0")).join("");
   if (!hex.startsWith(hash)) throw new Error(url + " es de otra versión");
-  await cache.put(url, res);
+  await cache.put(url, url === "/" ? await versioned(res) : res);
 }
 
 self.addEventListener("activate", (e) =>
@@ -55,12 +62,16 @@ self.addEventListener("fetch", (e) => {
     // /privacidad (Cloudflare redirige /privacidad.html a ella) es una página aparte (la enlaza la app nativa): se pide a la red, no se sustituye por el index.
     if (url.pathname.startsWith("/api/") || url.pathname === "/sw.js" || url.pathname === "/privacidad.html" || url.pathname === "/privacidad") return;
     // La app es una sola página: cualquier navegación abre el index guardado.
-    const key = req.mode === "navigate" ? "/" : req;
+    const path = url.pathname.replace(OWN, "");
+    const own = path !== url.pathname;
+    const key = req.mode === "navigate" ? "/" : own ? path : req;
     e.respondWith(
       caches
         .open(CACHE)
         .then((c) => c.match(key, { ignoreSearch: true }))
-        .then((hit) => hit || fetch(req))
+        .then((hit) => hit || fetch(own ? path : req))
+        // Copia sin su dirección original: si la llevara, el navegador pediría desde ahí los archivos que importa.
+        .then((res) => (own ? new Response(res.body, { status: res.status, headers: res.headers }) : res))
     );
     return;
   }
