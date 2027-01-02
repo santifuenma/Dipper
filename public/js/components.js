@@ -5,7 +5,7 @@ import { api, changed, prefetch } from "./api.js";
 import { busy, html, ICON, iconSize } from "./dom.js";
 import { calcCents, isSum, pressKey, sumShown } from "./cuentas.js";
 import { writeIn } from "./teclado.js";
-import { dateText, dayKey, dayOfMonth, dayTitle, euros, eurosInt, inMonth, leftShown, monthKey, monthLabel, nameOf, placeOf, shiftMonth, timeOf, typedAmount } from "./format.js";
+import { dateText, dayKey, dayOfMonth, dayTitle, euros, eurosInt, inMonth, leftShown, monthKey, monthLabel, monthTitle, nameOf, placeOf, shiftMonth, timeOf, typedAmount } from "./format.js";
 import { CATEGORY_COLORS, CATEGORY_ICONS, categoryIcon, paintCard } from "./icons.js";
 
 // Agrupa pagos (ya ordenados del más reciente al más antiguo) por día.
@@ -65,7 +65,7 @@ export function monthNav(onStep) {
   el.querySelector("[data-prev]").addEventListener("click", () => onStep(-1));
   next.addEventListener("click", () => onStep(1));
   el.draw = (month, last) => {
-    const [name, year] = monthLabel(month).split(" ");
+    const [name, year] = monthTitle(month).split(" ");
     el.querySelector("[data-month]").textContent = year ? name.slice(0, 3) + " " + year : name;
     next.disabled = !last || month >= last;
     next.style.opacity = next.disabled ? ".25" : "1";

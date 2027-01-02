@@ -45,11 +45,10 @@ export function dayLabel(ts) {
   return shortDay.format(ts).replace(/\./g, "").replace(",", "");
 }
 
+const upper = (text) => text[0].toUpperCase() + text.slice(1);
+
 // "Hoy" / "Ayer" / "Lun 12 oct" para cabeceras de grupo
-export const dayTitle = (ts) => {
-  const l = dayLabel(ts);
-  return l[0].toUpperCase() + l.slice(1);
-};
+export const dayTitle = (ts) => upper(dayLabel(ts));
 
 // "hoy · 18:42"
 export const when = (ts) => dayLabel(ts) + " · " + timeOf(ts);
@@ -66,6 +65,9 @@ export function monthLabel(m) {
   const thisYear = Number(monthKey(Date.now()).slice(0, 4));
   return MONTHS[mo - 1] + (y === thisYear ? "" : " " + y);
 }
+
+// El mes suelto, como etiqueta: "Octubre", "Octubre 2025". Dentro de una frase va en minúscula (monthLabel).
+export const monthTitle = (m) => upper(monthLabel(m));
 
 // "5 de marzo". Con un día que ese mes no tiene, el último.
 export const dayOfMonth = (day, month) => {
