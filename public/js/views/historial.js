@@ -19,7 +19,7 @@ export function renderHistorial(params) {
 
   const el = html(`
     <div class="screen historial">
-      <div class="topbar fija">
+      <div class="topbar">
         ${only ? `<a href="#/historial" data-back class="icon-btn" aria-label="Volver">${ICON.back}</a><span data-title class="title"></span><span style="width:44px"></span>` : `<label class="field has-btn" hidden>
           ${ICON.search}
           <input data-search type="search" maxlength="60" autocomplete="off" enterkeyhint="search" aria-label="Buscar en todos los meses" placeholder="Buscar en cualquier mes">
@@ -27,17 +27,19 @@ export function renderHistorial(params) {
         </label>
         <button type="button" data-find class="round-btn" aria-label="Buscar en todos los meses">${ICON.search}</button>`}
       </div>
-      <div data-sum data-sigue hidden>
-        <div data-what class="que-es"></div>
-        <div data-total class="euros"><span></span><em>€</em></div>
-        <div data-compare class="frente" hidden><b></b><span></span></div>
+      <div class="cuerpo noscroll">
+        <div data-sum data-sigue hidden>
+          <div data-what class="que-es"></div>
+          <div data-total class="euros"><span></span><em>€</em></div>
+          <div data-compare class="frente" hidden><b></b><span></span></div>
+        </div>
+        <div data-filters hidden>
+          <button type="button" data-cards class="chip" data-press><span data-ic></span><span data-t></span><span data-abre>${iconSize(ICON.chevron, 16)}</span></button>
+          <button type="button" data-pending class="chip" data-press></button>
+        </div>
+        <div data-list></div>
+        <div class="error" role="alert"></div>
       </div>
-      <div data-filters hidden>
-        <button type="button" data-cards class="chip" data-press><span data-ic></span><span data-t></span><span data-abre>${iconSize(ICON.chevron, 16)}</span></button>
-        <button type="button" data-pending class="chip" data-press></button>
-      </div>
-      <div data-list></div>
-      <div class="error" role="alert"></div>
     </div>
   `);
   const q = (s) => el.querySelector(s);
@@ -84,7 +86,7 @@ export function renderHistorial(params) {
   function filters(data) {
     const pick = (id) => {
       filter = kept.filter = id;
-      el.scrollTop = 0;
+      q(".cuerpo").scrollTop = 0;
       load();
     };
     const cards = data.cards.filter((k) => k.spentCents || "tarjeta=" + k.id === filter).map((k) => ({ ...k, id: "tarjeta=" + k.id, sub: euros(k.spentCents) }));
@@ -112,7 +114,7 @@ export function renderHistorial(params) {
   function change(run) {
     const from = side;
     side = 0;
-    if (!from) return smooth(el, parts(), run);
+    if (!from) return smooth(q(".cuerpo"), parts(), run);
     run();
     enterFrom(from, parts().slice(1));
   }

@@ -113,28 +113,30 @@ function recoverySheet(onCreated) {
 export function renderAjustes() {
   const el = html(`
     <div class="screen">
-      <div class="topbar fija">
+      <div class="topbar">
         <a href="#/" data-back class="icon-btn" aria-label="Volver">${ICON.back}</a>
         <span class="title">Ajustes</span>
         <span style="width:44px"></span>
       </div>
 
-      <div style="flex:none;padding:8px 0 12px">
-        <div class="card-box" style="border-radius:28px;padding:16px 18px;display:flex;align-items:center;gap:14px">
-          <span aria-hidden="true" style="display:flex;padding-left:8px;flex:none">
-            ${dots(26)}
-          </span>
-          <span style="min-width:0">
-            <span data-name style="display:block;font-size:22px;font-weight:800;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
-            <span data-email style="display:block;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
-          </span>
+      <div class="cuerpo noscroll">
+        <div style="flex:none;padding:8px 0 12px">
+          <div class="card-box" style="border-radius:28px;padding:16px 18px;display:flex;align-items:center;gap:14px">
+            <span aria-hidden="true" style="display:flex;padding-left:8px;flex:none">
+              ${dots(26)}
+            </span>
+            <span style="min-width:0">
+              <span data-name style="display:block;font-size:22px;font-weight:800;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
+              <span data-email style="display:block;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
+            </span>
+          </div>
+          <div data-rows></div>
         </div>
-        <div data-rows></div>
-      </div>
 
-      <div data-error-bar class="error" role="alert" style="position:sticky;bottom:0;z-index:3;padding:8px 4px;background:var(--bg)"></div>
-      <button type="button" data-logout class="btn btn-white" style="margin-top:8px">Salir</button>
-      <button type="button" data-delete-account class="link-u" style="flex:none;align-self:center;margin-top:20px;font-size:14px;color:var(--danger)">Borrar cuenta</button>
+        <div data-error-bar class="error" role="alert" style="position:sticky;bottom:0;z-index:3;padding:8px 4px;background:var(--bg)"></div>
+        <button type="button" data-logout class="btn btn-white" style="margin-top:8px">Salir</button>
+        <button type="button" data-delete-account class="link-u" style="flex:none;align-self:center;margin-top:20px;font-size:14px;color:var(--danger)">Borrar cuenta</button>
+      </div>
       <div data-version hidden style="flex:none;text-align:center;margin-top:16px;font-size:12px;font-weight:600;color:var(--faint)"></div>
     </div>
   `);

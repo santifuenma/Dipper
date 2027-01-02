@@ -104,12 +104,11 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 .screen::-webkit-scrollbar { display: none; }
 
 .topbar { position: relative; display: flex; align-items: center; justify-content: space-between; height: 44px; flex: none; }
-/* Pantallas largas: la barra se queda arriba al bajar, para poder volver siempre */
-.topbar.fija { position: sticky; top: 0; z-index: 5; box-sizing: border-box; height: calc(44px + env(safe-area-inset-top)); margin: calc(-1 * env(safe-area-inset-top)) -20px 0; padding: env(safe-area-inset-top) 20px 0; background: var(--bg); }
-/* Lo que pasa por debajo de las barras fijas se desvanece (ver cortes.js) */
-.topbar.fija::after, .tabs::before { content: ""; position: absolute; left: 0; right: 0; height: 28px; pointer-events: none; opacity: var(--corte, 0); }
-.topbar.fija::after { top: 100%; background: linear-gradient(var(--bg), transparent); }
-.tabs::before { bottom: 100%; left: -8px; right: -8px; background: linear-gradient(transparent, var(--bg)); }
+/* Pantallas largas: entre la barra de arriba y la de abajo, que no se mueven, se desplaza solo el cuerpo. Al llegar al tope se estira y
+   vuelve, como en cualquier app del iPhone (lo hace él: contain lo permite, none lo quita). El ::before lo deja estirar aunque quepa todo. */
+.cuerpo { position: relative; flex: 1; min-height: 0; margin: 0 -20px; padding: 0 20px; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+.cuerpo::before { content: ""; position: absolute; top: 0; left: 0; width: 1px; height: calc(100% + 1px); pointer-events: none; }
+.cuerpo:last-child { margin-bottom: calc(-1 * max(16px, env(safe-area-inset-bottom))); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 /* Título centrado en la pantalla (y bajo la isla dinámica), aunque los botones de los lados midan distinto */
 .topbar > :nth-child(2):not(:last-child) { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; }
 .icon-btn { width: 44px; height: 44px; margin-left: -12px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--ink); }
