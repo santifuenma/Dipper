@@ -102,8 +102,8 @@ Historial y Presupuesto.
 ## Inicio
 
 - **Para qué**: ver el mes de un vistazo.
-- **Barra**: ‹ mes › (el siguiente se desactiva al llegar al actual; "octubre" o "octubre 2025" si
-  es de otro año, "oct 2025") y a la derecha Ajustes (engranaje, punteado).
+- **Barra**: ‹ mes › (el siguiente se desactiva al llegar al actual; "Octubre" o, si
+  es de otro año, "Oct 2025") y a la derecha Ajustes (engranaje, punteado).
 - **Muestra, de arriba abajo**:
   1. "te quedan en octubre" 15/600 `--muted` (o "te has pasado en octubre"; sin presupuesto, "gastado en octubre"); la cifra
      `min(92, 10,8 %)`/800 + "€", que abre Historial; debajo "gastado 1.410 de 1.500 €" 17/700 y a la derecha la comparación
@@ -318,7 +318,7 @@ Un pago cada vez: se toca la categoría y se pasa al siguiente. No hay botón de
   (5 a la vista, hasta 12 deslizando), con su cifra encima. La elegida, dividida por categorías con los colores de la lista; las demás, apagadas, y la del mes con el que se compara, con el borde lila. La del mes en marcha dice "hasta hoy". Un mes
   sin pagos es un hueco punteado. Con un solo mes no sale.
 - **Has gastado más en** / **Has gastado menos en**: las categorías que han cambiado, en dos listas; primero la que explica la conclusión y, en cada
-  una, lo que más. Cada fila dice los dos meses, "nov 90 € → dic 310 €", y la diferencia en una pastilla. Al final, "Igual que en noviembre: Casa."
+  una, lo que más. Cada fila dice los dos meses, "Nov 90 € → Dic 310 €", y la diferencia en una pastilla. Al final, "Igual que en noviembre: Casa."
   Cuando no se compara hay una sola lista, **En qué has gastado**, de más a menos. Tocar una fila abre sus movimientos de ese mes.
 - **Con el ahorro elegido**: la conclusión dice "220 € más que en noviembre" y "Llevas 1.070 € ahorrados en total."; la gráfica, en menta, lo ahorrado cada
   mes (punteado y con "–", sin apuntar; la media sale con dos meses cerrados o más) y, debajo, **De dónde sale**: "Apartado" y "Lo que sobró". El mes en marcha no se compara:

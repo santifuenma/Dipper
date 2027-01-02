@@ -194,4 +194,5 @@ pantalla, que vienen del diseño original.
 - **Se entiende a la primera**: frases completas y con palabras de la calle, como se lo dirías a alguien. "Aquí puedes gastar 58 € como
   mucho", no "aquí, hasta 58 €". Nada de "tope", "margen", "aire", "asignar" ni "colocar" un pago.
 - Ninguna línea acaba en una palabra suelta (`text-wrap: pretty`; `balance` en los avisos centrados).
+- Un mes suelto, como etiqueta, va con mayúscula ("Enero", "Ene"); dentro de una frase, en minúscula ("más que en enero").
 - Los importes negativos llevan el signo menos (−), no un guion.

@@ -4,7 +4,7 @@
 // Los primeros días del mes no se compara (ver compareParts). Las cifras vienen calculadas de /api/compare.
 import { api, changed, onReturn, swr } from "../api.js";
 import { html, ICON, iconSize } from "../dom.js";
-import { changeText, COMPARE_FROM, compareParts, conclusion, eurosInt, monthLabel, shiftMonth } from "../format.js";
+import { changeText, COMPARE_FROM, compareParts, conclusion, eurosInt, monthLabel, monthTitle, shiftMonth } from "../format.js";
 import { categoryIcon } from "../icons.js";
 import { askAmount, countTo, savingsSheet, tabBar, undoBar } from "../components.js";
 import { go } from "../nav.js";
@@ -53,7 +53,7 @@ export function renderComparar() {
   `);
   const q = (s) => el.querySelector(s);
   el.append(tabBar("/comparar"));
-  const short = (m) => monthLabel(m).slice(0, 3);
+  const short = (m) => monthTitle(m).slice(0, 3);
   const nameOf = (m) => monthLabel(m).split(" ")[0];
   const catOf = (id) => data.categories.find((c) => c.id === id) || { name: "Por revisar" };
 
@@ -303,7 +303,7 @@ export function renderComparar() {
     ic.innerHTML = cat.svg ? iconSize(cat.svg, 20) : cat.icon ? categoryIcon(cat.icon, 20) : ICON.alert;
   }
 
-  // Una categoría. Comparando: "nov 117 € → dic 72 €" y la diferencia en su pastilla; si no, solo lo gastado.
+  // Una categoría. Comparando: "Nov 117 € → Dic 72 €" y la diferencia en su pastilla; si no, solo lo gastado.
   function row(x, m, compared) {
     const r = html(`<a data-press><span data-ic class="ic-circle"></span><span data-n><b></b></span></a>`);
     r.href = "#/historial?categoria=" + x.id;
