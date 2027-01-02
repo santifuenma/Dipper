@@ -11,9 +11,11 @@ enum Route: Hashable {
 /// El mes que se está viendo se conserva al ir a Ver tarjeta, Ver categoría, Movimientos y Presupuesto.
 @MainActor @Observable
 final class MonthSelection {
-    var month: String?
+    var month: String? { didSet { if month != oldValue { filter = nil } } }
     /// Filtro de Historial: se conserva al ir a otra sección y volver, mientras no se cambie de mes.
     var filter: HistorialFilter?
+    /// Lo último que se pudo enseñar.
+    @ObservationIgnored private var good: (month: String?, filter: HistorialFilter?) = (nil, nil)
     /// La última cifra grande que se vio en Inicio: desde ella cuenta la siguiente.
     @ObservationIgnored var shown = 0
 
@@ -21,7 +23,22 @@ final class MonthSelection {
     func step(from month: String, by n: Int, current: String) {
         let m = Format.shiftMonth(self.month ?? month, by: n)
         self.month = m == current ? nil : m
-        filter = nil
+    }
+
+    /// Carga el mes o el filtro elegido. Si no llega y no hay nada guardado, se vuelve a lo que se estaba viendo: así nunca se enseñan
+    /// los pagos de un mes o de una tarjeta como si fueran de otro.
+    func load(_ data: DataStore, month: String?, filter: HistorialFilter?) async throws -> MonthResponse {
+        do {
+            let m = try await data.loadMonth(month, card: filter?.card, category: filter?.category)
+            if self.month == month { good = (month, filter) }
+            return m
+        } catch {
+            if !Task.isCancelled, self.month == month {
+                if data.cached(month: month, card: filter?.card, category: filter?.category) != nil { good = (month, filter) }
+                else { self.month = good.month; self.filter = good.filter }
+            }
+            throw error
+        }
     }
 }
 
@@ -97,6 +114,19 @@ struct MainView: View {
         }
     }
     #endif
+}
+
+/// Barra de una pantalla de detalle cuyo título sale de los datos. Está siempre, aunque no carguen, para poder volver; mientras se vuelven
+/// a pedir se queda el título que había.
+struct DetailBar<Right: View>: View {
+    let title: String?
+    let onBack: () -> Void
+    @ViewBuilder let right: Right
+    @State private var last = ""
+    var body: some View {
+        TopBar(title ?? last, onBack: onBack) { right }
+            .onChange(of: title, initial: true) { if let title { last = title } }
+    }
 }
 
 private struct TaskKey: Hashable { let id: AnyHashable; let generation: Int }

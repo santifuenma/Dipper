@@ -183,7 +183,7 @@ actual; con las dos a la vez, el pago entra dos veces.
 
 ### Animaciones (10-11-2026)
 
-`DipperKit/Motion.swift`: entrada escalonada (`staggerIn`), número que cuenta (`CountUp`), rebote al elegir (`bounceOnChange`) y confeti (`ConfettiBurst`). Se aplican en el Inicio (total y categorías que cuentan, barra que se llena, tarjetas y recuadros que entran uno a uno), listas, Entrar, Por revisar, Presupuesto y el teclado (cifras con `numericText`). Transiciones de zoom del recuadro/tarjeta a su pantalla (iOS 18+; en iOS 17 es el empuje normal). Respuesta háptica al pulsar, elegir, guardar y armar la papelera. Con "Reducir movimiento" todo aparece al instante.
+`DipperKit/Motion.swift`: entrada escalonada (`staggerIn`), número que cuenta (`CountUp`), rebote al elegir (`bounceOnChange`) y confeti (`ConfettiBurst`). Se aplican en el Inicio (total y categorías que cuentan, barra que se llena, tarjetas y recuadros que entran uno a uno), listas, Entrar, Por revisar, Presupuesto y el teclado (cifras con `numericText`). Las categorías se abren y se cierran con olas de su color (`Olas.swift`), como en la web. Respuesta háptica al pulsar, elegir, guardar y armar la papelera. Con "Reducir movimiento" todo aparece al instante.
 
 ### Ponerla al día con la web (desde el 01-01-2027)
 
@@ -192,8 +192,8 @@ probar en el iPhone; no se empieza la siguiente sin el visto bueno. Referencia: 
 
 | Fase | Qué trae | Estado |
 |---|---|---|
-| 1. Base | Modo oscuro y Aspecto, iconos, barra de secciones, hojas, teclado de cuentas | En prueba en el iPhone (`feature/ios-base-visual`) |
-| 2. Consultar | Inicio, Historial, Ver tarjeta, Ver categoría | Por hacer |
+| 1. Base | Modo oscuro y Aspecto, iconos, barra de secciones, hojas, teclado de cuentas | ✅ Probada en el iPhone (`feature/ios-base-visual`) |
+| 2. Consultar | Inicio, Historial, Ver tarjeta, Ver categoría | Compila y pasa las pruebas; falta probarla en el iPhone (`feature/ios-consultar`) |
 | 3. Apuntar | Nuevo gasto, Pago, Por revisar, gastos sin conexión | Por hacer |
 | 4. Dinero | Presupuesto, ahorro, gastos fijos, lo que sobra | Por hacer |
 | 5. Resto | Comparar, Ajustes, Comercios, Tarjetas, Categorías | Por hacer |
@@ -210,6 +210,18 @@ Hasta la fase 4, el presupuesto se guarda en la web: la app todavía no envía e
   del tiempo con las curvas de `slideTabs`: si cambia una, cambia la otra. No se deja que SwiftUI anime cada pieza por su lado, porque se descolocan.
 - **Hojas:** `dipperSheet`. Dentro de una sección, la hoja se pinta por encima de la barra (`SheetKey`). Con campos de texto, `writes: true`.
 - **Cuentas:** `Cuentas.swift` sigue las reglas de `public/js/cuentas.js`, con los mismos casos en las pruebas.
+
+**Piezas de la fase 2**
+- **Cifras y frases:** `Resumen.swift` (DipperKit) tiene lo que dicen estas pantallas, con las reglas de `inicio.js`, `ver-categoria.js`,
+  `planSheet()` y `compareText()`. Las pruebas usan los resultados de `public/js/format.js`: si cambia uno, cambia el otro.
+- **Inicio:** `InicioView` (barra, cifra, avisos y hoja del recorte), `Abanico` (tarjetas) y `Recuadros` (categorías y su orden).
+- **Olas:** `Olas.swift`; los tiempos, en `OlasMotion` (DipperKit), son los de `olas.js`.
+- **Historial:** `HistorialView` es la sección y también "Ver todos" de una tarjeta o categoría (`only`). El buscador usa `/api/search`.
+- **Movimientos de Tarjeta y Categoría:** `ViewThatFits` enseña los pagos que caben sin scroll.
+- **Sin conexión:** se ve lo guardado, con aviso en Inicio. Un mes o filtro que no se pudo cargar no se queda elegido.
+
+Lo que estas pantallas aún no tienen y llega en su fase: gastos sin conexión en cola (3); hojas de ahorro, de lo que sobra, de día de cobro y
+de mes nuevo, y abrir un gasto fijo que aún no está apuntado (4); Comparar (5); primeros pasos y novedades (6).
 
 ### Comparar con la web
 

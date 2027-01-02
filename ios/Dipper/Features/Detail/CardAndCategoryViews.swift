@@ -116,9 +116,11 @@ struct VerCategoriaView: View {
 
     var body: some View {
         let month = selection.month
-        Loadable(cached: { data.cached(month: month, category: id) }, load: { try await data.loadMonth(month, category: id) }, id: month ?? "now") { m in
-            VStack(alignment: .leading, spacing: 0) {
-                TopBar(m.category(id)?.name ?? "", onBack: back) { RoundButton(.edit) { path.append(.categoriaForm(id)) }.accessibilityLabel("Editar categoría") }
+        VStack(alignment: .leading, spacing: 0) {
+            DetailBar(title: (data.cached(month: month, category: id) ?? data.cached(month: month))?.category(id)?.name, onBack: back) {
+                RoundButton(.edit) { path.append(.categoriaForm(id)) }.accessibilityLabel("Editar categoría")
+            }
+            Loadable(cached: { data.cached(month: month, category: id) }, load: { try await data.loadMonth(month, category: id) }, id: month ?? "now") { m in
                 if let c = m.category(id) { content(m, c) } else { ErrorText("Esa categoría ya no existe.").padding(.top, 8) }
             }
         }

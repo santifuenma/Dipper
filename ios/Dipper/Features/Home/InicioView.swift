@@ -10,7 +10,7 @@ struct InicioView: View {
 
     var body: some View {
         let month = selection.month
-        Loadable(cached: { data.cached(month: month) }, load: { try await data.loadMonth(month) }, id: month ?? "now") { m in
+        Loadable(cached: { data.cached(month: month) }, load: { try await selection.load(data, month: month, filter: nil) }, id: month ?? "now") { m in
             InicioContent(m: m, path: $path, go: go)
         }
         .frame(maxHeight: .infinity)

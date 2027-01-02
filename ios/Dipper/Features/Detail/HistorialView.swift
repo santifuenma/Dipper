@@ -35,20 +35,22 @@ struct HistorialView: View {
 
     var body: some View {
         let month = selection.month, filter = only ?? selection.filter
-        Loadable(cached: { data.cached(month: month, card: filter?.card, category: filter?.category) },
-                 load: { try await data.loadMonth(month, card: filter?.card, category: filter?.category) },
-                 id: Key(month: month, filter: filter)) { m in
-            VStack(alignment: .leading, spacing: 0) {
-                topBar(m).padding(.horizontal, 20)
+        VStack(alignment: .leading, spacing: 0) {
+            if let only { DetailBar(title: title(only, month), onBack: { dismiss() }) { EmptyView() }.padding(.horizontal, 20) }
+            Loadable(cached: { data.cached(month: month, card: filter?.card, category: filter?.category) },
+                     load: { try await load(month, filter) }, id: Key(month: month, filter: filter)) { m in
                 if only != nil {
                     ScrollView { page(m, filter) }.scrollIndicators(.hidden).ignoresSafeArea(.container, edges: .bottom)
                 } else {
-                    SeccionScroll(restart: [AnyHashable(filter), AnyHashable(m.month), AnyHashable(query)]) { page(m, filter) }
-                        .scrollIndicators(.hidden).scrollDismissesKeyboard(.immediately)
+                    VStack(alignment: .leading, spacing: 0) {
+                        topBar(m).padding(.horizontal, 20)
+                        SeccionScroll(restart: [AnyHashable(filter), AnyHashable(m.month), AnyHashable(query)]) { page(m, filter) }
+                            .scrollIndicators(.hidden).scrollDismissesKeyboard(.immediately)
+                    }
+                    // El último sin categoría ya la tiene: se vuelve a ver todo.
+                    .onChange(of: m.noCategoryCount) { _, n in if n == 0, selection.filter == .category(0) { selection.filter = nil } }
                 }
             }
-            // El último sin categoría ya la tiene: se vuelve a ver todo.
-            .onChange(of: m.noCategoryCount) { _, n in if only == nil, n == 0, selection.filter == .category(0) { selection.filter = nil } }
         }
         .frame(maxWidth: 480, maxHeight: .infinity).frame(maxWidth: .infinity)
         .background(Theme.bg.ignoresSafeArea())
@@ -57,6 +59,27 @@ struct HistorialView: View {
     }
 
     private struct Key: Hashable { var month: String?, filter: HistorialFilter?, text = "", generation = 0 }
+
+    private func load(_ month: String?, _ filter: HistorialFilter?) async throws -> MonthResponse {
+        if only != nil { return try await data.loadMonth(month, card: filter?.card, category: filter?.category) }
+        do {
+            let m = try await selection.load(data, month: month, filter: filter)
+            if query.isEmpty { error = "" }
+            return m
+        } catch {
+            // Si se ha vuelto a lo de antes, se dice por qué.
+            if !Task.isCancelled, selection.month != month || selection.filter != filter { self.error = error.localizedDescription }
+            throw error
+        }
+    }
+
+    private func title(_ only: HistorialFilter, _ month: String?) -> String? {
+        let m = data.cached(month: month, card: only.card, category: only.category) ?? data.cached(month: month)
+        switch only {
+        case .card(let id): return id == 0 ? "Sin tarjeta" : m?.card(id)?.name
+        case .category(let id): return id == 0 ? "Por revisar" : m?.category(id)?.name
+        }
+    }
 
     private func search() async {
         error = ""
@@ -73,10 +96,7 @@ struct HistorialView: View {
     // MARK: Barra
 
     @ViewBuilder private func topBar(_ m: MonthResponse) -> some View {
-        if let only {
-            TopBar(only.card.map { $0 == 0 ? "Sin tarjeta" : m.card($0)?.name ?? "" } ?? only.category.map { $0 == 0 ? "Por revisar" : m.category($0)?.name ?? "" } ?? "",
-                   onBack: { dismiss() }) { EmptyView() }
-        } else if searching {
+        if searching {
             // La lupa cambia el mes por el campo de buscar; Quitar lo deja como estaba.
             SearchField(text: $text) { text = ""; found = nil; searching = false }
         } else {

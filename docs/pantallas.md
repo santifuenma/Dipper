@@ -224,7 +224,7 @@ Historial y Presupuesto.
 - **Al volver de un pago** se sigue con el mismo filtro y en el mismo punto de la lista.
 - **Vacía**: "No hay pagos en noviembre.", sin total.
 - **API**: `GET /api/month?tarjeta=` o `?categoria=` (`noCategoryCount`: los del mes sin categoría), `GET /api/search?q=`.
-  `GET /api/history?antes=` sigue para la app de iPhone.
+  `GET /api/history?antes=` solo lo usan las versiones de la app de iPhone anteriores a la fase 2.
 
 ## Por revisar
 
