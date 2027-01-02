@@ -100,6 +100,18 @@ export function compareParts({ totalCents, previous: p }) {
   return { more: diff > 0, amount: text || "Lo mismo", than: `que en ${MONTHS[Number(p.month.slice(5)) - 1]}${p.sameDay ? ` a día ${p.day}` : ""}` };
 }
 
+// La conclusión de Comparar. cats: [{ name, diff, text }] de changeText(). Devuelve { title, text, main }: cuánto más o menos, por qué
+// y la categoría que más pesa en esa dirección (main, o null si no ha cambiado ninguna).
+export function conclusion(parts, diff, cats) {
+  const moved = cats.filter((c) => c.diff).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
+  const main = moved.find((c) => diff && c.diff > 0 === diff > 0) || moved[0] || null;
+  // "Sobre todo por" solo si explica al menos la mitad y no más que el total: si no, otras categorías lo han compensado.
+  const share = main && diff ? main.diff / diff : 0;
+  const verb = !main ? "" : !diff ? "cambia" : main.diff > 0 ? "sube" : "baja";
+  const text = !main ? "Todas las categorías están igual." : `${share >= 0.5 && share <= 1 ? "Sobre todo por" : `Lo que más ${verb} es`} ${main.name}: ${main.text.replaceAll(" ", "\u00a0")}.`;
+  return { title: `${parts.amount} ${parts.than}`.replace(/ a día (\d+)$/, "\u00a0a\u00a0día\u00a0$1"), text, main };
+}
+
 export function shiftMonth(m, delta) {
   const [y, mo] = m.split("-").map(Number);
   const d = new Date(Date.UTC(y, mo - 1 + delta, 1));

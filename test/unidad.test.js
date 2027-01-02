@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cleanMerchantName, parseAmount, parseObjects } from "../src/payments.js";
 import { merchantInfo, normalize } from "../src/merchants.js";
 import { daysLeftInMonth, monthSummary } from "../src/charges.js";
-import { compareParts, eurosInt, leftShown } from "../public/js/format.js";
+import { compareParts, conclusion, eurosInt, leftShown } from "../public/js/format.js";
 import { calcCents, pressKey, sumShown } from "../public/js/cuentas.js";
 
 describe("parseAmount", () => {
@@ -195,4 +195,15 @@ it("Historial: con qué compara, y nada hasta el día 7", () => {
   expect(con(61240, nov(6))).toBeNull();
   expect(con(61240, { month: "2026-11", totalCents: 1, sameDay: true })).toBeNull(); // guardado de antes, sin día
   expect(con(61240, null)).toBeNull();
+});
+
+it("Comparar: la conclusión dice cuánto y por qué", () => {
+  const cat = (name, diff) => ({ name, diff, text: diff ? `${Math.abs(diff)} € ${diff > 0 ? "más" : "menos"}` : "" });
+  const fin = (diff, ...cats) => conclusion({ amount: diff ? cat("", diff).text : "Lo mismo", than: "que en noviembre" }, diff, cats);
+  expect(fin(356, cat("Súper", 52), cat("Ocio", 220))).toMatchObject({ title: "356 € más que en noviembre", text: "Sobre todo por Ocio: 220\u00a0€\u00a0más." });
+  expect(fin(-110, cat("Súper", -40), cat("Ocio", -50), cat("Casa", -20)).text).toBe("Lo que más baja es Ocio: 50\u00a0€\u00a0menos.");
+  expect(fin(10, cat("Ocio", -90), cat("Súper", 60), cat("Casa", 40)).text).toBe("Lo que más sube es Súper: 60\u00a0€\u00a0más."); // en la dirección del total, pero otras lo compensan
+  expect(fin(0, cat("Ocio", -30), cat("Súper", 30))).toMatchObject({ title: "Lo mismo que en noviembre", text: "Lo que más cambia es Ocio: 30\u00a0€\u00a0menos." });
+  expect(fin(0, cat("Casa", 0))).toMatchObject({ text: "Todas las categorías están igual.", main: null });
+  expect(conclusion({ amount: "82 € menos", than: "que en diciembre a día 12" }, -82, []).title).toBe("82 € menos que en diciembre\u00a0a\u00a0día\u00a012");
 });

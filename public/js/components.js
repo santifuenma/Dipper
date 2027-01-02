@@ -766,13 +766,14 @@ export function categorySheet(title, categories, selectedId, month, onPick) {
   sheet.append(box);
 }
 
-// Cómo se va frente a otro mes: pastilla con la diferencia y, al lado, con qué se compara. parts: compareParts(); si es null, note lo explica.
-export function drawCompare(box, parts, note = "") {
+// Cómo se va frente a otro mes: pastilla con la diferencia y, al lado, con qué se compara. parts: compareParts(), o null.
+export function drawCompare(box, parts) {
+  box.hidden = !parts;
+  if (!parts) return;
   const [pill, text] = box.children;
-  pill.className = "diferencia papel" + (parts && parts.more ? " mas" : "");
-  pill.textContent = parts ? parts.amount : "";
-  text.textContent = parts ? parts.than : note;
-  box.hidden = !parts && !note;
+  pill.className = "diferencia papel" + (parts.more ? " mas" : "");
+  pill.textContent = parts.amount;
+  text.textContent = parts.than;
 }
 
 // Importe en grande con el € pequeño, más pequeño cuanto más largo. box: <… class="euros"><span></span><em>€</em></…>
