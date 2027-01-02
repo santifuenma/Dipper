@@ -98,7 +98,7 @@ describe("movimientos", () => {
       { at: Date.UTC(2026, 9, 31, 12), cents: 9 },
       { at: Date.UTC(2026, 11, 1, 12), cents: 9 },
     ];
-    expect(previousMonth(rows, "2026-11", true, hoy)).toEqual({ month: "2026-11", totalCents: 100, sameDay: true });
+    expect(previousMonth(rows, "2026-11", true, hoy)).toEqual({ month: "2026-11", totalCents: 100, sameDay: true, day: 10 });
     expect(previousMonth(rows, "2026-11", false, hoy).totalCents).toBe(1100);
     expect(previousMonth(rows, "2026-08", false, hoy)).toBeNull();
   });

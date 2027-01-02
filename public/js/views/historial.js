@@ -4,7 +4,7 @@ import { onReturn, swr, api } from "../api.js";
 import { queued } from "../cola.js";
 import { cardSheet, dashedList, drawEuros, emptyNote, monthNav, movementGroups, tabBar, upcomingList } from "../components.js";
 import { html, ICON, iconSize } from "../dom.js";
-import { compareText, euros, monthLabel, shiftMonth } from "../format.js";
+import { compareParts, euros, monthLabel, shiftMonth } from "../format.js";
 import { view } from "./inicio.js";
 
 // Al volver de un pago se sigue donde se estaba, con el mismo filtro.
@@ -27,12 +27,12 @@ export function renderHistorial(params) {
         <button type="button" data-find class="round-btn" aria-label="Buscar en todos los meses">${ICON.search}</button>`}
       </div>
       <div data-sum hidden>
+        <div data-what></div>
         <div data-total class="euros"><span></span><em>€</em></div>
-        <div data-count></div>
-        <div data-note></div>
+        <div data-compare hidden><b class="papel"></b><span></span></div>
       </div>
       <div data-filters hidden>
-        <button type="button" data-cards class="chip" data-press><span data-ic></span><span data-t></span></button>
+        <button type="button" data-cards class="chip" data-press><span data-ic></span><span data-t></span><span data-abre>${iconSize(ICON.chevron, 16)}</span></button>
         <button type="button" data-pending class="chip" data-press></button>
       </div>
       <div data-list></div>
@@ -46,11 +46,17 @@ export function renderHistorial(params) {
   let latest = null;
   let month = null;
 
-  // El total en grande y, debajo, de cuántos pagos es y cómo va respecto al mes anterior.
-  function sum(cents, text, note = "") {
+  // Qué es la cifra, la cifra en grande y, debajo, cómo va respecto al mes anterior.
+  function sum(what, cents, compare = null) {
     drawEuros(q("[data-total]"), cents, "0,00");
-    q("[data-count]").textContent = text;
-    q("[data-note]").textContent = note;
+    q("[data-what]").textContent = what;
+    const box = q("[data-compare]");
+    box.hidden = !compare;
+    if (compare) {
+      box.classList.toggle("mas", compare.more);
+      box.firstElementChild.textContent = compare.amount;
+      box.lastElementChild.textContent = compare.than;
+    }
     q("[data-sum]").hidden = false;
   }
   function list(charges, data, how, empty, totals = true, upcoming = []) {
@@ -58,7 +64,7 @@ export function renderHistorial(params) {
     const wait = only || (input && input.value.trim()) ? null : waiting(data);
     q("[data-list]").replaceChildren(
       ...(wait ? [wait] : []),
-      ...(upcoming.length ? [upcomingList(upcoming, data.categories)] : []),
+      ...(upcoming.length ? [upcomingList(upcoming, data.categories, data.upcomingTotalCents)] : []),
       ...(charges.length ? [movementGroups(charges, { cats: data.categories, cards: data.cards, mode: how, totals })] : upcoming.length ? [] : [emptyNote(empty)])
     );
   }
@@ -126,19 +132,16 @@ export function renderHistorial(params) {
         month.draw(data.month, latest);
         filters(data);
       }
-      // Lo que falta por cobrarse va aparte: no está en el total.
-      const upcoming = data.upcoming || [];
-      const left = upcoming.length ? `Faltan por cobrarse ${euros(data.upcomingTotalCents)}` : "";
-      const n = data.charges.length;
-      sum(data.chargesTotalCents, (only ? monthLabel(data.month) + " · " : "") + (n || !left ? count(n) : left), [n ? left : "", filter ? "" : compareText(data)].filter(Boolean).join("\n"));
-      list(data.charges, data, oneCategory ? "card" : "category", `No hay pagos en ${monthLabel(data.month)}.`, true, upcoming);
+      sum("Has gastado" + (only ? " en " + monthLabel(data.month) : ""), data.chargesTotalCents, filter ? null : compareParts(data));
+      // Lo que falta por cobrarse va aparte, con su total: no está en la cifra de arriba.
+      list(data.charges, data, oneCategory ? "card" : "category", `No hay pagos en ${monthLabel(data.month)}.`, true, data.upcoming || []);
     });
   }
 
   async function runSearch(id, text) {
     const data = await api("/search?q=" + encodeURIComponent(text));
     if (id !== turn) return;
-    sum(data.totalCents, count(data.count) + " en todos los meses");
+    sum(count(data.count) + " en todos los meses", data.totalCents);
     list(data.charges, data, "category", `No hay pagos con «${text}».`, false); // la lista se corta en 200: el total de un día podría faltar
   }
 

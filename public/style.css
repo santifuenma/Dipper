@@ -380,11 +380,14 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .dato[role="switch"] [data-t] { flex: 1; }
 /* Historial: el total en grande, dos filtros que caben enteros y los pagos por días */
 .historial .topbar { gap: 10px; }
-.historial .topbar > .field { flex: 1; min-width: 0; height: 44px; border-radius: 99px; }
+.historial .topbar > .field { position: static; transform: none; flex: 1; min-width: 0; height: 44px; border-radius: 99px; }
 .historial [data-sum] { flex: none; padding: 10px 0 0; }
 .historial .euros { font-size: calc(var(--k, 1) * min(58px, 8dvh, 14.5vw)); }
-.historial [data-count] { margin-top: 6px; font-size: 15px; font-weight: 700; }
-.historial [data-note] { white-space: pre-line; margin-top: 1px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.historial [data-what] { margin-bottom: 2px; font-size: 15px; font-weight: 700; color: var(--muted); }
+.historial [data-compare] { margin-top: 10px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.historial [data-compare] > b { padding: 4px 11px; border-radius: 99px; background: #98EBC6; color: var(--ink); font-weight: 800; }
+.historial [data-compare].mas > b { background: #FFC2A1; }
+.historial [data-abre] { flex: none; display: flex; margin-right: -4px; rotate: 90deg; }
 .historial [data-filters] { flex: none; display: flex; gap: 8px; margin-top: 14px; }
 .historial [data-filters] > .chip { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .historial [data-filters] > .on { background: #CDF56B; }

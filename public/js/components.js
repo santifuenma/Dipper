@@ -146,9 +146,11 @@ export function movementGroups(charges, { cats, cards, mode = "category", totals
 }
 
 // Caja de borde punteado: lo que aún no cuenta (sin cobrar, sin enviar). rows: { href, cat, name, sub, error, cents }.
-export function dashedList(title, rows) {
-  const box = html(`<div style="margin-top:10px"><div class="label" style="margin-bottom:6px"></div><div data-rows class="card-box grupo" style="border-style:dashed;border-color:var(--line-dash);border-radius:20px"></div></div>`);
-  box.querySelector(".label").textContent = title;
+export function dashedList(title, rows, total = null) {
+  const box = html(`<div style="margin-top:10px"><div class="label" style="display:flex;justify-content:space-between;gap:12px;margin-bottom:6px"><span></span><span style="color:var(--ink)"></span></div><div data-rows class="card-box grupo" style="border-style:dashed;border-color:var(--line-dash);border-radius:20px"></div></div>`);
+  const [name, sum] = box.querySelector(".label").children;
+  name.textContent = title;
+  if (total !== null) sum.textContent = euros(total);
   box.querySelector("[data-rows]").append(
     ...rows.map(({ href, cat, name, sub, error, cents }) => {
       const a = html(`<a data-press><span data-ic class="ic-circle"></span><span style="flex:1;min-width:0"><span data-n style="display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><span data-s style="display:block;font-size:13px;font-weight:500;color:var(--muted)"></span></span><span data-a style="font-size:17px;font-weight:800;white-space:nowrap;color:var(--muted)"></span></a>`);
@@ -167,8 +169,8 @@ export function dashedList(title, rows) {
   return box;
 }
 
-// Lo que ya se sabe que se va a cobrar ese mes, pero cuyo día no ha llegado. No suma en ninguna cifra.
-export const upcomingList = (charges, cats) =>
+// Lo que ya se sabe que se va a cobrar ese mes, pero cuyo día no ha llegado. No suma en ninguna cifra; su total va junto al título.
+export const upcomingList = (charges, cats, total) =>
   dashedList(
     "Todavía no cobrado",
     charges.map((c) => ({
@@ -177,7 +179,8 @@ export const upcomingList = (charges, cats) =>
       name: nameOf(c),
       sub: (c.amountCents < 0 ? "Llega el " : "Se cobra el ") + dateText(c.occurredAt),
       cents: c.amountCents,
-    }))
+    })),
+    total
   );
 
 // Hoja "¿Hasta cuándo?" de un gasto de cada mes. from: mes del primer cobro que cuenta; months: los que hay puestos (null = sin

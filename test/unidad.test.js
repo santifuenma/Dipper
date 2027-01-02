@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cleanMerchantName, parseAmount, parseObjects } from "../src/payments.js";
 import { merchantInfo, normalize } from "../src/merchants.js";
 import { daysLeftInMonth, monthSummary } from "../src/charges.js";
-import { eurosInt, leftShown } from "../public/js/format.js";
+import { compareParts, eurosInt, leftShown } from "../public/js/format.js";
 import { calcCents, pressKey, sumShown } from "../public/js/cuentas.js";
 
 describe("parseAmount", () => {
@@ -184,4 +184,15 @@ describe("cuentas al escribir el importe", () => {
     expect(escribe("1+".repeat(40)).length).toBeLessThan(30);
     expect(sumShown("1234,5×2−")).toBe("1.234,5 × 2 −");
   });
+});
+
+it("Historial: con qué compara, y nada hasta el día 7", () => {
+  const con = (totalCents, previous) => compareParts({ totalCents, previous });
+  const nov = (day, totalCents = 84200) => ({ month: "2026-11", totalCents, sameDay: day !== null, day });
+  expect(con(61240, nov(12))).toEqual({ more: false, amount: "230 € menos", than: "que en noviembre a día 12" });
+  expect(con(93700, nov(null))).toEqual({ more: true, amount: "95 € más", than: "que en noviembre" });
+  expect(con(84200, nov(7)).amount).toBe("Lo mismo");
+  expect(con(61240, nov(6))).toBeNull();
+  expect(con(61240, { month: "2026-11", totalCents: 1, sameDay: true })).toBeNull(); // guardado de antes, sin día
+  expect(con(61240, null)).toBeNull();
 });
