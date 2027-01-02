@@ -11,6 +11,6 @@ export default defineConfig(async () => {
         miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
       }),
     ],
-    test: { setupFiles: ["./test/aplicar-migraciones.js"] },
+    test: { setupFiles: ["./test/aplicar-migraciones.js"], css: true }, // css: sin esto, estilos.test.js lee la hoja de estilos vacía
   };
 });

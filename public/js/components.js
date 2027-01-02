@@ -804,7 +804,7 @@ export function amountSheet({ cents: old, raw }, onDone) {
 
 // Línea que separa la resta del total, partida en dos: en tinta lo que pagas tú y a rayas lo que te devuelven.
 export function shareBar() {
-  const el = html(`<div class="reparto" aria-hidden="true"><i></i><b></b></div>`);
+  const el = html(`<div class="parte-tuya" aria-hidden="true"><i></i><b></b></div>`);
   el.set = (paid, shared) => {
     const back = paid > 0 ? Math.min(1, shared / paid) : 0;
     el.firstElementChild.style.flexGrow = 1 - back;
