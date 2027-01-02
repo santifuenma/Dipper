@@ -19,8 +19,10 @@ struct Recuadros: View {
     /// El sitio del que ha salido la que se arrastra.
     @State private var from = 0
     @State private var order: [Int]?
-    /// El toque que llega justo después de soltar no la abre.
-    @State private var quietUntil = Date.distantPast
+    /// Se ha levantado una: el toque que llega al soltarla no la abre. Es una clase porque se apunta durante el gesto y se lee al soltar,
+    /// antes de que la pantalla se haya vuelto a dibujar.
+    private final class Lift { var on = false, turn = 0 }
+    @State private var lift = Lift()
     @State private var entered = false
 
     private static let gap: CGFloat = 8
@@ -99,7 +101,7 @@ struct Recuadros: View {
     }
 
     private func tap(_ c: DipperKit.Category, stack: Bool) {
-        guard Date() > quietUntil, drag == nil else { return }
+        guard !lift.on else { return }
         // Apiladas, el primer toque solo las abre.
         if stack && !open { unfolding(); open = true; return }
         let month = selection.month
@@ -110,13 +112,20 @@ struct Recuadros: View {
     private func hold(_ id: Int) -> some Gesture {
         LongPressGesture(minimumDuration: 0.35, maximumDistance: 8).sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
             .updating($drag) { value, state, _ in
-                if case .second(true, let d) = value { state = Drag(id: id, move: d?.translation ?? .zero) }
+                if case .second(true, let d) = value {
+                    if state == nil { lift.on = true; lift.turn += 1 }
+                    state = Drag(id: id, move: d?.translation ?? .zero)
+                }
             }
     }
 
     private func moved(_ old: Drag?, _ new: Drag?, _ plan: Plan) {
         guard let new else {
-            quietUntil = Date().addingTimeInterval(0.5)
+            let turn = lift.turn
+            Task {
+                try? await Task.sleep(for: .seconds(0.4))
+                if lift.turn == turn { lift.on = false }   // si no, ya se ha levantado otra
+            }
             if let order, order != m.categories.map(\.id) { save(order) }
             return
         }

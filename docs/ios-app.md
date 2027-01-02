@@ -196,7 +196,7 @@ probar en el iPhone; no se empieza la siguiente sin el visto bueno. Referencia: 
 | Fase | Qué trae | Estado |
 |---|---|---|
 | 1. Base | Modo oscuro y Aspecto, iconos, barra de secciones, hojas, teclado de cuentas | ✅ Probada en el iPhone (`feature/ios-base-visual`) |
-| 2. Consultar | Inicio, Historial, Ver tarjeta, Ver categoría | Compila y pasa las pruebas; falta probarla en el iPhone (`feature/ios-consultar`) |
+| 2. Consultar | Inicio, Historial, Ver tarjeta, Ver categoría | ✅ Probada en el iPhone; arreglado que una categoría se abriera al soltarla tras arrastrarla (`feature/ios-consultar-i6fhhf`) |
 | 3. Apuntar | Nuevo gasto, Pago, Por revisar, gastos sin conexión | Por hacer |
 | 4. Dinero | Presupuesto, ahorro, gastos fijos, lo que sobra | Por hacer |
 | 5. Resto | Comparar, Ajustes, Comercios, Tarjetas, Categorías | Por hacer |
