@@ -92,8 +92,12 @@ export function previousMonth(rows, month, isCurrent, now = Date.now()) {
     any = true;
   }
   if (!any) return null;
+  return { month, totalCents: cents, sameDay: isCurrent, day: isCurrent ? Math.min(today, daysIn(month)) : null };
+}
+
+function daysIn(month) {
   const [y, m] = month.split("-").map(Number);
-  return { month, totalCents: cents, sameDay: isCurrent, day: isCurrent ? Math.min(today, new Date(Date.UTC(y, m, 0)).getUTCDate()) : null };
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
 }
 
 const CHARGE_COLS = `ch.id, ch.amount_cents AS amountCents, ch.shared_cents AS sharedCents, ch.merchant_name AS merchant, ch.merchant_raw AS merchantRaw,
@@ -257,11 +261,12 @@ async function compare(env, user) {
   }
   const keys = [...months.keys()];
   const first = keys.findIndex((k) => months.get(k).all.any);
-  const from = Math.max(1, Math.min(first < 0 ? 12 : first, 7)); // al menos seis meses, aunque los primeros estén vacíos
+  const from = first < 0 ? 12 : Math.max(1, first); // desde el primer mes con pagos
   // La media, solo de meses ya cerrados y con pagos: el que está en marcha la bajaría.
   const closed = [...months].slice(0, -1).map(([, t]) => t.all).filter((t) => t.any);
   return json({
     current,
+    today, // qué día es: los primeros, la pantalla no compara
     averageCents: closed.length ? Math.round(closed.reduce((a, t) => a + t.total, 0) / closed.length) : null,
     categories: catsRes.results.map(({ id, name, icon, color }) => ({ id, name, icon, color })),
     months: keys.slice(from).map((k) => {
@@ -273,7 +278,7 @@ async function compare(env, user) {
         month: k,
         totalCents: mine.total,
         budgetCents: availableOf(applyBudgets(budgetsRes.results.filter((b) => b.month <= k), catsRes.results, userRes.results[0].b, k), savedRes.results, k),
-        previous: before.any ? { month: shiftMonth(k, -1), totalCents: before.total, sameDay } : null,
+        previous: before.any ? { month: shiftMonth(k, -1), totalCents: before.total, sameDay, day: sameDay ? Math.min(today, daysIn(shiftMonth(k, -1))) : null } : null,
         categories: ids.map((id) => ({ id, cents: mine.cats.get(id) || 0, beforeCents: before.cats.get(id) || 0 })).sort((a, b) => b.cents - a.cents || b.beforeCents - a.beforeCents),
       };
     }),
