@@ -7,6 +7,7 @@ export const pushSupported = () => "serviceWorker" in navigator && "PushManager"
 // Registra el service worker, vigila si hay versión nueva (actualizar.js) y le deja mandar la app a una pantalla al tocar un aviso.
 export function startServiceWorker(go) {
   if (!("serviceWorker" in navigator)) return;
+  if (location.search.startsWith("?v=")) history.replaceState(history.state, "", "/" + location.hash); // viene de actualizarse
   const first = !navigator.serviceWorker.controller; // la primera instalación no es una actualización
   navigator.serviceWorker.register("/sw.js").then((reg) => {
     if (!first) return watchUpdates(reg);

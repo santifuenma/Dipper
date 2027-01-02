@@ -164,7 +164,10 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
 
 - Solo se animan `transform`, `translate`, `scale`, `rotate` y `opacity`: los mueve la GPU a los hercios de la pantalla.
   Nada de animar `left`, `top`, `margin`, `width`, `filter`, `box-shadow` ni `background-position`: obligan a repintar.
-  Excepciones puntuales: cambios de color de 0,2–0,35 s, el nivel del líquido al cambiar de valor y la guía de globos.
+  Excepciones puntuales: cambios de color de 0,2–0,35 s, el nivel del líquido al cambiar de valor, el alto de las
+  barras de Comparar y la guía de globos.
+- **Nada salta**: si algo cambia en una pantalla que ya se ve, lo que estaba se desliza a su sitio, lo que aparece sube 12 px
+  fundiéndose (420 ms), lo que se va se desvanece antes (130 ms) y una cifra grande cuenta hasta la nueva (`suave.js`).
 - Para recolocar una lista se cambia el sitio de una vez y cada fila se anima desde donde estaba.
 - Lo que sigue al dedo va sin transición; al soltar, termina a la velocidad del gesto.
 - Las animaciones de entrada se lanzan con la pantalla ya puesta: sobre algo aún sin colocar se quedan en el primer fotograma.

@@ -777,7 +777,9 @@ export function drawCompare(box, parts) {
 }
 
 // Importe en grande con el € pequeño, más pequeño cuanto más largo. box: <… class="euros"><span></span><em>€</em></…>
-export function drawEuros(box, cents, zero = "—") {
+// from: la cifra que se veía, si tiene que contar desde ella.
+export function drawEuros(box, cents, zero = "—", from = cents) {
+  if (from !== cents) return countTo(box, from, cents, (c) => drawEuros(box, c, zero));
   const text = cents ? euros(cents).replace(/\s?€/, "") : zero;
   box.firstElementChild.textContent = text;
   box.style.setProperty("--k", text.length <= 6 ? 1 : text.length <= 7 ? 0.88 : text.length <= 9 ? 0.7 : 0.56);

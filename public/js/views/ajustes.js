@@ -6,6 +6,7 @@ import { busy, html, ICON, passwordToggle } from "../dom.js";
 import { resetApplePayGuide } from "./applepay.js";
 import { appVersion, disablePush, enablePush, pushEnabledHere, pushSupported, testPush } from "../push.js";
 import { enableFaceId, faceIdEnabledHere, faceIdError, passkeySupported } from "../passkey.js";
+import { appear } from "../suave.js";
 
 function row(icon, color, title, sub) {
   const r = html(`
@@ -283,8 +284,10 @@ export function renderAjustes() {
     const draw = () => {
       avisos.querySelector("[data-sub]").textContent = on ? "De cada pago, y si dejan de llegar" : "Uno por cada pago nuevo";
       avisos.querySelector("[data-end]").innerHTML = pill(on);
-      test.hidden = !(on && canTest);
-      week.hidden = !on || weekly === null;
+      for (const [r, off] of [[test, !(on && canTest)], [week, !on || weekly === null]]) {
+        if (r.hidden && !off) appear(r);
+        r.hidden = off;
+      }
       week.querySelector("[data-end]").innerHTML = pill(weekly);
     };
     api("/push/key")

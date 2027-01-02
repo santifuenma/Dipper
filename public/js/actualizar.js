@@ -2,15 +2,21 @@
 // pantalla mientras el service worker la descarga y la app se vuelve a abrir ya con ella, con la misma sesión.
 //   · Escribiendo algo, no se tapa: una franja ofrece Actualizar y, si no se toca, se hace al terminar.
 //   · Si falla o tarda demasiado: Volver a intentar o Seguir sin actualizar. Nadie se queda fuera.
+//   · Al abrirla y al volver a ella se mira que esta página sea de la versión descargada: si llegó en segundo plano (p. ej. con un
+//     aviso) o el iPhone ha abierto la vieja, se vuelve a abrir.
 //   · Sin conexión no se nota nada.
 // Solo para la web: la app nativa se actualiza desde el App Store.
 import { dots } from "./components.js";
 import { html } from "./dom.js";
+import { appVersion } from "./push.js";
 
 const SLOW = 30000; // más que esto es que algo va mal
 const AGAIN = 5000; // si falla, se reintenta solo hasta SLOW: puede ser que se esté publicando en ese momento
 const SEEN = 900; // lo mínimo que se ve la pantalla, para que se pueda leer
 const LAST = "dipper_actualizada";
+const TRIES = "dipper_intentos"; // { version, n }: para no volver a abrirla sin fin si no hay manera
+// La versión de esta página, por la dirección de sus archivos (ver sw.template.js). null: recién bajada de la red, sin service worker.
+const MINE = (import.meta.url.match(/\/v\/([0-9a-f]+)\//) || [])[1] || null;
 // Pantallas en las que solo se mira. En las demás se espera: puede haber algo a medias.
 const LOOKING = ["/", "/historial", "/comparar", "/presupuesto", "/ajustes", "/entrar", "/ver-tarjeta", "/ver-categoria", "/tarjetas", "/categorias", "/fijos", "/comercios"];
 
@@ -56,8 +62,25 @@ export function watchUpdates(reg) {
   }
 
   function ready() {
-    if (justDone()) return void window.addEventListener("hashchange", () => location.reload(), { once: true });
+    if (justDone()) return void window.addEventListener("hashchange", reload, { once: true });
     clearTimeout(slow);
+    state = "lista";
+    look();
+  }
+
+  // ¿Es esta página de la versión que tiene el service worker?
+  async function verify() {
+    if (!MINE || state) return;
+    const version = await appVersion();
+    if (!version || version === MINE || state) return;
+    try {
+      const was = JSON.parse(sessionStorage.getItem(TRIES) || "{}");
+      const n = was.version === version ? was.n : 0;
+      if (n >= 2) return;
+      sessionStorage.setItem(TRIES, JSON.stringify({ version, n: n + 1 }));
+    } catch {
+      return;
+    }
     state = "lista";
     look();
   }
@@ -86,6 +109,8 @@ export function watchUpdates(reg) {
     try {
       sessionStorage.setItem(LAST, Date.now());
     } catch {}
+    // Con otra dirección, para que no valga nada de lo que hubiera en memoria. Se conserva la pantalla; al abrir se limpia (push.js).
+    history.replaceState(history.state, "", `/?v=${Date.now().toString(36)}${location.hash}`);
     location.reload();
   }
 
@@ -151,6 +176,8 @@ export function watchUpdates(reg) {
     skipped = false;
     check();
     look();
+    verify();
   });
   check();
+  verify();
 }

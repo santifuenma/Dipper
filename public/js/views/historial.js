@@ -5,6 +5,7 @@ import { queued } from "../cola.js";
 import { cardSheet, dashedList, drawCompare, drawEuros, emptyNote, monthNav, movementGroups, tabBar, upcomingList } from "../components.js";
 import { html, ICON, iconSize } from "../dom.js";
 import { compareParts, euros, monthLabel, shiftMonth } from "../format.js";
+import { appear, enterFrom, smooth } from "../suave.js";
 import { view } from "./inicio.js";
 
 // Al volver de un pago se sigue donde se estaba, con el mismo filtro.
@@ -26,7 +27,7 @@ export function renderHistorial(params) {
         </label>
         <button type="button" data-find class="round-btn" aria-label="Buscar en todos los meses">${ICON.search}</button>`}
       </div>
-      <div data-sum hidden>
+      <div data-sum data-sigue hidden>
         <div data-what class="que-es"></div>
         <div data-total class="euros"><span></span><em>€</em></div>
         <div data-compare class="frente" hidden><b></b><span></span></div>
@@ -45,10 +46,13 @@ export function renderHistorial(params) {
   let turn = 0; // solo se pinta la última respuesta pedida
   let latest = null;
   let month = null;
+  let side = 0; // se acaba de pasar de mes: todo entra desde ese lado
+  let total = null; // la última cifra que se vio
 
   // Qué es la cifra, la cifra en grande y, debajo, cómo va respecto al mes anterior.
   function sum(what, cents, compare = null) {
-    drawEuros(q("[data-total]"), cents, "0,00");
+    if (total !== cents) drawEuros(q("[data-total]"), cents, "0,00", total ?? cents);
+    total = cents;
     q("[data-what]").textContent = what;
     drawCompare(q("[data-compare]"), compare);
     q("[data-sum]").hidden = false;
@@ -103,6 +107,16 @@ export function renderHistorial(params) {
     q("[data-filters]").hidden = b.hidden && p.hidden;
   }
 
+  // Pinta lo nuevo sin saltos. Al pasar de mes entra desde ese lado; con un filtro o al buscar, cada parte va a su sitio.
+  const parts = () => ["[data-sum]", "[data-what]", "[data-compare]", "[data-filters]", "[data-list]"].map(q);
+  function change(run) {
+    const from = side;
+    side = 0;
+    if (!from) return smooth(el, parts(), run);
+    run();
+    enterFrom(from, parts().slice(1));
+  }
+
   function loadMonth(id) {
     // El mes en marcha se pide como "/month", igual que Inicio, para aprovechar lo ya cargado.
     const m = view.month && view.month !== view.current ? view.month : "";
@@ -118,25 +132,32 @@ export function renderHistorial(params) {
         load();
         return;
       }
-      if (only) {
-        const n = Number(only.split("=")[1]);
-        const mine = (only.startsWith("tarjeta") ? data.cards : data.categories).find((x) => x.id === n);
-        q("[data-title]").textContent = mine ? mine.name : only.startsWith("tarjeta") ? "Sin tarjeta" : "Por revisar";
-      } else {
-        month.draw(data.month, latest);
-        filters(data);
-      }
-      sum("Has gastado" + (only ? " en " + monthLabel(data.month) : ""), data.chargesTotalCents, filter ? null : compareParts(data));
-      // Lo que falta por cobrarse va aparte, con su total: no está en la cifra de arriba.
-      list(data.charges, data, oneCategory ? "card" : "category", `No hay pagos en ${monthLabel(data.month)}.`, true, data.upcoming || []);
+      change(() => drawMonth(data));
     });
+  }
+
+  function drawMonth(data) {
+    if (only) {
+      const n = Number(only.split("=")[1]);
+      const mine = (only.startsWith("tarjeta") ? data.cards : data.categories).find((x) => x.id === n);
+      q("[data-title]").textContent = mine ? mine.name : only.startsWith("tarjeta") ? "Sin tarjeta" : "Por revisar";
+    } else {
+      month.draw(data.month, latest);
+      filters(data);
+    }
+    sum("Has gastado" + (only ? " en " + monthLabel(data.month) : ""), data.chargesTotalCents, filter ? null : compareParts(data));
+    // Lo que falta por cobrarse va aparte, con su total: no está en la cifra de arriba.
+    list(data.charges, data, oneCategory ? "card" : "category", `No hay pagos en ${monthLabel(data.month)}.`, true, data.upcoming || []);
   }
 
   async function runSearch(id, text) {
     const data = await api("/search?q=" + encodeURIComponent(text));
     if (id !== turn) return;
-    sum(count(data.count) + " en todos los meses", data.totalCents);
-    list(data.charges, data, "category", `No hay pagos con «${text}».`, false); // la lista se corta en 200: el total de un día podría faltar
+    change(() => {
+      q("[data-filters]").hidden = true;
+      sum(count(data.count) + " en todos los meses", data.totalCents);
+      list(data.charges, data, "category", `No hay pagos con «${text}».`, false); // la lista se corta en 200: el total de un día podría faltar
+    });
   }
 
   // Pinta lo que toque: lo buscado o el mes.
@@ -144,7 +165,6 @@ export function renderHistorial(params) {
     const id = ++turn;
     const text = input ? input.value.trim() : "";
     q(".error").textContent = "";
-    if (text) q("[data-filters]").hidden = true;
     const work = text ? runSearch(id, text) : loadMonth(id);
     return work.catch((err) => {
       if (id !== turn) return;
@@ -161,6 +181,7 @@ export function renderHistorial(params) {
     el.classList.add("seccion");
     month = monthNav((step) => {
       view.month = shiftMonth(view.month, step);
+      side = step;
       filter = kept.filter = "";
       load();
     });
@@ -170,6 +191,7 @@ export function renderHistorial(params) {
     const searching = (on) => {
       q(".field").hidden = !on;
       month.hidden = q("[data-find]").hidden = on;
+      for (const x of on ? [q(".field")] : [month, q("[data-find]")]) appear(x, 0);
     };
     q("[data-find]").addEventListener("click", () => {
       searching(true);

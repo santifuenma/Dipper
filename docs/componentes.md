@@ -220,6 +220,7 @@ El líquido sube al aparecer (900 ms).
 | Burbuja de la barra | Su borde de delante corre primero, el de atrás lo alcanza y se asienta con rebote (520 ms). Los iconos se apartan, el nombre asoma y el contenido entra desde ese lado. Si se toca otra a medio camino, sigue desde ahí | Barra de secciones (`slideTabs` en `nav.js`) |
 | Entrada de Inicio | La barra se enciende segmento a segmento y los recuadros brotan uno a uno; al pasar de mes, todo entra desde ese lado | `enter()` en `inicio.js` |
 | Cifra que cuenta | La cifra grande cuenta desde la última que se vio (650 ms) | Inicio, `countTo()` |
+| Cambio suave | Lo que cambia en una pantalla abierta: las piezas se deslizan a su sitio, lo nuevo sube 12 px fundiéndose (420 ms), lo que se va se desvanece antes (130 ms). Las barras de Comparar cambian de alto y color sin volver a empezar. Al pasar de mes en Historial, todo entra desde ese lado, como en Inicio | Comparar, Historial, Ajustes y Presupuesto. `smooth()`, `appear()` y `enterFrom()` en `suave.js` |
 | El + gira | El icono gira al pulsar | Botón + de la barra |
 | `wig` | Las bolitas suben y bajan | Decoración |
 | `blink` | Parpadeo del cursor | Importe de Nuevo gasto |
