@@ -24,6 +24,8 @@ struct HistorialView: View {
     @Binding var path: [Route]
     @Environment(DataStore.self) private var data
     @Environment(MonthSelection.self) private var selection
+    @Environment(ExpenseQueue.self) private var gastos
+    @Environment(\.abrirGasto) private var abrirGasto
     @Environment(\.dismiss) private var dismiss
     @State private var searching = false
     @State private var text = ""
@@ -141,6 +143,14 @@ struct HistorialView: View {
         }
         if only == nil { Filters(m: m) }
         VStack(alignment: .leading, spacing: 0) {
+            // Apuntados sin conexión: arriba, hasta que salgan. Al tocar uno se puede corregir o borrar.
+            if only == nil, !gastos.items.isEmpty {
+                DashedList("Pendiente de enviar", rows: gastos.items.map { x in
+                    let c = m.category(x.body.categoryId), b = x.body
+                    return .init(category: c, name: [b.concept, b.merchant, c?.name ?? "Gasto"].first { !$0.isEmpty } ?? "Gasto",
+                                 sub: "Se enviará al volver la conexión", error: x.error, cents: b.amountCents) { abrirGasto(x.id) }
+                })
+            }
             if !upcoming.isEmpty { UpcomingList(upcoming, categories: m.categories) { path.append(.pago($0)) } }
             if n > 0 {
                 let ofCategory = only?.category.map { $0 != 0 } ?? false

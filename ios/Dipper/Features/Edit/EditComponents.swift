@@ -145,55 +145,6 @@ struct Chip<Lead: View>: View {
     }
 }
 
-struct CategoryChip: View {
-    let category: DipperKit.Category
-    let selected: Bool
-    let action: () -> Void
-    var body: some View {
-        Chip(title: category.name, selected: selected, action: action) {
-            IconView(category: category.icon, size: 18)
-        }
-    }
-}
-
-/// Fichas de tarjeta (128×56, del color de la tarjeta) + Efectivo (id nil), en una fila deslizable.
-struct CardChips: View {
-    let cards: [Card]
-    @Binding var selected: Int?
-    var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(cards) { c in
-                    CardChoice(name: c.name, detail: "···· \(c.last4 ?? "")", color: c.color, selected: selected == c.id) { selected = c.id }
-                }
-                CardChoice(name: "Efectivo", detail: "Otros", color: nil, selected: selected == nil) { selected = nil }
-            }
-            .padding(.vertical, 3)
-        }
-        .scrollIndicators(.hidden).edgeToEdgeRow()
-    }
-}
-
-/// Pastilla de fecha: calendario + texto, y debajo un selector nativo invisible que se abre al tocarla.
-struct DatePill: View {
-    @Binding var date: Date
-    var range: ClosedRange<Date>
-    var body: some View {
-        let label = Format.dayLabel(date.timeIntervalSince1970 * 1000)
-        HStack(spacing: 8) {
-            IconView(.calendar, size: 16)
-            Text(label == "hoy" ? "Hoy" : label == "ayer" ? "Ayer" : Format.dayFull(date.timeIntervalSince1970 * 1000)).font(DipperFont.label(14))
-        }
-        .foregroundStyle(Theme.ink).padding(.horizontal, 15).frame(height: 38)
-        .background(Theme.surface, in: Capsule()).overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
-        .overlay {
-            DatePicker("", selection: $date, in: range, displayedComponents: .date).labelsHidden()
-                .environment(\.timeZone, Format.tz).environment(\.locale, Locale(identifier: "es_ES"))
-                .blendMode(.destinationOver).opacity(0.02).scaleEffect(1.4)
-        }
-    }
-}
-
 /// Campo con etiqueta de los formularios (Nombre, Últimos 4 dígitos…).
 struct LabeledField: View {
     let label: String
@@ -238,26 +189,6 @@ struct TrashButton: View {
     }
 }
 
-/// Hoja "¿Cuánto ha sido?" (`amountSheet()`): el importe de un pago, con cuentas. Lo que hay sale en gris y la primera cifra lo sustituye.
-struct AmountSheet: View {
-    let now: Int
-    let close: () -> Void
-    let onDone: (Int) -> Void
-    @State private var input = AmountInput(text: AppEnvironment.devAmount)
-    private static let max = 100_000_000   // el tope del servidor
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SheetTitle("¿Cuánto ha sido?")
-            BigAmount(label: input.sum, value: input.text.isEmpty ? AmountInput(text: AmountInput.typed(cents: now)).display : input.display, ghost: input.text.isEmpty, labelHeight: 20)
-                .padding(.top, 8)
-            SumKeypad(input: $input).padding(.top, 10)
-            Button("Listo") { onDone(input.cents); close() }.buttonStyle(WideButtonStyle(.lima))
-                .disabled(!(1...Self.max).contains(input.cents)).padding(.top, 14)
-        }
-    }
-}
-
 /// Hoja con el teclado sin decimales para un importe al mes (`askAmount()`): título (con el icono de la categoría si es una), lo que hay
 /// ahora en gris y **Listo**. Lo escrito sustituye al importe; sin escribir nada no cambia.
 struct AskAmountSheet: View {
@@ -294,64 +225,14 @@ struct BlinkingCaret: View {
 
 /// Elegido en un selector de icono o color (`.pick`): anillo de 2 del fondo y otro de 2 en tinta.
 extension View {
-    func swatchSelected(_ on: Bool) -> some View {
+    /// `under`: el color de detrás (en una hoja, el de la hoja).
+    func swatchSelected(_ on: Bool, under: Color = Theme.bg) -> some View {
         self.overlay { if on {
             ZStack {
-                Circle().inset(by: -1).stroke(Theme.bg, lineWidth: 2)
+                Circle().inset(by: -1).stroke(under, lineWidth: 2)
                 Circle().inset(by: -3).stroke(Theme.ink, lineWidth: 2)
             }
         } }
         .animation(.easeOut(duration: 0.2), value: on)
-    }
-}
-
-private func fold(_ s: String) -> String { s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current) }
-
-/// Editor del nombre del comercio: campo con "Listo" (50 de alto), la línea de Apple Pay, una nota y "Tus comercios" con fichas.
-/// Hasta escribir se ven las más usadas; al escribir, las que contienen el texto (sin acentos ni mayúsculas). Tocar una ficha
-/// pone su nombre y propone su categoría.
-struct MerchantEditor: View {
-    @Binding var name: String
-    let original: String
-    var raw: String?
-    var note: String? = "Se cambia en todos los pagos de este comercio."
-    let merchants: [MerchantChoice]
-    let onPick: (MerchantChoice) -> Void
-    let onDone: () -> Void
-    @FocusState private var focused: Bool
-
-    private var chips: [MerchantChoice] {
-        let q = fold(name.trimmingCharacters(in: .whitespaces))
-        if name == original || q.isEmpty { return Array(merchants.prefix(12)) }
-        return Array(merchants.filter { fold($0.name).contains(q) }.prefix(12))
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                TextField("", text: $name, prompt: Text("Nombre del comercio").foregroundColor(Theme.faint))
-                    .font(.dipper(17, .semibold)).foregroundStyle(Theme.ink).focused($focused)
-                Button("Listo") { onDone() }.font(DipperFont.title(15)).foregroundStyle(Theme.ink)
-            }
-            .padding(.horizontal, 16).frame(height: 50)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.small))
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small).strokeBorder(Theme.ink, lineWidth: 2))
-            if let raw { Text("Apple Pay: \(raw)").font(.dipper(12, .semibold)).foregroundStyle(Theme.faint).padding(.top, 8) }
-            if let note { Text(note).font(DipperFont.text(13)).foregroundStyle(Theme.muted).padding(.top, 4) }
-            if !chips.isEmpty {
-                SectionLabel("Tus comercios").padding(.top, 14)
-                FlowLayout(spacing: 8) {
-                    ForEach(chips, id: \.name) { m in
-                        Button { name = m.name; onPick(m) } label: {
-                            Text(m.name).font(DipperFont.label(14)).foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(height: 38)
-                                .background(name == m.name ? Theme.lima : Theme.surface, in: Capsule())
-                                .overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth)).papel(name == m.name)
-                        }.buttonStyle(PressStyle())
-                    }
-                }
-                .padding(.top, 8)
-            }
-        }
-        .onAppear { focused = true }
     }
 }

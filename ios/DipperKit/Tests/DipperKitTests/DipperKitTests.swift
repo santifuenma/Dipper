@@ -468,7 +468,7 @@ final class PendingTests: XCTestCase {
         let applied = try await store.confirmPending(1, categoryId: 3, remember: true, name: nil, cardId: nil)
         XCTAssertEqual(applied, [8, 9])
         var sent = try JSONSerialization.jsonObject(with: box.get()) as? [String: Any] ?? [:]
-        XCTAssertEqual(Set(sent.keys), ["categoryId", "remember"])      // sin nombre ni tarjeta si no se tocaron
+        XCTAssertEqual(Set(sent.keys), ["categoryId", "remember", "sharedCents"])      // sin nombre ni tarjeta si no se tocaron
         XCTAssertEqual(sent["remember"] as? Bool, true)
 
         try await store.undoPending(1, forgetRule: true, appliedIds: applied)

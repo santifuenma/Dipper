@@ -1,212 +1,291 @@
 import SwiftUI
 import DipperKit
 
+/// Por revisar (public/js/views/por-revisar.js): los pagos de Apple Pay sin categoría, de uno en uno. Se elige la categoría y el botón de
+/// abajo lo guarda y pasa al siguiente.
 struct PorRevisarView: View {
     @Binding var path: [Route]
     @Environment(DataStore.self) private var data
+    @Environment(Deshacer.self) private var deshacer
     @Environment(\.dismiss) private var dismiss
 
-    @State private var response: PendingResponse?
-    @State private var error: String?
-    @State private var resolved: [Int: Resolved] = [:]
+    /// Un pago que espera, con lo que se va eligiendo encima de lo que manda el servidor.
+    private struct Espera: Identifiable {
+        var it: PendingItem
+        var name: String
+        var marked: Int?
+        var suggested: Int?
+        var remember = true
+        var shared: Int
+        var parts: Int?
+        var id: Int { it.id }
+        init(_ it: PendingItem) {
+            self.it = it; name = it.merchant; marked = it.suggestedCategoryId; suggested = it.suggestedCategoryId; shared = it.sharedCents ?? 0
+        }
+    }
 
-    /// Lo que se enseña de un pago ya confirmado (con Deshacer si lo confirmó el usuario).
-    struct Resolved { let category: DipperKit.Category?; let remember: Bool; let appliedIds: [Int]; let byUser: Bool; let parent: Int? }
-
-    private var open: Int { (response?.items.count ?? 0) - resolved.count }
+    @State private var queue: [Espera] = []      // los que faltan; el primero es el que se ve
+    @State private var total = 0                 // los de esta tanda, para la barra de arriba
+    @State private var categories: [DipperKit.Category] = []
+    @State private var merchants: [MerchantChoice] = []
+    @State private var loaded = false
+    @State private var saving = false
+    @State private var sure = false
+    @State private var error = ""
+    @State private var sheet: Hoja?
+    /// Al escribir el importe o elegir la tarjeta que faltaba, se sigue guardando.
+    @State private var thenSave = false
+    /// Hacia dónde se ha movido: 1, el siguiente entra por la derecha; -1, vuelve uno por la izquierda.
+    @State private var from: CGFloat = 0
+    @State private var turn = 0
 
     var body: some View {
         Screen {
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(spacing: 0) {
                 TopBar("Por revisar", onBack: { dismiss() }) {
-                    if open > 0 { Text("\(open)").font(DipperFont.title(15)).foregroundStyle(Theme.onInk).frame(width: 44, height: 32).background(Theme.ink, in: Capsule()) }
-                }
-                if let response {
-                    if response.items.isEmpty {
-                        VStack(spacing: 12) {
-                            Spacer()
-                            RoundedRectangle(cornerRadius: 40).fill(Theme.surface).frame(width: 120, height: 120)
-                                .overlay(RoundedRectangle(cornerRadius: 40).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
-                                .overlay(Dots(size: 26))
-                                .stickIn()
-                                .overlay { ConfettiBurst().frame(width: 360, height: 360).allowsHitTesting(false) }
-                            Text("Todo al día").font(DipperFont.title(28)).foregroundStyle(Theme.ink).padding(.top, 6)
-                            Text("No hay pagos esperando categoría.").font(DipperFont.body(15)).foregroundStyle(Theme.muted)
-                            Button("Volver al inicio") { dismiss() }.buttonStyle(WideButtonStyle(.lima)).padding(.top, 14)
-                            Spacer()
-                        }
-                        .frame(maxWidth: .infinity)
-                    } else {
-                        ScrollView {
-                            VStack(spacing: 14) {
-                                Text("Pagos de Apple Pay que llegaron solos. Confirma la categoría y Dipper la recordará para ese comercio.")
-                                    .font(DipperFont.text(16)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, -2)
-                                ForEach(Array(response.items.enumerated()), id: \.element.id) { idx, item in
-                                    Group { if let r = resolved[item.id] { resolvedCard(item, r) }
-                                    else { PendingCardView(item: item, response: response, path: $path) { confirmed in
-                                        resolved[item.id] = Resolved(category: response.categories.first { $0.id == confirmed.categoryId }, remember: confirmed.remember,
-                                                                      appliedIds: confirmed.appliedIds, byUser: true, parent: nil)
-                                        for a in confirmed.appliedIds where a != item.id {
-                                            resolved[a] = Resolved(category: response.categories.first { $0.id == confirmed.categoryId }, remember: true, appliedIds: [], byUser: false, parent: item.id)
-                                        }
-                                    } } }.staggerIn(idx)
-                                }
-                            }
-                        }
-                        .scrollIndicators(.hidden).edgeToEdgeScroll()
+                    if !queue.isEmpty {
+                        RoundButton(.trash, dashed: true, danger: sure, action: discard).accessibilityLabel("Descartar este pago")
+                            .sensoryFeedback(.warning, trigger: sure) { _, on in on }
                     }
-                } else if let error { ErrorText(error) } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
-            }
-        }
-        .task { await load() }
-        .onAppear { if response != nil, resolved.isEmpty { Task { await load() } } }   // al volver de guardar una tarjeta
-    }
-
-    private func load() async {
-        do { response = try await data.loadPending(); error = nil } catch { if response == nil { self.error = error.localizedDescription } }
-    }
-
-    /// Tras confirmar: franja del color de la categoría, círculo tinta con check, "Comercio → Categoría · recordado" y Deshacer. Entra con rebote.
-    private func resolvedCard(_ item: PendingItem, _ r: Resolved) -> some View {
-        HStack(spacing: 12) {
-            Circle().fill(Theme.ink).frame(width: 34, height: 34).overlay(IconView(.check, size: 16).foregroundStyle(Theme.onInk))
-            Text("\(item.merchant) → \(r.category?.name ?? "tu categoría")\(r.remember && r.byUser ? " · recordado" : "")")
-                .font(DipperFont.label(16)).foregroundStyle(Theme.ink).lineLimit(2)
-            Spacer(minLength: 8)
-            if r.byUser { LinkU("Deshacer", size: 14) { Task { await undo(item, r) } } }
-        }
-        .padding(14)
-        .background(Color(hexString: r.category?.color ?? "#CDF56B"), in: RoundedRectangle(cornerRadius: Theme.Radius.card))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
-        .papel()
-        .stickIn()
-    }
-
-    private func undo(_ item: PendingItem, _ r: Resolved) async {
-        do {
-            let others = r.appliedIds.filter { $0 != item.id }
-            try await data.undoPending(item.id, forgetRule: r.remember, appliedIds: others)
-            resolved[item.id] = nil
-            for a in others { resolved[a] = nil }
-        } catch { self.error = error.localizedDescription }
-    }
-}
-
-struct Confirmed { let categoryId: Int; let remember: Bool; let appliedIds: [Int] }
-
-private struct PendingCardView: View {
-    let item: PendingItem
-    let response: PendingResponse
-    @Binding var path: [Route]
-    let onConfirmed: (Confirmed) -> Void
-    @Environment(DataStore.self) private var data
-
-    @State private var categoryId: Int?
-    @State private var cardId: Int?
-    @State private var remember = true
-    @State private var name: String
-    @State private var editing = false
-    @State private var busy = false
-    @State private var error = ""
-
-    init(item: PendingItem, response: PendingResponse, path: Binding<[Route]>, onConfirmed: @escaping (Confirmed) -> Void) {
-        self.item = item; self.response = response; self._path = path; self.onConfirmed = onConfirmed
-        _name = State(initialValue: item.merchant)
-        _cardId = State(initialValue: item.cardCheck ? item.cardId : nil)
-        _categoryId = State(initialValue: nil)
-    }
-
-    private var suggested: DipperKit.Category? { response.categories.first { $0.id == item.suggestedCategoryId } }
-    private var sortedCategories: [DipperKit.Category] {
-        response.categories.sorted { ($0.id == item.suggestedCategoryId ? 0 : 1) < ($1.id == item.suggestedCategoryId ? 0 : 1) }
-    }
-    private var ready: Bool { categoryId != nil && (!item.cardCheck || cardId != nil) && !editing }
-    private var editedName: String? { let n = name.trimmingCharacters(in: .whitespaces); return n != item.merchant && !n.isEmpty ? n : nil }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 8) {
-                            Text(name).font(.dipper(17, .heavy)).tracking(-0.2).lineLimit(1)
-                            RoundButton(.edit, small: true) { editing.toggle() }
-                        }
-                        Text("Apple Pay: \(item.merchantRaw)").font(.dipper(12, .semibold)).foregroundStyle(Theme.faint).lineLimit(1)
-                        HStack(spacing: 6) {
-                            if let c = item.card { Circle().fill(Color(hexString: c.color)).frame(width: 10, height: 10).overlay(Circle().strokeBorder(Theme.ink.opacity(0.3), lineWidth: 1)) }
-                            Text("\(Format.when(item.occurredAt))\(item.card.map { " · \($0.name)" } ?? (item.walletCard.map { " · \($0)" } ?? ""))")
-                                .font(DipperFont.text(13)).foregroundStyle(Theme.muted).lineLimit(1)
-                        }
-                    }
-                    Spacer()
-                    Text(Format.euros(item.amountCents)).font(.dipper(26, .heavy)).tracking(-0.6).minimumScaleFactor(0.6).lineLimit(1)
                 }
-                if item.isNewCard {
-                    Button { path.append(.tarjetaNueva(wallet: item.walletCard ?? "")) } label: {
-                        HStack(spacing: 10) {
-                            IconView(.card, size: 20)
-                            Text("Tarjeta nueva · Guardarla en Dipper").font(DipperFont.label(14))
-                            Spacer()
-                        }
-                        .foregroundStyle(Theme.ink).padding(.horizontal, 15).frame(height: 44)
-                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: [4, 4])))
-                    }.buttonStyle(PressStyle())
-                }
-                if item.cardCheck {
-                    Text("Tienes varias tarjetas con este nombre. ¿Con cuál pagaste?").font(DipperFont.title(14))
-                    ScrollView(.horizontal) { HStack(spacing: 8) {
-                        ForEach(item.cardOptions) { o in
-                            CardChoice(name: o.name, detail: "···· \(o.last4 ?? "")", color: o.color, selected: cardId == o.id) { cardId = o.id }
-                        }
-                    }.padding(.vertical, 3) }.scrollIndicators(.hidden)
-                }
-            }
-            .foregroundStyle(Theme.ink)
-            .padding(EdgeInsets(top: 18, leading: 18, bottom: 14, trailing: 18))
-
-            VStack(alignment: .leading, spacing: 0) {
-                if editing { nameEditor } else { categoryPicker }
+                if let x = queue.first { review(x) } else if loaded { end } else if error.isEmpty { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
                 if !error.isEmpty { ErrorText(error).padding(.top, 8) }
             }
-            .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Theme.surface2).padding(.horizontal, 2)
+            .padding(.bottom, 58 - min(16, Pantalla.insets.bottom))   // sitio para "Guardado en… · Deshacer"
         }
-        .padding(.bottom, 2)
-        .background(Theme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
+        .dipperSheet(item: $sheet, writes: \.writes) { hoja, close in if let x = queue.first { content(hoja, x, close) } }
+        .task(id: data.generation) { await load() }
+        .onChange(of: sheet == nil) { _, closed in if closed { thenSave = false } }
     }
 
-    private var categoryPicker: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(suggested.map { "Sugerida: \($0.name)" } ?? "¿En qué categoría va?").font(DipperFont.label(13)).foregroundStyle(Theme.muted)
-            ChipGrid {
-                ForEach(sortedCategories) { c in
-                    ChoiceChip(c.name, selected: categoryId == c.id, suggested: c.id == item.suggestedCategoryId) { categoryId = c.id }
+    // MARK: El pago
+
+    private func review(_ x: Espera) -> some View {
+        VStack(spacing: 8) {
+            if total > 1 { steps }
+            if sure { Aviso("Toca otra vez la papelera para borrar este pago.") }
+            hero(x).id(turn).entra(x: from * 70, duration: 0.42)
+            tiles(x).id(turn).entra(x: from * 70, duration: 0.42, delay: 0.045)
+            HStack(spacing: 12) {
+                HStack(spacing: 12) {
+                    Text("Recordar para la próxima vez").font(DipperFont.label(15)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.85).frame(maxWidth: .infinity, alignment: .leading)
+                    LimaSwitch(isOn: Binding(get: { x.remember }, set: { on in edit(x.id) { $0.remember = on } })).accessibilityLabel("Recordar para la próxima vez")
+                }
+                if queue.count > 1 { LinkU("Saltar", size: 15, action: skip) }
+            }
+            .frame(height: 44)
+            let category = categories.first { $0.id == x.marked }
+            Button(category.map { "Guardar en \($0.name)" } ?? "Elige una categoría") { save() }
+                .buttonStyle(WideButtonStyle(.lima, busy: saving)).disabled(category == nil).lineLimit(1).minimumScaleFactor(0.8).padding(.top, 2)
+        }
+        .padding(.top, 10).frame(maxHeight: .infinity)
+    }
+
+    /// Un tramo por pago; si son muchos, una sola barra.
+    private var steps: some View {
+        let at = total - queue.count + 1
+        return Group {
+            if total > 12 {
+                GeometryReader { geo in
+                    Capsule().fill(Theme.track).overlay(alignment: .leading) { Capsule().fill(Theme.ink).frame(width: geo.size.width * CGFloat(at) / CGFloat(total)) }
+                }
+            } else {
+                HStack(spacing: 6) { ForEach(0..<total, id: \.self) { Capsule().fill($0 < at ? Theme.ink : Theme.track) } }
+            }
+        }
+        .frame(height: 7).accessibilityElement().accessibilityLabel("Pago \(at) de \(total)")
+    }
+
+    private func hero(_ x: Espera) -> some View {
+        // Con tarjetas que se llaman igual, la elegida aquí.
+        let card = x.it.cardCheck ? x.it.cardOptions.first { $0.id == x.it.cardId } : x.it.card
+        let paidWith = card.map { "\($0.name) ···· \($0.last4 ?? "")" } ?? (x.it.cardCheck ? "Elige la tarjeta" : x.it.walletCard ?? "Tarjeta desconocida")
+        return VStack(spacing: 7) {
+            Euros(cents: x.it.amountCents - x.shared)
+            Button { sheet = .name } label: {
+                HStack(spacing: 8) {
+                    Text(x.name).font(DipperFont.title(23)).tracking(-0.5).lineLimit(2).multilineTextAlignment(.center)
+                    IconView(.edit, size: 17).opacity(0.6)
+                }
+                .foregroundStyle(Theme.ink).contentShape(Rectangle().inset(by: -8))
+            }
+            .buttonStyle(PressStyle()).accessibilityHint("Cambiar el nombre del comercio")
+            Text("\(Format.when(x.it.occurredAt)) · \(paidWith)").font(DipperFont.body(14)).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.85)
+            // Lo que hace falta mirar en algunos pagos: importe sin leer o en otra moneda, tarjeta dudosa o sin guardar.
+            VStack(spacing: 8) {
+                if let raw = x.it.amountRaw { extra(.edit, x.it.amountCents != 0 ? "Llegó como \(raw) · Escribir en euros" : "Falta el importe · Escribirlo") { sheet = .amount } }
+                if x.it.cardCheck { extra(.card, x.it.cardId == nil ? "Elegir la tarjeta" : "Cambiar la tarjeta") { sheet = .card } }
+                else if x.it.isNewCard { extra(.plus, "Guardar esta tarjeta en Dipper") { path.append(.tarjetaNueva(wallet: x.it.walletCard ?? "")) } }
+                if x.it.amountCents > 0 {
+                    extra(.shared, x.shared > 0 ? "Pagaste \(Format.euros(x.it.amountCents)) · te devuelven \(Format.euros(x.shared))" : "Fue compartido", on: x.shared > 0) { sheet = .shared }
                 }
             }
-            .padding(.top, 9)
-            HStack(spacing: 12) {
-                LimaSwitch(isOn: $remember)
-                Text("Recordar este comercio").font(DipperFont.label(14)).foregroundStyle(Theme.ink)
-                Spacer()
+        }
+        .frame(maxWidth: .infinity).padding(.top, min(18, Pantalla.dvh(2.2))).padding(.bottom, min(6, Pantalla.dvh(1)))
+    }
+
+    private func extra(_ icon: Icon, _ text: String, on: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) { IconView(icon, size: 18); Text(text).font(DipperFont.label(14)).lineLimit(1).minimumScaleFactor(0.85) }
+                .foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(height: 44)
+                .background(on ? Color(hex: 0xA9D8FF) : .clear, in: Capsule()).contentShape(Capsule())
+                .overlay(Capsule().strokeBorder(on ? Theme.line : Theme.lineDash, style: StrokeStyle(lineWidth: Theme.lineWidth, dash: on ? [] : [4, 4])))
+                .papel(on)
+        }
+        .buttonStyle(PressStyle())
+    }
+
+    /// Lo habitual ya viene marcado: entonces basta con confirmar.
+    private func tiles(_ x: Espera) -> some View {
+        GeometryReader { geo in
+            let month = Format.monthKey(x.it.occurredAt), list = categories.filter { $0.id == x.marked || $0.inMonth(month) }
+            let rows = CGFloat((list.count + 2) / 2), gap: CGFloat = 9
+            let height = min(88, max(54, (geo.size.height - 20 - gap * (rows - 1)) / rows))
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVGrid(columns: GridItem.dos(gap), spacing: gap) {
+                        ForEach(list) { c in
+                            Teja(category: c, selected: c.id == x.marked, fill: Theme.surface, height: height, habitual: c.id == x.marked && c.id == x.suggested) {
+                                if !saving { edit(x.id) { $0.marked = c.id } }
+                            }
+                            .id(c.id)
+                        }
+                        TejaNueva(height: height) { if !saving { sheet = .newCategory } }
+                    }
+                    .padding(EdgeInsets(top: 14, leading: 6, bottom: 6, trailing: 6))
+                }
+                .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
+                .onChange(of: x.marked, initial: true) { _, id in if let id { proxy.scrollTo(id) } }
             }
-            .padding(.top, 20)
-            Button { Task { await confirm() } } label: { Text("Confirmar") }.buttonStyle(WideButtonStyle(.lima, busy: busy)).disabled(!ready).padding(.top, 8)
+        }
+        .padding(.horizontal, -6).frame(maxHeight: .infinity)
+    }
+
+    private var end: some View {
+        VStack(spacing: 8) {
+            RoundedRectangle(cornerRadius: 28).fill(Theme.surface).frame(width: 120, height: 120)
+                .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(Theme.line, lineWidth: Theme.lineWidth)).overlay(Dots(size: 28)).stickIn().padding(.bottom, 8)
+            Text("Todo al día").font(DipperFont.title(28)).tracking(-0.6).foregroundStyle(Theme.ink)
+            Text("No queda ningún pago por revisar.").font(DipperFont.text(16)).foregroundStyle(Theme.muted)
+            Button("Volver al inicio") { dismiss() }.buttonStyle(WideButtonStyle(.lima)).padding(.top, 14)
+        }
+        .multilineTextAlignment(.center).frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // MARK: Hojas
+
+    @ViewBuilder private func content(_ hoja: Hoja, _ x: Espera, _ close: @escaping () -> Void) -> some View {
+        switch hoja {
+        case .amount: AmountSheet(now: abs(x.it.amountCents), raw: x.it.amountRaw) { cents in let go = thenSave; close(); Task { await write(x.id, cents, go) } }
+        case .card:
+            CardSheet(title: "Tienes varias tarjetas con este nombre. ¿Con cuál pagaste?", cards: x.it.cardOptions.compactMap { o in o.id.map { Card(id: $0, name: o.name, last4: o.last4, walletName: nil, color: o.color) } },
+                      selected: x.it.cardId, cash: false) { id in
+                let go = thenSave
+                close()
+                edit(x.id) { $0.it.cardId = id }
+                if go { save() }
+            }
+        case .shared: SharedSheet(paid: x.it.amountCents, shared: x.shared, parts: x.parts) { cents, parts in close(); edit(x.id) { $0.shared = cents; $0.parts = parts } }
+        case .newCategory: NewCategorySheet { c in close(); categories.append(c); edit(x.id) { $0.marked = c.id } }
+        case .name:
+            MerchantSheet(x.name, raw: x.it.merchantRaw, merchants: merchants, categories: categories) { name, m in
+                close()
+                let month = Format.monthKey(x.it.occurredAt)
+                edit(x.id) {
+                    if !name.isEmpty { $0.name = name }
+                    // Es uno de tus comercios: se marca su categoría.
+                    if let k = m?.categoryId, categories.contains(where: { $0.id == k && $0.inMonth(month) }) { $0.marked = k; $0.suggested = k }
+                }
+            }
+        default: EmptyView()
         }
     }
 
-    private var nameEditor: some View {
-        MerchantEditor(name: $name, original: item.merchant, raw: nil, merchants: response.merchants,
-                       onPick: { m in if let k = m.categoryId, categoryId == nil { categoryId = k } }, onDone: { editing = false })
+    // MARK: Guardar, saltar y borrar
+
+    private func edit(_ id: Int, _ change: (inout Espera) -> Void) {
+        if let i = queue.firstIndex(where: { $0.id == id }) { change(&queue[i]) }
     }
 
-    private func confirm() async {
-        guard let categoryId else { return }
-        busy = true; defer { busy = false }
+    private func move(_ dir: CGFloat) { from = dir; turn += 1; sure = false }
+
+    private func save() {
+        guard !saving, let x = queue.first, let marked = x.marked, let category = categories.first(where: { $0.id == marked }) else { return }
+        sure = false
+        if x.it.amountCents == 0 { thenSave = true; sheet = .amount; return }
+        if x.it.cardCheck, x.it.cardId == nil { thenSave = true; sheet = .card; return }
+        error = ""; saving = true
+        Task {
+            defer { saving = false }
+            do {
+                let applied = try await data.confirmPending(x.id, categoryId: marked, remember: x.remember, sharedCents: x.shared, name: x.name == x.it.merchant ? nil : x.name, cardId: x.it.cardCheck ? x.it.cardId : nil)
+                // Recordar el comercio coloca también sus otros pagos que estaban esperando.
+                let gone = queue.filter { $0.id == x.id || applied.contains($0.id) }
+                queue.removeAll { q in gone.contains { $0.id == q.id } }
+                move(1)
+                let data = data
+                deshacer.show(gone.count > 1 ? "\(gone.count) pagos guardados en \(category.name)" : "Guardado en \(category.name)") {
+                    try await data.undoPending(x.id, forgetRule: x.remember, appliedIds: applied)
+                    // Si se sigue aquí, vuelve delante tal y como estaba.
+                    queue = gone + queue.filter { q in !gone.contains { $0.id == q.id } }
+                    total = max(total, queue.count)
+                    move(-1)
+                }
+            } catch { self.error = error.localizedDescription }
+        }
+    }
+
+    private func write(_ id: Int, _ cents: Int, _ go: Bool) async {
+        error = ""
         do {
-            let applied = try await data.confirmPending(item.id, categoryId: categoryId, remember: remember, name: editedName, cardId: item.cardCheck ? cardId : nil)
-            onConfirmed(Confirmed(categoryId: categoryId, remember: remember, appliedIds: applied))
+            try await data.updateCharge(id, ChargePatch(amountCents: cents, sharedCents: 0))
+            edit(id) { $0.it.amountCents = cents; $0.it.amountRaw = nil; $0.shared = 0; $0.parts = nil }
+            if go { save() }
         } catch { self.error = error.localizedDescription }
+    }
+
+    private func skip() {
+        guard !saving, queue.count > 1 else { return }
+        queue.append(queue.removeFirst())
+        move(1)
+    }
+
+    /// Un pago que no es tuyo o que no quieres contar.
+    private func discard() {
+        guard !saving, let x = queue.first else { return }
+        guard sure else { sure = true; return }
+        error = ""; saving = true
+        Task {
+            defer { saving = false }
+            do {
+                try await deshacer.delete(x.id, data)
+                queue.removeAll { $0.id == x.id }
+                total -= 1
+                move(1)
+            } catch { self.error = error.localizedDescription; sure = false }
+        }
+    }
+
+    // MARK: Datos
+
+    private func load() async {
+        do {
+            let d = try await data.loadPending()
+            guard !Task.isCancelled, !saving else { return }
+            categories = d.categories
+            merchants = d.merchants
+            // Se quitan los que ya no esperan y se añaden los nuevos al final, sin tocar lo que haya a medias.
+            let first = queue.first?.id, done = total - queue.count
+            var kept = queue.filter { q in d.items.contains { $0.id == q.id } }
+            // Lo de la tarjeta sí se pone al día: puede que se acabe de guardar en Dipper.
+            for i in kept.indices {
+                guard let now = d.items.first(where: { $0.id == kept[i].id }) else { continue }
+                kept[i].it.card = now.card; kept[i].it.walletCard = now.walletCard; kept[i].it.cardCheck = now.cardCheck; kept[i].it.cardOptions = now.cardOptions
+            }
+            queue = kept + d.items.filter { n in !kept.contains { $0.id == n.id } }.map(Espera.init)
+            total = done + queue.count
+            if first != queue.first?.id { from = 0; turn += 1; sure = false }
+            loaded = true; error = ""
+        } catch { if !loaded, !Task.isCancelled { self.error = error.localizedDescription } }
     }
 }

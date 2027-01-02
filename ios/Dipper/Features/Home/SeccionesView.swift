@@ -10,6 +10,15 @@ extension EnvironmentValues {
     }
 }
 
+private struct AbrirGastoKey: EnvironmentKey { static var defaultValue: (String?) -> Void { { _ in } } }
+extension EnvironmentValues {
+    /// Abre Nuevo gasto; con la clave de uno pendiente de enviar, para corregirlo.
+    var abrirGasto: (String?) -> Void {
+        get { self[AbrirGastoKey.self] }
+        set { self[AbrirGastoKey.self] = newValue }
+    }
+}
+
 /// Lista de una sección: vuelve arriba al tocar su icono en la barra.
 struct SeccionScroll<Content: View>: View {
     /// Al cambiar (otro filtro, otro mes), la lista empieza desde arriba.
@@ -39,22 +48,25 @@ struct SeccionesView: View {
     @State private var active = Self.first
     @State private var direction: CGFloat = 0
     @State private var toTop = 0
-    @State private var newExpense = false
+    @State private var expense: GastoAbierto?
+
+    private struct GastoAbierto: Identifiable { let id = UUID(), waiting: String? }
 
     var body: some View {
         VStack(spacing: 0) {
             section.modifier(Entrada(dir: direction)).id(active)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            BarraSecciones(active: active, onSelect: select, onAdd: { newExpense = true })
+            BarraSecciones(active: active, onSelect: select, onAdd: { expense = GastoAbierto(waiting: nil) })
         }
         .background(Theme.bg.ignoresSafeArea())
         .ignoresSafeArea(.keyboard)
         .environment(\.sheetsAboveBar, true)
         .environment(\.toTop, toTop)
+        .environment(\.abrirGasto, { expense = GastoAbierto(waiting: $0) })
         .overlayPreferenceValue(SheetKey.self) { SheetLayer(items: $0) }
-        .fullScreenCover(isPresented: $newExpense) { NuevoGastoView() }
+        .fullScreenCover(item: $expense) { NuevoGastoView(waiting: $0.waiting) }
         #if DEBUG
-        .onAppear { if ProcessInfo.processInfo.arguments.contains("nuevoGasto") { newExpense = true } }
+        .onAppear { if ProcessInfo.processInfo.arguments.contains("nuevoGasto") { expense = GastoAbierto(waiting: nil) } }
         #endif
     }
 

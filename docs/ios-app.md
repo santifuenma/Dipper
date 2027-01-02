@@ -197,7 +197,7 @@ probar en el iPhone; no se empieza la siguiente sin el visto bueno. Referencia: 
 |---|---|---|
 | 1. Base | Modo oscuro y Aspecto, iconos, barra de secciones, hojas, teclado de cuentas | ✅ Probada en el iPhone (`feature/ios-base-visual`) |
 | 2. Consultar | Inicio, Historial, Ver tarjeta, Ver categoría | ✅ Probada en el iPhone; arreglado que una categoría se abriera al soltarla tras arrastrarla (`feature/ios-consultar-i6fhhf`) |
-| 3. Apuntar | Nuevo gasto, Pago, Por revisar, gastos sin conexión | Por hacer |
+| 3. Apuntar | Nuevo gasto, Pago, Por revisar, gastos sin conexión | Hecha, pendiente de probar en el iPhone (`feature/ios-apuntar`) |
 | 4. Dinero | Presupuesto, ahorro, gastos fijos, lo que sobra | Por hacer |
 | 5. Resto | Comparar, Ajustes, Comercios, Tarjetas, Categorías | Por hacer |
 | 6. Entrada | Bienvenida, Novedades, Conectar Apple Pay, avisos | Por hacer |
@@ -223,7 +223,20 @@ Hasta la fase 4, el presupuesto se guarda en la web: la app todavía no envía e
 - **Movimientos de Tarjeta y Categoría:** `ViewThatFits` enseña los pagos que caben sin scroll.
 - **Sin conexión:** se ve lo guardado, con aviso en Inicio. Un mes o filtro que no se pudo cargar no se queda elegido.
 
-Lo que estas pantallas aún no tienen y llega en su fase: gastos sin conexión en cola (3); hojas de ahorro, de lo que sobra, de día de cobro y
+**Piezas de la fase 3**
+- **Reglas de un gasto:** `Apuntar.swift` (DipperKit): importe con cuentas, devolución y reparto (`ExpenseAmount`), cómo quedará la
+  categoría y fechas. Son las de `nuevo-gasto.js` y `sharedSheet()`: si cambia una, cambia la otra.
+- **Gastos sin conexión:** `ExpenseQueue` hace lo mismo que `cola.js`. Cada gasto lleva su `clientKey`, así que reenviarlo no lo duplica, y
+  su dueño: al salir de la cuenta se queda en el iPhone y solo lo ve quien lo apuntó. Sale al entrar, al volver a la app y al volver la red
+  (cada 15 s mientras falte). Si el servidor lo rechaza, espera a que se corrija. Lo que necesita Nuevo gasto (`/api/charges/new`) queda guardado.
+  No confundir con `PaymentQueue`, la de los pagos que trae Atajos.
+- **Hojas:** `Hojas.swift` (importe, compartido, tarjeta, categoría, categoría nueva, lugar, concepto, fecha y meses). Una pantalla con varias usa
+  `dipperSheet(item:)` con `Hoja`; se cierra antes de aplicar lo elegido.
+- **Deshacer:** `Deshacer.swift`, una sola franja para toda la app que pinta `MainView`.
+- **Pago:** cada cambio se ve al momento y se manda de uno en uno; si falla, vuelve como estaba.
+- **Abrir Nuevo gasto:** `abrirGasto` en el entorno; con la clave de uno por enviar, para corregirlo.
+
+Lo que estas pantallas aún no tienen y llega en su fase: editar un gasto fijo desde Nuevo gasto (4); hojas de ahorro, de lo que sobra, de día de cobro y
 de mes nuevo, y abrir un gasto fijo que aún no está apuntado (4); Comparar (5); primeros pasos y novedades (6).
 
 ### Comparar con la web

@@ -6,7 +6,7 @@ import DipperKit
 // Las de escribir (`writes`) no suben: aparecen ya por encima del teclado.
 
 struct SheetItem: Identifiable {
-    let id: UUID
+    let id: AnyHashable
     let dismissible: Bool
     let writes: Bool
     let close: () -> Void
@@ -64,13 +64,17 @@ private struct DipperSheet<Sheet: View>: ViewModifier {
     let writes: Bool
     let sheet: (@escaping () -> Void) -> Sheet
     @State private var id = UUID()
-    @Environment(\.sheetsAboveBar) private var aboveBar
 
-    private var items: [SheetItem] {
-        guard isPresented else { return [] }
+    func body(content: Content) -> some View {
         let close = { isPresented = false }
-        return [SheetItem(id: id, dismissible: dismissible, writes: writes, close: close, view: AnyView(sheet(close)))]
+        content.modifier(Hojas(items: isPresented ? [SheetItem(id: id, dismissible: dismissible, writes: writes, close: close, view: AnyView(sheet(close)))] : []))
     }
+}
+
+/// Pinta las hojas encima del contenido o, dentro de una sección, se las pasa a quien tiene la barra.
+private struct Hojas: ViewModifier {
+    let items: [SheetItem]
+    @Environment(\.sheetsAboveBar) private var aboveBar
 
     func body(content: Content) -> some View {
         if aboveBar {
@@ -78,7 +82,7 @@ private struct DipperSheet<Sheet: View>: ViewModifier {
         } else {
             ZStack {
                 // Con el teclado abierto en la hoja, lo de detrás no se mueve.
-                content.ignoresSafeArea(.keyboard, edges: isPresented ? .bottom : [])
+                content.ignoresSafeArea(.keyboard, edges: items.isEmpty ? [] : .bottom)
                 SheetLayer(items: items)
             }
         }
@@ -88,6 +92,13 @@ private struct DipperSheet<Sheet: View>: ViewModifier {
 extension View {
     func dipperSheet<S: View>(isPresented: Binding<Bool>, dismissible: Bool = true, writes: Bool = false, @ViewBuilder content: @escaping (@escaping () -> Void) -> S) -> some View {
         modifier(DipperSheet(isPresented: isPresented, dismissible: dismissible, writes: writes, sheet: content))
+    }
+
+    /// Una pantalla con varias hojas: la abierta es `item`. Cerrar antes de llamar a lo que haya elegido, por si eso abre otra.
+    func dipperSheet<I: Identifiable, S: View>(item: Binding<I?>, writes: (I) -> Bool = { _ in false }, @ViewBuilder content: (I, @escaping () -> Void) -> S) -> some View {
+        let close = { item.wrappedValue = nil }
+        let items = item.wrappedValue.map { [SheetItem(id: AnyHashable($0.id), dismissible: true, writes: writes($0), close: close, view: AnyView(content($0, close)))] } ?? []
+        return modifier(Hojas(items: items))
     }
 }
 

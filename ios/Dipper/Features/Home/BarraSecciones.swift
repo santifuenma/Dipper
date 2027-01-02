@@ -29,6 +29,8 @@ struct BarraSecciones: View {
 
     private let small = Pantalla.pequena
     private var height: CGFloat { small ? 58 : 64 }
+    /// Lo que ocupa por encima de la raya del iPhone.
+    static var alto: CGFloat { (Pantalla.pequena ? 64 : 74) + max(0, 16 - Pantalla.insets.bottom) }
 
     var body: some View {
         HStack(spacing: 8) {

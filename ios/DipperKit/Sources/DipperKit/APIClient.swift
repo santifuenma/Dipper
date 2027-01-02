@@ -53,13 +53,17 @@ public struct APIClient: Sendable {
         try await send(path, body: nil)
     }
 
-    public func post<T: Decodable>(_ path: String, body: some Encodable, as type: T.Type = T.self) async throws -> T {
-        try await send(path, body: body)
+    public func post<T: Decodable>(_ path: String, body: some Encodable, as type: T.Type = T.self, timeout: TimeInterval? = nil) async throws -> T {
+        try await send(path, body: body, timeout: timeout)
     }
 
-    private func send<T: Decodable>(_ path: String, body: (any Encodable)?) async throws -> T {
+    private func send<T: Decodable>(_ path: String, body: (any Encodable)?, timeout: TimeInterval? = nil) async throws -> T {
         let data: Data, res: URLResponse
-        do { (data, res) = try await session.data(for: try request(path, body: body)) }
+        do {
+            var req = try request(path, body: body)
+            if let timeout { req.timeoutInterval = timeout }
+            (data, res) = try await session.data(for: req)
+        }
         catch { throw APIError(status: nil, message: APIError.offline) }
         let status = (res as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {

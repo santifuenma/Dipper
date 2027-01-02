@@ -37,34 +37,52 @@ public struct Category: Codable, Equatable, Identifiable, Sendable {
     /// Con el recorte del mes: cuánto se le quita y hasta dónde se puede gastar de verdad.
     public let cutCents: Int?
     public let limitCents: Int?
+    /// Meses en los que no se usa: [desde, hasta], sin contar el último; sin hasta, sigue sin usarse. Solo donde se elige categoría.
+    public let breaks: [[String?]]?
 
     public struct CardShare: Codable, Equatable, Sendable { public let cardId: Int; public let spentCents: Int }
+
+    /// ¿Se usa ese mes?
+    public func inMonth(_ month: String) -> Bool {
+        !(breaks ?? []).contains { b in
+            guard let from = b.first ?? nil, from <= month else { return false }
+            guard b.count > 1, let to = b[1] else { return true }
+            return month < to
+        }
+    }
 }
 
 public struct Charge: Codable, Equatable, Identifiable, Sendable {
     public let id: Int
-    public let amountCents: Int
-    public let merchant: String
+    // Los que se pueden cambiar son `var`: Pago enseña el cambio antes de que responda el servidor.
+    public var amountCents: Int
+    public var merchant: String
     public let merchantRaw: String?
-    public let cardId: Int?
-    public let walletCard: String?
-    public let categoryId: Int?
+    public var cardId: Int?
+    public var walletCard: String?
+    public var categoryId: Int?
     public let status: String
     public let source: String
-    public let occurredAt: Double
+    public var occurredAt: Double
     public let createdAt: Double
-    public let concept: String?
+    public var concept: String?
     /// Lo que pagó otra persona (`amountCents` es solo la parte propia).
-    public let sharedCents: Int?
-    /// Parece el mismo pago apuntado dos veces: el id del primero.
-    public let repeatedOf: Int?
+    public var sharedCents: Int?
+    /// Cómo llegó el importe, si no se pudo leer o venía en otra moneda.
+    public var amountRaw: String?
+    /// Parece el mismo pago apuntado dos veces: el id del primero y cuándo fue.
+    public var repeatedOf: Int?
+    public var repeatedAt: Double?
+    /// Se acaba de elegir "Efectivo" en esta pantalla (no viene del servidor).
+    public var noCard: Bool?
     // El servidor los manda como 0 o 1.
     let fixed: Int?
-    let noMerchant: Int?
+    public var noMerchant: Int?
 
     public var isFixed: Bool { fixed == 1 }
     public var isPending: Bool { status == "pending" }
     public var isApplePay: Bool { source == "applepay" }
+    public var hasConcept: Bool { !(concept ?? "").isEmpty }
 }
 
 /// Un pago que todavía no ha llegado a su día. Sin `id` es un gasto fijo que aún no está apuntado.
@@ -149,6 +167,10 @@ public struct ChargeDetailResponse: Codable, Equatable, Sendable {
     public let categories: [Category]
     /// "Tus comercios": los nombres que ya usa, del más usado al menos.
     public let merchants: [MerchantChoice]?
+
+    public init(charge: Charge, card: Card?, cards: [Card], categories: [Category], merchants: [MerchantChoice]?) {
+        self.charge = charge; self.card = card; self.cards = cards; self.categories = categories; self.merchants = merchants
+    }
 }
 
 // MARK: - Formato (como public/js/format.js, siempre en hora de Madrid)

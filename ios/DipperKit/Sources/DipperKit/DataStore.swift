@@ -16,6 +16,7 @@ public final class DataStore {
     private let defaults: UserDefaults
     private static let coldKey = "dipper_cold"
     private static let coldAtKey = "dipper_cold_at"
+    private static let formKey = "dipper_cold_nuevo"
 
     public init(api: APIClient, defaults: UserDefaults = .standard) {
         self.api = api
@@ -68,26 +69,52 @@ public final class DataStore {
         try await get("/search?q=" + (text.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""))
     }
 
-    public func loadApplePayStatus() async throws -> ApplePayStatus { try await api.get("/applepay/status") }
+    public func loadApplePayStatus() async throws -> ApplePayStatus { try await get("/applepay/status") }
 
-    /// Apunta si hay conexión o no.
-    private func get<T: Decodable>(_ path: String) async throws -> T {
+    /// Lo que necesita Nuevo gasto. Sin conexión, lo último que se guardó en el iPhone.
+    public func loadForm() async throws -> ExpenseForm {
+        do {
+            let f: ExpenseForm = try await get("/charges/new")
+            if let d = try? JSONEncoder().encode(f) { defaults.set(d, forKey: Self.formKey) }
+            return f
+        } catch let e as APIError where e.status == nil {
+            guard let saved = savedForm else { throw e }
+            return saved
+        }
+    }
+    public var savedForm: ExpenseForm? { defaults.data(forKey: Self.formKey).flatMap { try? JSONDecoder().decode(ExpenseForm.self, from: $0) } }
+
+    /// Pregunta al servidor solo para saber si ha vuelto la conexión (el iPhone no siempre avisa).
+    public func ping() async { _ = try? await get("/pending/count", as: PendingCount.self) }
+
+    // Las dos apuntan si hay conexión o no.
+    func get<T: Decodable>(_ path: String, as type: T.Type = T.self) async throws -> T {
         do {
             let r: T = try await api.get(path)
             if offline { offline = false }
             return r
-        } catch {
-            // Una consulta cancelada (se ha pasado a otra pantalla) no es falta de conexión.
-            let lost = (error as? APIError)?.status == nil && !Task.isCancelled
-            if !Task.isCancelled, offline != lost { offline = lost }
-            throw error
-        }
+        } catch { note(error); throw error }
+    }
+
+    func post<T: Decodable>(_ path: String, body: some Encodable & Sendable, as type: T.Type = T.self, timeout: TimeInterval? = nil) async throws -> T {
+        do {
+            let r: T = try await api.post(path, body: body, timeout: timeout)
+            if offline { offline = false }
+            return r
+        } catch { note(error); throw error }
+    }
+
+    private func note(_ error: any Error) {
+        // Una consulta cancelada (se ha pasado a otra pantalla) no es falta de conexión.
+        guard !Task.isCancelled else { return }
+        let lost = (error as? APIError)?.status == nil
+        if offline != lost { offline = lost }
     }
 
     /// Volver a pedir lo que se está viendo, sin borrarlo mientras llega (al volver a la app).
     public func refresh() { generation += 1 }
 
-    public func loadCharge(_ id: Int) async throws -> ChargeDetailResponse { try await api.get("/charges/\(id)") }
+    public func loadCharge(_ id: Int) async throws -> ChargeDetailResponse { try await get("/charges/\(id)") }
 
     /// Tras cualquier cambio: vaciar lo guardado (la siguiente consulta vuelve a pedirlo todo).
     public func invalidate() {
@@ -100,6 +127,7 @@ public final class DataStore {
         invalidate()
         defaults.removeObject(forKey: Self.coldKey)
         defaults.removeObject(forKey: Self.coldAtKey)
+        defaults.removeObject(forKey: Self.formKey)
         dataAt = nil
     }
 }

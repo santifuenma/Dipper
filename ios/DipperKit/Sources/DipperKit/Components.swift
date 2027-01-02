@@ -92,11 +92,13 @@ public struct RoundButton: View {
 /// Barra superior: 44 de alto, volver a la izquierda, título centrado en la pantalla y hueco a la derecha.
 public struct TopBar<Trailing: View>: View {
     let title: String
+    /// Las que suben desde abajo se cierran con una ✕.
+    let closes: Bool
     let onBack: (() -> Void)?
     let trailing: Trailing
 
-    public init(_ title: String, onBack: (() -> Void)? = nil, @ViewBuilder trailing: () -> Trailing) {
-        self.title = title; self.onBack = onBack; self.trailing = trailing()
+    public init(_ title: String, closes: Bool = false, onBack: (() -> Void)? = nil, @ViewBuilder trailing: () -> Trailing) {
+        self.title = title; self.closes = closes; self.onBack = onBack; self.trailing = trailing()
     }
 
     public var body: some View {
@@ -105,11 +107,11 @@ public struct TopBar<Trailing: View>: View {
             HStack {
                 if let onBack {
                     Button(action: onBack) {
-                        IconView(.back).foregroundStyle(Theme.ink).frame(width: 44, height: 44)
+                        IconView(closes ? .close : .back).foregroundStyle(Theme.ink).frame(width: 44, height: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(PressStyle())
                     .offset(x: -12)
-                    .accessibilityLabel("Volver")
+                    .accessibilityLabel(closes ? "Cerrar" : "Volver")
                 }
                 Spacer()
                 trailing.frame(minWidth: 44, minHeight: 44)
@@ -120,7 +122,7 @@ public struct TopBar<Trailing: View>: View {
 }
 
 public extension TopBar where Trailing == EmptyView {
-    init(_ title: String, onBack: (() -> Void)? = nil) { self.init(title, onBack: onBack) { EmptyView() } }
+    init(_ title: String, closes: Bool = false, onBack: (() -> Void)? = nil) { self.init(title, closes: closes, onBack: onBack) { EmptyView() } }
 }
 
 /// Campo con icono: 54 de alto, radio 16. Con `secure`, botón "Mostrar/Ocultar" a la derecha.
@@ -294,39 +296,6 @@ public struct LimaSwitch: View {
     }
 }
 
-/// Ficha de elección: 38 de alto, 14/700, sin icono (categoría de Pago y de Por revisar). Elegida = lima; sugerida = punteada.
-public struct ChoiceChip: View {
-    let title: String
-    let selected: Bool
-    var suggested = false
-    let action: () -> Void
-    public init(_ title: String, selected: Bool, suggested: Bool = false, action: @escaping () -> Void) {
-        self.title = title; self.selected = selected; self.suggested = suggested; self.action = action
-    }
-    public var body: some View {
-        Button(action: action) {
-            Text(title).font(DipperFont.label(14)).foregroundStyle(Theme.ink).lineLimit(1)
-                .frame(maxWidth: .infinity).frame(height: 38)
-                .background(selected ? Theme.lima : Theme.surface, in: Capsule())
-                .overlay(Capsule().strokeBorder(suggested && !selected ? Theme.lineDash : Theme.line,
-                                          style: StrokeStyle(lineWidth: Theme.lineWidth, dash: suggested && !selected ? [3, 3] : [])))
-                .papel(selected)
-        }
-        .buttonStyle(PressStyle())
-        .bounceOnChange(selected)
-        .sensoryFeedback(.selection, trigger: selected)
-    }
-}
-
-/// Rejilla de dos columnas (hueco 8) para fichas de elección.
-public struct ChipGrid<Content: View>: View {
-    @ViewBuilder let content: Content
-    public init(@ViewBuilder content: () -> Content) { self.content = content() }
-    public var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) { content }
-    }
-}
-
 /// Ficha de tarjeta: 128×56, radio 16, del color de la tarjeta, con nombre 15/800 y "···· 1234" 12/600 (Efectivo: blanca).
 public struct CardChoice: View {
     let name: String
@@ -351,27 +320,6 @@ public struct CardChoice: View {
             .background(color.map { Color.tinte($0) } ?? Theme.surface, in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(selected && !wide ? Theme.ink : (color.map { CardStyle.border($0) } ?? Theme.line), lineWidth: selected && !wide ? 2.5 : Theme.lineWidth))
             .overlay { if selected && wide { RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.ink, lineWidth: 2).padding(-4) } }
-        }
-        .buttonStyle(PressStyle())
-    }
-}
-
-/// Ficha con icono (Nuevo gasto): 44 de alto, 15/700.
-public struct IconChip: View {
-    let title: String
-    let category: String
-    let selected: Bool
-    let action: () -> Void
-    public init(_ title: String, category: String, selected: Bool, action: @escaping () -> Void) {
-        self.title = title; self.category = category; self.selected = selected; self.action = action
-    }
-    public var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) { IconView(category: category, size: 20); Text(title).font(DipperFont.label(15)).lineLimit(1) }
-                .foregroundStyle(Theme.ink).padding(.horizontal, 14).frame(height: 44)
-                .background(selected ? Theme.lima : Theme.surface, in: Capsule())
-                .overlay(Capsule().strokeBorder(Theme.line, lineWidth: Theme.lineWidth))
-                .papel(selected)
         }
         .buttonStyle(PressStyle())
     }

@@ -27,9 +27,16 @@ public struct ChargePatch: Sendable {
     public var concept: String?
     public var amountCents: Int?
     public var dateMs: Double?
-    public init(categoryId: Int? = nil, cardId: Int?? = nil, merchant: String? = nil, concept: String? = nil, amountCents: Int? = nil, dateMs: Double? = nil) {
+    public var sharedCents: Int?
+    /// "No, son distintos": deja de avisar de que parece repetido.
+    public var notRepeated = false
+    /// Al deshacer un cambio de categoría que no había movido el comercio recordado, se deja como está.
+    public var keepRule = false
+    public init(categoryId: Int? = nil, cardId: Int?? = nil, merchant: String? = nil, concept: String? = nil, amountCents: Int? = nil, dateMs: Double? = nil,
+                sharedCents: Int? = nil, notRepeated: Bool = false, keepRule: Bool = false) {
         self.categoryId = categoryId; self.cardId = cardId; self.merchant = merchant
         self.concept = concept; self.amountCents = amountCents; self.dateMs = dateMs
+        self.sharedCents = sharedCents; self.notRepeated = notRepeated; self.keepRule = keepRule
     }
 
     public var isEmpty: Bool { body.isEmpty }
@@ -42,6 +49,9 @@ public struct ChargePatch: Sendable {
         if let concept { b["concept"] = .string(concept) }
         if let amountCents { b["amountCents"] = .int(amountCents) }
         if let dateMs { b["date"] = .double(dateMs.rounded()) }
+        if let sharedCents { b["sharedCents"] = .int(sharedCents) }
+        if notRepeated { b["notRepeated"] = .bool(true) }
+        if keepRule { b["keepRule"] = .bool(true) }
         return b
     }
 }
@@ -50,72 +60,90 @@ public struct CardsResponse: Decodable, Sendable { public let cards: [Card]; pub
 public struct CardResponse: Decodable, Sendable { public let card: Card }
 public struct CategoryResponse: Decodable, Sendable { public let category: Category }
 public struct CategoriesResponse: Decodable, Sendable { public let categories: [Category] }
-struct CreatedResponse: Decodable { let id: Int }
+struct UpdatedResponse: Decodable { let ruleMoved: Bool? }
+struct Suggestion: Decodable { let categoryId: Int? }
 
 public enum Choices {
     public static let categoryIcons = ["sup", "com", "tra", "oci", "rop", "sus"]
+    /// Hoja "Nueva categoría": todos los iconos, empezando elegido el séptimo (los seis primeros son los de las categorías de partida).
+    public static let allIcons = CategoryIcon.keys
     public static let categoryColors = ["#CDF56B", "#FFC2A1", "#A9D8FF", "#FFA8D2", "#CDB6FF", "#98EBC6"]
     public static let cardColors = CardStyle.all.map(\.bg)
 }
 
 public extension DataStore {
-    /// Pago: cambiar categoría, tarjeta, importe, concepto, fecha o nombre del comercio.
-    func updateCharge(_ id: Int, _ patch: ChargePatch) async throws {
-        let body = patch.body
-        guard !body.isEmpty else { return }
-        _ = try await api.post("/charges/\(id)", body: body, as: OK.self)
-        invalidate()
-    }
-
+    /// Pago: cambiar categoría, tarjeta, importe, concepto, fecha o nombre del comercio. Dice si el comercio recordado cambió también de categoría.
     @discardableResult
-    func createCharge(amountCents: Int, merchant: String, concept: String, categoryId: Int, cardId: Int?, dateMs: Double?) async throws -> Int {
-        var b: [String: JSONValue] = ["amountCents": .int(amountCents), "merchant": .string(merchant), "categoryId": .int(categoryId), "concept": .string(concept)]
-        if let cardId { b["cardId"] = .int(cardId) }
-        if let dateMs { b["date"] = .double(dateMs.rounded()) }
-        let r: CreatedResponse = try await api.post("/charges", body: b)
+    func updateCharge(_ id: Int, _ patch: ChargePatch) async throws -> Bool {
+        let body = patch.body
+        guard !body.isEmpty else { return false }
+        let r: UpdatedResponse = try await post("/charges/\(id)", body: body)
         invalidate()
-        return r.id
+        return r.ruleMoved ?? false
     }
 
-    func deleteCharge(_ id: Int) async throws {
-        _ = try await api.post("/charges/\(id)/delete", body: [String: JSONValue](), as: OK.self)
+    /// Apunta un gasto. Con mala cobertura no se queda esperando: a los 10 s se da por perdida la conexión (y se guarda en la cola).
+    @discardableResult
+    func createCharge(_ expense: NewExpense) async throws -> CreatedExpense {
+        let r: CreatedExpense = try await post("/charges", body: expense, timeout: 10)
+        invalidate()
+        return r
+    }
+
+    /// `undo`: recién apuntado. Si era de cada mes, se va también el gasto fijo que se creó con él.
+    func deleteCharge(_ id: Int, undo: Bool = false) async throws {
+        _ = try await post("/charges/\(id)/delete", body: undo ? ["undo": JSONValue.bool(true)] : [:], as: OK.self)
         invalidate()
     }
 
-    func loadCards() async throws -> CardsResponse { try await api.get("/cards") }
-    func loadCategories() async throws -> [Category] { try await api.get("/categories", as: CategoriesResponse.self).categories }
+    /// Deshace un borrado (el servidor lo guarda 30 días).
+    func restoreCharge(_ id: Int) async throws {
+        _ = try await post("/charges/\(id)/restore", body: [String: JSONValue](), as: OK.self)
+        invalidate()
+    }
+
+    /// La categoría que le toca a un comercio que se escribe a mano, entre las que se usan ese mes.
+    func suggestCategory(merchant: String, month: String) async throws -> Int? {
+        let name = merchant.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+        return try await get("/suggest?mes=\(month)&comercio=\(name)", as: Suggestion.self).categoryId
+    }
+
+    func loadCards() async throws -> CardsResponse { try await get("/cards") }
+    func loadCategories() async throws -> [Category] { try await get("/categories", as: CategoriesResponse.self).categories }
 
     func saveCard(id: Int?, name: String, last4: String, walletName: String, color: String) async throws {
         let b: [String: JSONValue] = ["name": .string(name), "last4": .string(last4), "walletName": .string(walletName), "color": .string(color)]
-        _ = try await api.post(id.map { "/cards/\($0)" } ?? "/cards", body: b, as: CardResponse.self)
+        _ = try await post(id.map { "/cards/\($0)" } ?? "/cards", body: b, as: CardResponse.self)
         invalidate()
     }
 
     func deleteCard(_ id: Int) async throws {
-        _ = try await api.post("/cards/\(id)/delete", body: [String: JSONValue](), as: OK.self)
+        _ = try await post("/cards/\(id)/delete", body: [String: JSONValue](), as: OK.self)
         invalidate()
     }
 
-    func saveCategory(id: Int?, name: String, icon: String, color: String) async throws {
+    @discardableResult
+    func saveCategory(id: Int?, name: String, icon: String, color: String) async throws -> Category {
         let b: [String: JSONValue] = ["name": .string(name), "icon": .string(icon), "color": .string(color)]
-        _ = try await api.post(id.map { "/categories/\($0)" } ?? "/categories", body: b, as: CategoryResponse.self)
+        let r = try await post(id.map { "/categories/\($0)" } ?? "/categories", body: b, as: CategoryResponse.self)
         invalidate()
+        return r.category
     }
 
     func deleteCategory(_ id: Int) async throws {
-        _ = try await api.post("/categories/\(id)/delete", body: [String: JSONValue](), as: OK.self)
+        _ = try await post("/categories/\(id)/delete", body: [String: JSONValue](), as: OK.self)
         invalidate()
     }
 
     /// Guarda el orden entero (todos los ids, en orden).
     func reorderCategories(_ ids: [Int]) async throws {
-        _ = try await api.post("/categories/order", body: ["ids": JSONValue.array(ids.map { .int($0) })], as: OK.self)
+        _ = try await post("/categories/order", body: ["ids": JSONValue.array(ids.map { .int($0) })], as: OK.self)
         invalidate()
     }
 
     func saveBudget(monthlyCents: Int, perCategory: [(id: Int, cents: Int)]) async throws {
         let cats = perCategory.map { JSONValue.object(["id": .int($0.id), "budgetCents": .int($0.cents)]) }
-        _ = try await api.post("/budget", body: ["monthlyBudgetCents": JSONValue.int(monthlyCents), "categories": .array(cats)], as: OK.self)
+        _ = try await post("/budget", body: ["monthlyBudgetCents": JSONValue.int(monthlyCents), "categories": .array(cats)], as: OK.self)
         invalidate()
     }
 }

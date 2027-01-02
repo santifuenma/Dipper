@@ -47,7 +47,9 @@ struct MainView: View {
     @State private var path: [Route] = []
     @State private var selection = MonthSelection()
     @State private var olas = Olas()
+    @State private var deshacer = Deshacer()
     @Environment(SessionStore.self) private var session
+    @Environment(DataStore.self) private var data
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -75,7 +77,11 @@ struct MainView: View {
         }
         .environment(selection)
         .environment(olas)
+        .environment(deshacer)
+        .overlay { DeshacerBar(deshacer: deshacer, bottom: undoBottom) }
         .overlay { OlasView(olas: olas) }
+        // Lo que necesita Nuevo gasto se deja guardado, para poder apuntar sin conexión.
+        .task { _ = try? await data.loadForm() }
         // "¿Entrar con Face ID la próxima vez?": una sola vez, tras entrar con contraseña.
         .dipperSheet(isPresented: Binding(get: { session.shouldOfferFaceId }, set: { if !$0 { session.dismissFaceIdOffer() } })) { close in
             VStack(alignment: .leading, spacing: 0) {
@@ -88,6 +94,16 @@ struct MainView: View {
         #if DEBUG
         .task { if let r = Self.debugRoute() { path = [r] } }
         #endif
+    }
+
+    /// La franja "Deshacer": sobre la barra de secciones; en Pago y Por revisar, en el sitio que le dejan; en las demás, sobre su botón.
+    private var undoBottom: CGFloat {
+        let free = max(0, 16 - Pantalla.insets.bottom)
+        switch path.last {
+        case nil: return BarraSecciones.alto + 2
+        case .pago, .porRevisar: return free
+        default: return free + 68
+        }
     }
 
     #if DEBUG

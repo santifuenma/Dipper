@@ -47,6 +47,8 @@ private struct InicioContent: View {
     @Environment(MonthSelection.self) private var selection
     @Environment(DataStore.self) private var data
     @Environment(SessionStore.self) private var session
+    @Environment(ExpenseQueue.self) private var gastos
+    @Environment(\.abrirGasto) private var abrirGasto
     @State private var fanOpen = false
     @State private var tilesOpen = false
     /// Hacia dónde se acaba de pasar de mes: el contenido entra desde ese lado.
@@ -158,10 +160,16 @@ private struct InicioContent: View {
         }
     }
 
-    // MARK: Una sola franja entre las tarjetas y las categorías: sin conexión, por revisar o que no llegan pagos
+    // MARK: Una sola franja entre las tarjetas y las categorías: gastos por enviar, sin conexión, por revisar o que no llegan pagos
 
     @ViewBuilder private var strip: some View {
-        if data.offline {
+        let waiting = gastos.items
+        if let failed = gastos.failed {
+            Franja(icon: .info, text: "Un gasto no se ha podido enviar", action: { fold(); abrirGasto(failed.id) }).padding(.top, 6)
+        } else if !waiting.isEmpty {
+            Franja(icon: .info, text: "\(waiting.count == 1 ? "1 gasto" : "\(waiting.count) gastos") por enviar · \(Format.euros(waiting.reduce(0) { $0 + $1.body.amountCents }))",
+                   action: { fold(); go(.historial) }).padding(.top, 6)
+        } else if data.offline {
             Franja(icon: .info, text: "Sin conexión" + (data.dataAt.map { " · datos de \(Format.when($0.timeIntervalSince1970 * 1000))" } ?? "")).padding(.top, 6)
         } else if m.pendingCount > 0 {
             review.padding(.top, 6)

@@ -284,22 +284,25 @@ public struct ChargeList: View {
     }
 }
 
-/// "Todavía no cobrado": caja punteada con lo que aún no ha llegado a su día. Solo se pueden abrir los que ya están apuntados.
-public struct UpcomingList: View {
-    let charges: [UpcomingCharge]
-    let categories: [Category]
-    let open: (Int) -> Void
-    public init(_ charges: [UpcomingCharge], categories: [Category], open: @escaping (Int) -> Void) {
-        self.charges = charges; self.categories = categories; self.open = open
+/// Lista punteada (`dashedList()`): lo que aún no cuenta en ninguna cifra. Las filas sin `action` no se tocan.
+public struct DashedList: View {
+    public struct Row {
+        let category: Category?, name: String, sub: String, error: String?, cents: Int, action: (() -> Void)?
+        public init(category: Category?, name: String, sub: String, error: String? = nil, cents: Int, action: (() -> Void)? = nil) {
+            self.category = category; self.name = name; self.sub = sub; self.error = error; self.cents = cents; self.action = action
+        }
     }
+    let title: String
+    let rows: [Row]
+    public init(_ title: String, rows: [Row]) { self.title = title; self.rows = rows }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            SectionLabel("Todavía no cobrado")
+            SectionLabel(title)
             VStack(spacing: 0) {
-                ForEach(Array(charges.enumerated()), id: \.offset) { i, c in
-                    if let id = c.id { Button { open(id) } label: { row(c) }.buttonStyle(PressStyle()) } else { row(c) }
-                    if i < charges.count - 1 { Theme.lineSoft.frame(height: Theme.lineWidth) }
+                ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
+                    if let action = r.action { Button(action: action) { line(r) }.buttonStyle(PressStyle()) } else { line(r) }
+                    if i < rows.count - 1 { Theme.lineSoft.frame(height: Theme.lineWidth) }
                 }
             }
             .padding(Theme.lineWidth)
@@ -309,17 +312,33 @@ public struct UpcomingList: View {
         .padding(.top, 10)
     }
 
-    private func row(_ c: UpcomingCharge) -> some View {
+    private func line(_ r: Row) -> some View {
         HStack(spacing: 12) {
-            CategoryCircle(categories.first { $0.id == c.categoryId }, size: 40)
+            CategoryCircle(r.category, size: 40)
             VStack(alignment: .leading, spacing: 0) {
-                Text(c.title).font(DipperFont.label(16)).foregroundStyle(Theme.ink)
-                Text(c.detail).font(DipperFont.text(13)).foregroundStyle(Theme.muted)
+                Text(r.name).font(DipperFont.label(16)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(r.error ?? r.sub).font(DipperFont.text(13)).foregroundStyle(r.error == nil ? Theme.muted : Theme.danger)
+                    .lineLimit(r.error == nil ? 1 : nil).fixedSize(horizontal: false, vertical: true)
             }
-            .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-            Text(Format.euros(c.amountCents)).font(DipperFont.title(17)).foregroundStyle(Theme.muted).fixedSize()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(Format.euros(r.cents)).font(DipperFont.title(17)).foregroundStyle(Theme.muted).fixedSize()
         }
         .padding(.horizontal, 14).padding(.vertical, 8).frame(minHeight: 56).contentShape(Rectangle())
+    }
+}
+
+/// "Todavía no cobrado": lo que aún no ha llegado a su día. Solo se pueden abrir los que ya están apuntados.
+public struct UpcomingList: View {
+    let charges: [UpcomingCharge]
+    let categories: [Category]
+    let open: (Int) -> Void
+    public init(_ charges: [UpcomingCharge], categories: [Category], open: @escaping (Int) -> Void) {
+        self.charges = charges; self.categories = categories; self.open = open
+    }
+    public var body: some View {
+        DashedList("Todavía no cobrado", rows: charges.map { c in
+            .init(category: categories.first { $0.id == c.categoryId }, name: c.title, sub: c.detail, cents: c.amountCents, action: c.id.map { id in { open(id) } })
+        })
     }
 }
 
