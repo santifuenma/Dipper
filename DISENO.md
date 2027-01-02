@@ -158,6 +158,7 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
 - **Nada tapado**: una pantalla con el botón abajo crece y se desliza si no cabe; el botón nunca se monta sobre un campo.
 - **Pantalla vacía**: sin contadores a cero ni instrucciones que no aplican. El aviso empieza a la altura de la primera fila.
 - **Elegido y sin elegir**: lo elegido lleva anillo o borde de tinta. Lo demás no se atenúa, para que se siga leyendo.
+- **Los cortes se desvanecen**: una lista que sigue por debajo de una barra o de un borde nunca se corta en seco; sus últimos 28 px se degradan (`cortes.js`).
 
 ## Movimiento
 

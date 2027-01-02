@@ -1,4 +1,5 @@
 // Pantalla "Inicio" (Inicio.dc.html).
+import { cortes } from "../cortes.js";
 import { maybeNews } from "./novedades.js";
 import { closeSheet, countTo, dots, guidedTour, leftoverSheet, makeReorderable, monthNav, monthSheet, planSheet, pushSheet, savingsSheet, tabBar } from "../components.js";
 import { api, keepWarm, net, onReturn, prefetch, swr } from "../api.js";
@@ -269,6 +270,7 @@ export function renderInicio() {
         fill: "backwards",
       });
     });
+    cortes(); // abiertas o apiladas cambian de alto sin añadir nada
     if (done) done();
   }
 
