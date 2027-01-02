@@ -310,14 +310,13 @@ Un pago cada vez: se toca la categoría y se pasa al siguiente. No hay botón de
 ## Comparar
 
 - **Barra**: "Comparar", a la izquierda. El mes se elige tocando su barra en la gráfica.
-- **Cabecera**: mes elegido, su total "de" su presupuesto y una pastilla con la diferencia: lima "↓ 30 € menos que en
-  nov a estas alturas" o melocotón "↑ 290 € más que en sep".
-- **Gráfica**: una barra redonda por mes (6 a la vista, hasta 12 deslizando), con su cifra encima; más alta, más gasto.
-  Lila; melocotón si ese mes se pasó del presupuesto. La elegida se abre en los colores de sus categorías. La raya
-  discontinua es la media de los meses cerrados. Un mes sin pagos es un hueco punteado.
-- **En qué has gastado**: por categoría, dos barras con su mes escrito al lado: arriba el elegido, en su color, y debajo el
-  anterior, en gris ("nada" si no hubo gasto). A la derecha, lo gastado y la diferencia con palabras: "↑ 95 € más" o
-  "↓ 36 € menos". Todas las barras comparten escala. Tocarla abre sus movimientos de ese mes.
+- **Cabecera**: "Has gastado en enero", la cifra 58/800 y la misma *pastilla de comparación* que Historial. El mes en marcha no se compara hasta el
+  día 7: "Desde el día 7 podrás compararlo con diciembre."; si el anterior está vacío, "No hay pagos en diciembre para comparar."
+- **Gráfica**: primero la media de los meses cerrados, en una barra punteada que no se mueve, y una barra redonda por mes desde el primero con pagos
+  (5 a la vista, hasta 12 deslizando), con su cifra encima. La elegida, en lila; las demás, apagadas. La del mes en marcha dice "hasta hoy". Un mes
+  sin pagos es un hueco punteado. Con un solo mes no sale.
+- **Qué ha cambiado**: una fila por categoría, de la que más ha cambiado a la que menos: "72 € · antes 117 €" y su diferencia en una pastilla, o
+  "igual". Cuando no se compara, la lista es **En qué has gastado**, de más a menos. Tocarla abre sus movimientos de ese mes.
 - **Datos**: `GET /api/compare`.
 
 ## Ajustes

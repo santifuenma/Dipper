@@ -220,7 +220,7 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 | Volver | La lista sigue por donde iba y el Historial conserva el filtro. | `restoreScroll()` en `nav.js`, `kept` en `historial.js` |
 | Presupuesto sin guardar | La barra se cambia por **Guardar** y **Descartar** hasta decidir. | `presupuesto.js` |
 | Buscar | Por comercio, nombre de Apple Pay, concepto, categoría, tarjeta o importe, en todos los meses; sin distinguir acentos ni mayúsculas. | `/api/search` |
-| Comparar | `previous` trae el mes anterior: en el mes actual, solo lo gastado hasta el mismo día (`sameDay`, y cuál es en `day`); en uno pasado, el mes entero. Historial no compara el mes en marcha hasta el día 7. | `/api/month` |
+| Comparar | `previous` trae el mes anterior: en el mes actual, solo lo gastado hasta el mismo día (`sameDay`, y cuál es en `day`); en uno pasado, el mes entero. Historial y Comparar no comparan el mes en marcha hasta el día 7. | `/api/month` |
 | Cuadrar | Las tarjetas más "Sin tarjeta" (`noCardCents`) suman el total; las categorías más lo que está por revisar (`pendingCents`), también. | `/api/month` |
 | Descargar | Todos los pagos en un CSV para Excel o Numbers. En el iPhone se ofrece compartirlo. | `/api/export` |
 
@@ -254,7 +254,7 @@ iOS pasa los datos de la transacción a la acción solo o hay que asignarlos con
 | Repartir / Ajustar | `POST /api/budget/fit` devuelve el reparto que suma justo el objetivo, en euros enteros y en proporción a lo que tiene cada una (las de 0 siguen a 0; si todas lo están, a partes iguales). No guarda nada. Con `start: true`, el reparto de la bienvenida. | `fitBudget()` en `budget.js` |
 | Pago repetido | Mismo comercio, importe y tarjeta en 10 minutos: el segundo lleva `repeatedOf`. No cuentan los gastos fijos. "No, son distintos" (`notRepeated`) lo recuerda en `charges.not_repeated`. | `markRepeated()` en `charges.js` |
 | Deshacer un borrado | El pago pasa a `deleted_charges` y vuelve igual con `/restore`. A los 30 días se borra del todo (también con la cuenta). Si su categoría ya no existe, vuelve a Por revisar. | `remove()` y `restore()` en `charges.js` |
-| Comparar meses | De 6 a 12 meses con total, presupuesto de cada uno, el anterior y su reparto por categoría. El mes en marcha se compara hasta el mismo día. | `compare()` en `charges.js` |
+| Comparar meses | Hasta 12 meses, desde el primero con pagos, con total, presupuesto de cada uno, el anterior y su reparto por categoría. El mes en marcha se compara hasta el mismo día. | `compare()` en `charges.js` |
 | Lo que queda | `leftCents` = presupuesto del mes − total. Es la cifra grande del Inicio: "te quedan" o "te has pasado". | `monthSummary()` en `charges.js` |
 
 ## Pago compartido

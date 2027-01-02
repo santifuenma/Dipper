@@ -2,7 +2,7 @@
 // tarjeta o categoría (?tarjeta= / ?categoria=, 0 = "sin") enseña solo los suyos.
 import { onReturn, swr, api } from "../api.js";
 import { queued } from "../cola.js";
-import { cardSheet, dashedList, drawEuros, emptyNote, monthNav, movementGroups, tabBar, upcomingList } from "../components.js";
+import { cardSheet, dashedList, drawCompare, drawEuros, emptyNote, monthNav, movementGroups, tabBar, upcomingList } from "../components.js";
 import { html, ICON, iconSize } from "../dom.js";
 import { compareParts, euros, monthLabel, shiftMonth } from "../format.js";
 import { view } from "./inicio.js";
@@ -27,9 +27,9 @@ export function renderHistorial(params) {
         <button type="button" data-find class="round-btn" aria-label="Buscar en todos los meses">${ICON.search}</button>`}
       </div>
       <div data-sum hidden>
-        <div data-what></div>
+        <div data-what class="que-es"></div>
         <div data-total class="euros"><span></span><em>€</em></div>
-        <div data-compare hidden><b class="papel"></b><span></span></div>
+        <div data-compare class="frente" hidden><b></b><span></span></div>
       </div>
       <div data-filters hidden>
         <button type="button" data-cards class="chip" data-press><span data-ic></span><span data-t></span><span data-abre>${iconSize(ICON.chevron, 16)}</span></button>
@@ -50,13 +50,7 @@ export function renderHistorial(params) {
   function sum(what, cents, compare = null) {
     drawEuros(q("[data-total]"), cents, "0,00");
     q("[data-what]").textContent = what;
-    const box = q("[data-compare]");
-    box.hidden = !compare;
-    if (compare) {
-      box.classList.toggle("mas", compare.more);
-      box.firstElementChild.textContent = compare.amount;
-      box.lastElementChild.textContent = compare.than;
-    }
+    drawCompare(q("[data-compare]"), compare);
     q("[data-sum]").hidden = false;
   }
   function list(charges, data, how, empty, totals = true, upcoming = []) {

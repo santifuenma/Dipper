@@ -85,17 +85,19 @@ export function compareText(data, short = false) {
   return `${eurosInt(Math.abs(diff) * 100)} € ${diff > 0 ? "más" : "menos"} ${than}`;
 }
 
-// Lo mismo en dos trozos, para la pastilla de Historial: { more, amount: "230 € menos", than: "que en noviembre a día 12" }.
+// "230 € menos", "95 € más" o "" si es lo mismo, con las cifras redondeadas que se ven.
+export function changeText(cents, beforeCents) {
+  const diff = wholeEuros(cents) - wholeEuros(beforeCents);
+  return { diff, text: diff ? `${eurosInt(Math.abs(diff) * 100)} € ${diff > 0 ? "más" : "menos"}` : "" };
+}
+
+// Lo mismo en dos trozos, para la pastilla de Historial y Comparar: { more, amount: "230 € menos", than: "que en noviembre a día 12" }.
 // null si no hay con qué comparar o es pronto: los primeros días, un solo recibo que cambie de día da una diferencia que engaña.
 export const COMPARE_FROM = 7;
 export function compareParts({ totalCents, previous: p }) {
   if (!p || (p.sameDay && !(p.day >= COMPARE_FROM))) return null;
-  const diff = wholeEuros(totalCents) - wholeEuros(p.totalCents);
-  return {
-    more: diff > 0,
-    amount: diff ? `${eurosInt(Math.abs(diff) * 100)} € ${diff > 0 ? "más" : "menos"}` : "Lo mismo",
-    than: `que en ${MONTHS[Number(p.month.slice(5)) - 1]}${p.sameDay ? ` a día ${p.day}` : ""}`,
-  };
+  const { diff, text } = changeText(totalCents, p.totalCents);
+  return { more: diff > 0, amount: text || "Lo mismo", than: `que en ${MONTHS[Number(p.month.slice(5)) - 1]}${p.sameDay ? ` a día ${p.day}` : ""}` };
 }
 
 export function shiftMonth(m, delta) {

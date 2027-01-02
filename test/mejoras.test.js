@@ -358,7 +358,7 @@ describe("recorte cuando te pasas", () => {
   });
 });
 
-it("comparar meses: seis como mínimo, cada uno con su presupuesto y frente al anterior", async () => {
+it("comparar meses: desde el primero con pagos, cada uno con su presupuesto y frente al anterior", async () => {
   const a = await cuenta();
   const hoy = (await a.call("/month")).data.month;
   const [y, m] = hoy.split("-").map(Number);
@@ -367,11 +367,18 @@ it("comparar meses: seis como mínimo, cada uno con su presupuesto y frente al a
   await a.call("/charges", { amountCents: 2000, merchant: "Dos", categoryId: a.cat("Ropa"), date: dia1(-2) });
   await a.call("/budget", { month: new Date(dia1(-1)).toISOString().slice(0, 7), only: true, monthlyBudgetCents: 90000, categories: [] });
   const { data } = await a.call("/compare");
-  expect(data.months).toHaveLength(6);
+  expect(data.months).toHaveLength(3);
   expect(data.averageCents).toBe(3500); // de los dos meses cerrados con pagos
   const [dos, uno, ahora] = data.months.slice(-3);
-  expect(ahora).toMatchObject({ month: hoy, totalCents: 0, budgetCents: 150000, previous: { totalCents: 5000, sameDay: true } });
+  expect(ahora).toMatchObject({ month: hoy, totalCents: 0, budgetCents: 150000, previous: { totalCents: 5000, sameDay: true, day: expect.any(Number) } });
+  expect(data.today).toBeGreaterThan(0);
   expect(uno).toMatchObject({ totalCents: 5000, budgetCents: 90000, previous: { totalCents: 2000, sameDay: false } });
   expect(uno.categories).toEqual([{ id: a.cat("Ocio"), cents: 5000, beforeCents: 0 }, { id: a.cat("Ropa"), cents: 0, beforeCents: 2000 }]);
   expect(dos.previous).toBeNull();
+});
+
+it("comparar meses: sin pagos, solo el de ahora", async () => {
+  const { data } = await (await cuenta()).call("/compare");
+  expect(data.months).toHaveLength(1);
+  expect(data).toMatchObject({ averageCents: null, months: [{ totalCents: 0, previous: null, categories: [] }] });
 });
