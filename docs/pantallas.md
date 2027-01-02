@@ -315,7 +315,7 @@ Un pago cada vez: se toca la categoría y se pasa al siguiente. No hay botón de
   por Ocio: 220 € más." (si explica entre la mitad y el total; si no, "Lo que más sube es Ocio: 220 € más."). El mes en marcha no se compara hasta el día 7:
   "Desde el día 7 podrás compararlo con diciembre."; si el anterior está vacío, "No hay pagos en diciembre para comparar."
 - **Gráfica**: primero la media de los meses cerrados, en una barra punteada que no se mueve, y una barra redonda por mes desde el primero con pagos
-  (5 a la vista, hasta 12 deslizando), con su cifra encima. La elegida, en lila; las demás, apagadas, y la del mes con el que se compara, con el borde lila. La del mes en marcha dice "hasta hoy". Un mes
+  (5 a la vista, hasta 12 deslizando), con su cifra encima. La elegida, dividida por categorías con los colores de la lista; las demás, apagadas, y la del mes con el que se compara, con el borde lila. La del mes en marcha dice "hasta hoy". Un mes
   sin pagos es un hueco punteado. Con un solo mes no sale.
 - **Has gastado más en** / **Has gastado menos en**: las categorías que han cambiado, en dos listas; primero la que explica la conclusión y, en cada
   una, lo que más. Cada fila dice los dos meses, "nov 90 € → dic 310 €", y la diferencia en una pastilla. Al final, "Igual que en noviembre: Casa."

@@ -434,6 +434,11 @@ button.mes { cursor: pointer; }
 .mes[aria-pressed="true"] i { background: var(--tono); }
 .mes[aria-pressed="true"] b { color: var(--ink); font-size: 15px; font-weight: 800; }
 .mes[aria-pressed="true"] em { background: var(--ink); color: var(--on-ink); }
+.mes i { position: relative; overflow: hidden; }
+.barra-cats { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 1.5px; background: var(--bg); opacity: 0; transition: opacity .25s; }
+.barra-cats > span { flex: 1 1 0; }
+.mes[aria-pressed="true"] .barra-cats { opacity: 1; }
+.mes[aria-pressed="true"] .dividida { background: var(--bg); }
 .mes .vacia { border: 1.5px dashed var(--line-dash); border-radius: 18px; background: transparent !important; }
 .comparar h2 { margin: 16px 0 8px; font-size: 17px; font-weight: 800; }
 .comparar [data-cats] .grupo { border-radius: 20px; }
