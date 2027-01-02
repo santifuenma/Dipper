@@ -185,6 +185,7 @@ input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
 
 /* Franja "Pago borrado · Deshacer" (undoBar): fuera de las pantallas, para verse al pasar de una a otra */
 .deshacer { position: fixed; z-index: 30; left: max(20px, calc(50vw - 220px)); right: max(20px, calc(50vw - 220px)); height: 52px; box-sizing: border-box; padding: 0 8px 0 18px; border-radius: 99px; background: var(--ink); color: var(--on-ink); display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; animation: stick .3s ease-out both; }
+.deshacer:not(.version) { touch-action: none; user-select: none; -webkit-user-select: none; } /* se quita deslizándola hacia abajo */
 .deshacer button { flex: none; height: 44px; padding: 0 12px; border: 0; background: transparent; color: inherit; font-size: 15px; font-weight: 800; text-decoration: underline; cursor: pointer; }
 
 /* Hoja que sube desde abajo (pregunta de Face ID) */

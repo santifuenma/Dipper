@@ -150,7 +150,7 @@ pero siguen la misma regla: color del contenedor (tinta por defecto, también de
   borrar…"); segundo toque → borra.
 - **Listas** (Ajustes › Tarjetas y Categorías): tocar una fila la abre; deslizarla a la izquierda deja ver
   Editar y Borrar (botones redondos de 44). Las filas que llevan a otra pantalla terminan en `ICON.chevron`.
-- **Deshacer**: borrar un pago deja 6 s la franja oscura "Pago borrado · Deshacer" (y cambiarlo, "Cambiado · Deshacer"), 12 px por encima de la barra. Ninguna hoja
+- **Deshacer**: borrar un pago deja 6 s la franja oscura "Pago borrado · Deshacer" (y cambiarlo, "Cambiado · Deshacer"), 12 px por encima de la barra. Deslizándola hacia abajo se quita antes. Ninguna hoja
   sale sola mientras se ve.
 - **Importes**: siempre "lo que queda" antes que lo gastado, y lo que sobra con palabras ("551 € de más", nunca "+551 €"). En
   redondo salvo por debajo de 10 € ("0,50 €"); al confirmar, siempre con dos decimales ("12,50 €").
